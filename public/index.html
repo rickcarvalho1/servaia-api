@@ -80,7 +80,7 @@
     .mobile-cta{margin-top:10px;text-align:center;background:var(--gold)!important;color:#0A0C10!important;padding:14px!important;border-radius:999px;font-weight:700!important;border-bottom:none!important;}
 
     /* HERO */
-    .hero{padding:108px 0 88px;text-align:center;position:relative;overflow:hidden;}
+    .hero{padding:80px 0 0;text-align:center;position:relative;overflow:hidden;}
     .hero::before{content:'';position:absolute;top:-200px;left:50%;transform:translateX(-50%);width:900px;height:900px;background:radial-gradient(circle,rgba(201,168,76,0.07) 0%,transparent 65%);pointer-events:none;}
     .hero-eyebrow{display:inline-block;background:var(--gold-dim);color:var(--gold);border:1px solid rgba(201,168,76,0.2);padding:6px 16px;border-radius:999px;font-size:0.75rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:32px;}
     .hero h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(3.5rem,9vw,7.5rem);line-height:0.92;letter-spacing:0.02em;max-width:900px;margin:0 auto;}
@@ -90,6 +90,22 @@
     .hero-sub{max-width:520px;margin:16px auto 0;color:var(--muted);font-size:1rem;line-height:1.7;}
     .hero-actions{margin-top:40px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;}
     .hero-fine{color:var(--muted);font-size:0.82rem;width:100%;margin-top:10px;}
+
+    /* HERO PHONE MOCKUP */
+    .hero-mockup-wrap{margin-top:64px;position:relative;padding-bottom:0;}
+    .hero-mockup-inner{display:flex;justify-content:center;align-items:flex-end;gap:24px;flex-wrap:nowrap;overflow:hidden;}
+    .hero-phone{flex-shrink:0;position:relative;}
+    .hero-phone-center{z-index:3;transform:translateY(0);}
+    .hero-phone-left,.hero-phone-right{opacity:0.5;transform:translateY(48px) scale(0.88);z-index:1;}
+    .hero-phone-left{transform:translateY(48px) scale(0.88) rotate(-4deg);}
+    .hero-phone-right{transform:translateY(48px) scale(0.88) rotate(4deg);}
+
+    /* STAT TICKER */
+    .stat-ticker{background:var(--gold);color:#0A0C10;padding:12px 0;overflow:hidden;white-space:nowrap;}
+    .ticker-inner{display:inline-flex;animation:ticker 20s linear infinite;gap:0;}
+    .ticker-item{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:0.85rem;padding:0 40px;letter-spacing:0.03em;text-transform:uppercase;}
+    .ticker-dot{width:4px;height:4px;border-radius:50%;background:#0A0C10;opacity:0.5;}
+    @keyframes ticker{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
 
     /* PROOF BAR */
     .proof-bar{border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:18px 0;background:var(--bg2);}
@@ -104,6 +120,13 @@
     .section-title{text-align:center;font-family:'Bebas Neue',sans-serif;font-size:clamp(2.2rem,5vw,3.8rem);line-height:1;letter-spacing:0.02em;margin-bottom:16px;}
     .section-title .gold{color:var(--gold);}
     .section-sub{text-align:center;color:var(--muted);font-size:1rem;max-width:500px;margin:0 auto 56px;line-height:1.65;}
+
+    /* SEE IT IN ACTION */
+    .app-screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:32px;align-items:start;}
+    .app-screen{text-align:center;}
+    .app-screen-label{font-size:0.72rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:12px;}
+    .app-screen-title{font-size:1.1rem;font-weight:700;margin-bottom:8px;}
+    .app-screen-desc{font-size:0.875rem;color:var(--muted);line-height:1.6;}
 
     /* THREE PILLARS */
     .pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:0;}
@@ -123,13 +146,14 @@
     .pain-stat-sub{color:var(--muted);font-size:1.05rem;line-height:1.7;max-width:600px;margin:0 auto;}
     .pain-stat-sub strong{color:var(--text);}
 
-    /* HOW IT WORKS */
-    .steps{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));}
-    .step-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:36px 32px;}
-    .step-number{width:44px;height:44px;border-radius:12px;background:var(--gold);color:#0A0C10;font-family:'DM Mono',monospace;font-weight:700;font-size:1.1rem;display:flex;align-items:center;justify-content:center;margin-bottom:20px;}
-    .step-card h3{font-size:1.1rem;font-weight:700;margin-bottom:10px;}
-    .step-card p{color:var(--muted);font-size:0.925rem;line-height:1.65;}
-    .step-result{margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:0.85rem;color:var(--green);font-weight:600;}
+    /* HOW IT WORKS — VISUAL */
+    .how-steps{display:grid;gap:32px;}
+    .how-step{display:grid;grid-template-columns:1fr;gap:24px;align-items:center;}
+    .how-step-text{flex:1;}
+    .how-step-num{width:44px;height:44px;border-radius:12px;background:var(--gold);color:#0A0C10;font-family:'DM Mono',monospace;font-weight:700;font-size:1.1rem;display:flex;align-items:center;justify-content:center;margin-bottom:16px;}
+    .how-step h3{font-size:1.15rem;font-weight:700;margin-bottom:10px;}
+    .how-step p{color:var(--muted);font-size:0.925rem;line-height:1.65;}
+    .how-step-result{margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:0.85rem;color:var(--green);font-weight:600;}
 
     /* CALCULATOR */
     .calc-wrap{max-width:700px;margin:0 auto;background:var(--bg3);border:1px solid rgba(201,168,76,0.2);border-radius:28px;padding:48px;}
@@ -183,8 +207,30 @@
     .footer-links a:hover{color:var(--text);}
     .footer-copy{color:var(--muted);font-size:0.875rem;}
 
-    @media(min-width:768px){.nav-links{display:flex;}.nav-login{display:inline;}.hamburger{display:none;}.mobile-menu{display:none!important;}}
-    @media(max-width:767px){.hero{padding:72px 0 56px;}.section{padding:64px 0;}.pricing-card{padding:36px 24px;}.calc-wrap{padding:32px 24px;}.pain-stat-row{padding:32px 24px;}}
+    /* PHONE SVG styles */
+    .phone-frame{filter:drop-shadow(0 24px 48px rgba(0,0,0,0.5));}
+
+    @keyframes float-phone{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+    @keyframes pulse-success{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.85;transform:scale(0.97);}}
+    @keyframes slide-in-up{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+    .float-anim{animation:float-phone 4s ease-in-out infinite;}
+    .pulse-anim{animation:pulse-success 2s ease-in-out infinite;}
+
+    @media(min-width:768px){
+      .nav-links{display:flex;}.nav-login{display:inline;}.hamburger{display:none;}.mobile-menu{display:none!important;}
+      .how-steps{grid-template-columns:1fr 1fr;gap:24px;}
+      .how-step{grid-template-columns:1fr;}
+    }
+    @media(min-width:900px){
+      .hero-phone-left,.hero-phone-right{display:block;}
+    }
+    @media(max-width:899px){
+      .hero-phone-left,.hero-phone-right{display:none;}
+    }
+    @media(max-width:767px){
+      .hero{padding:60px 0 0;}.section{padding:64px 0;}.pricing-card{padding:36px 24px;}.calc-wrap{padding:32px 24px;}.pain-stat-row{padding:32px 24px;}
+      .hero-mockup-wrap{margin-top:48px;}
+    }
   </style>
 </head>
 <body>
@@ -194,6 +240,7 @@
       <div class="brand"><span>S</span>ERVAIA</div>
       <div class="nav-links">
         <a href="#how-it-works">How It Works</a>
+        <a href="#see-it">See It In Action</a>
         <a href="#calculator">Calculator</a>
         <a href="#pricing">Pricing</a>
         <a href="https://calendly.com/rick-servaiapay">Book a Call</a>
@@ -206,6 +253,7 @@
     </div>
     <div class="mobile-menu" id="mobile-menu">
       <a href="#how-it-works" onclick="closeMenu()">How It Works</a>
+      <a href="#see-it" onclick="closeMenu()">See It In Action</a>
       <a href="#calculator" onclick="closeMenu()">Calculator</a>
       <a href="#pricing" onclick="closeMenu()">Pricing</a>
       <a href="https://calendly.com/rick-servaiapay" onclick="closeMenu()">Book a Call</a>
@@ -223,19 +271,164 @@
         <h1>INVOICES ARE DEAD.<br><span class="gold">GET PAID LIKE IT.</span></h1>
         <p class="hero-tagline">
           No monthly fee. No contract. Unlimited team members.<br>
-          <span class="gold">We set it up — Your crew hits "Job Done" — You get paid.</span>
+          <span class="gold">Crew hits "Job Done" — card charges — money next day.</span>
         </p>
         <p class="hero-sub">
-          Card charges automatically. Money in your account as soon as next day.
-          No invoice. No follow-up. No wondering. Ever.
+          4 seconds from job done to payment. No invoice. No follow-up. No wondering. Ever.
         </p>
         <div class="hero-actions">
           <a class="btn btn-outline btn-lg" href="https://calendly.com/rick-servaiapay">Book a 15-Min Call</a>
           <a class="btn btn-gold btn-lg" href="https://app.servaiapay.com/get-started">Get Started Free →</a>
-          <p class="hero-fine">No monthly fee, ever &nbsp;·&nbsp; No contract &nbsp;·&nbsp; Unlimited team members &nbsp;·&nbsp; We make money when you make money</p>
+          <p class="hero-fine">No monthly fee, ever &nbsp;·&nbsp; No contract &nbsp;·&nbsp; Unlimited team members</p>
+        </div>
+
+        <!-- PHONE MOCKUP TRIO -->
+        <div class="hero-mockup-wrap">
+          <div class="hero-mockup-inner">
+
+            <!-- LEFT: Crew job list -->
+            <div class="hero-phone hero-phone-left">
+              <svg width="200" height="400" viewBox="0 0 200 400" class="phone-frame" xmlns="http://www.w3.org/2000/svg">
+                <!-- Phone body -->
+                <rect x="4" y="4" width="192" height="392" rx="28" fill="#0F1219" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+                <!-- Notch -->
+                <rect x="70" y="12" width="60" height="10" rx="5" fill="#0A0C10"/>
+                <!-- Screen content: crew job list -->
+                <rect x="12" y="32" width="176" height="360" rx="20" fill="#0A0C10"/>
+                <!-- Header -->
+                <text x="24" y="62" fill="white" font-family="sans-serif" font-size="11" font-weight="700">My Jobs</text>
+                <text x="24" y="76" fill="#7A8499" font-family="sans-serif" font-size="8">Mike Rodriguez</text>
+                <!-- Date nav -->
+                <rect x="24" y="85" width="152" height="28" rx="10" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+                <text x="100" y="102" fill="white" font-family="sans-serif" font-size="9" font-weight="700" text-anchor="middle">Today</text>
+                <text x="34" y="102" fill="#7A8499" font-family="sans-serif" font-size="10" text-anchor="middle">‹</text>
+                <text x="166" y="102" fill="#7A8499" font-family="sans-serif" font-size="10" text-anchor="middle">›</text>
+                <!-- Job card 1 -->
+                <rect x="24" y="122" width="152" height="70" rx="14" fill="#141920" stroke="rgba(201,168,76,0.3)" stroke-width="1"/>
+                <text x="36" y="140" fill="white" font-family="sans-serif" font-size="10" font-weight="700">Johnson Residence</text>
+                <text x="36" y="153" fill="#7A8499" font-family="sans-serif" font-size="7">📍 1842 Oak Ln</text>
+                <text x="36" y="164" fill="#C9A84C" font-family="sans-serif" font-size="8" font-weight="600">✓ Card on file</text>
+                <text x="155" y="140" fill="#C9A84C" font-family="sans-serif" font-size="12" font-weight="800" text-anchor="end">$185</text>
+                <text x="155" y="152" fill="#7A8499" font-family="sans-serif" font-size="7" text-anchor="end">9:00 AM</text>
+                <text x="155" y="183" fill="#C9A84C" font-family="sans-serif" font-size="7" font-weight="700" text-anchor="end">Tap to complete →</text>
+                <!-- Job card 2 -->
+                <rect x="24" y="200" width="152" height="70" rx="14" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+                <text x="36" y="218" fill="white" font-family="sans-serif" font-size="10" font-weight="700">Martinez Lawn</text>
+                <text x="36" y="231" fill="#7A8499" font-family="sans-serif" font-size="7">📍 350 Pine St</text>
+                <text x="36" y="242" fill="#3DBF7F" font-family="sans-serif" font-size="8" font-weight="600">✓ Card on file</text>
+                <text x="155" y="218" fill="#C9A84C" font-family="sans-serif" font-size="12" font-weight="800" text-anchor="end">$240</text>
+                <text x="155" y="230" fill="#7A8499" font-family="sans-serif" font-size="7" text-anchor="end">11:00 AM</text>
+                <text x="155" y="261" fill="#C9A84C" font-family="sans-serif" font-size="7" font-weight="700" text-anchor="end">Tap to complete →</text>
+                <!-- Job card 3 -->
+                <rect x="24" y="278" width="152" height="60" rx="14" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+                <text x="36" y="296" fill="white" font-family="sans-serif" font-size="10" font-weight="700">Kim Property</text>
+                <text x="36" y="309" fill="#7A8499" font-family="sans-serif" font-size="7">📍 88 Willow Ave</text>
+                <text x="155" y="296" fill="#C9A84C" font-family="sans-serif" font-size="12" font-weight="800" text-anchor="end">$320</text>
+                <text x="155" y="328" fill="#C9A84C" font-family="sans-serif" font-size="7" font-weight="700" text-anchor="end">Tap to complete →</text>
+              </svg>
+            </div>
+
+            <!-- CENTER: Payment success (ANIMATED) -->
+            <div class="hero-phone hero-phone-center float-anim">
+              <svg width="240" height="480" viewBox="0 0 240 480" class="phone-frame" xmlns="http://www.w3.org/2000/svg">
+                <!-- Phone body -->
+                <rect x="4" y="4" width="232" height="472" rx="34" fill="#0A0C10" stroke="rgba(201,168,76,0.3)" stroke-width="2"/>
+                <!-- Dynamic island -->
+                <rect x="88" y="14" width="64" height="13" rx="6.5" fill="#000"/>
+                <!-- Screen -->
+                <rect x="12" y="36" width="216" height="432" rx="26" fill="#0A0C10"/>
+                <!-- Success screen content -->
+                <!-- Gold checkmark circle -->
+                <circle cx="120" cy="160" r="52" fill="rgba(61,191,127,0.12)" stroke="#3DBF7F" stroke-width="2"/>
+                <!-- Checkmark path -->
+                <path d="M96 160 L113 177 L146 144" stroke="#3DBF7F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <!-- PAID text -->
+                <text x="120" y="236" fill="#3DBF7F" font-family="sans-serif" font-size="11" font-weight="800" letter-spacing="3" text-anchor="middle">✓ PAID</text>
+                <!-- Amount -->
+                <text x="120" y="270" fill="white" font-family="monospace" font-size="40" font-weight="900" text-anchor="middle">$185</text>
+                <!-- Customer name -->
+                <text x="120" y="296" fill="#7A8499" font-family="sans-serif" font-size="12" text-anchor="middle">Charged to Johnson</text>
+                <!-- Payment sent indicator -->
+                <circle cx="104" cy="320" r="4" fill="#3DBF7F"/>
+                <text x="112" y="325" fill="#3DBF7F" font-family="sans-serif" font-size="10" font-weight="700">Payment sent to owner</text>
+                <!-- Back button -->
+                <rect x="44" y="380" width="152" height="44" rx="14" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+                <text x="120" y="407" fill="#7A8499" font-family="sans-serif" font-size="11" font-weight="600" text-anchor="middle">Back to jobs</text>
+                <!-- Countdown bar -->
+                <rect x="44" y="436" width="152" height="3" rx="1.5" fill="rgba(255,255,255,0.07)"/>
+                <rect x="44" y="436" width="90" height="3" rx="1.5" fill="#3DBF7F"/>
+              </svg>
+            </div>
+
+            <!-- RIGHT: Owner dashboard -->
+            <div class="hero-phone hero-phone-right">
+              <svg width="200" height="400" viewBox="0 0 200 400" class="phone-frame" xmlns="http://www.w3.org/2000/svg">
+                <!-- Phone body -->
+                <rect x="4" y="4" width="192" height="392" rx="28" fill="#0F1219" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+                <!-- Notch -->
+                <rect x="70" y="12" width="60" height="10" rx="5" fill="#0A0C10"/>
+                <!-- Screen -->
+                <rect x="12" y="32" width="176" height="360" rx="20" fill="#0A0C10"/>
+                <!-- Dark hero area -->
+                <rect x="12" y="32" width="176" height="110" rx="20" fill="#0F1219"/>
+                <text x="24" y="58" fill="#7A8499" font-family="sans-serif" font-size="8">Good morning, Rick</text>
+                <text x="24" y="72" fill="#4A5268" font-family="sans-serif" font-size="7">Collected This Month</text>
+                <text x="24" y="93" fill="white" font-family="monospace" font-size="22" font-weight="900">$8,420</text>
+                <text x="24" y="107" fill="#7A8499" font-family="sans-serif" font-size="8">47 payments received</text>
+                <!-- Quick actions -->
+                <rect x="24" y="120" width="64" height="28" rx="8" fill="#C9A84C"/>
+                <text x="56" y="138" fill="#0A0C10" font-family="sans-serif" font-size="8" font-weight="800" text-anchor="middle">+ New Job</text>
+                <rect x="96" y="120" width="80" height="28" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+                <text x="136" y="138" fill="white" font-family="sans-serif" font-size="8" font-weight="600" text-anchor="middle">Today's Jobs</text>
+                <!-- Stat cards -->
+                <rect x="24" y="158" width="68" height="54" rx="12" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+                <text x="36" y="176" fill="#C9A84C" font-family="sans-serif" font-size="7" font-weight="600">Revenue</text>
+                <text x="36" y="192" fill="white" font-family="monospace" font-size="13" font-weight="800">$8,420</text>
+                <text x="36" y="204" fill="#3DBF7F" font-family="sans-serif" font-size="7">+12.4% ↑</text>
+                <rect x="104" y="158" width="68" height="54" rx="12" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+                <text x="116" y="176" fill="#4F8EF7" font-family="sans-serif" font-size="7" font-weight="600">Jobs Done</text>
+                <text x="116" y="192" fill="white" font-family="monospace" font-size="13" font-weight="800">47</text>
+                <text x="116" y="204" fill="#3DBF7F" font-family="sans-serif" font-size="7">+8 this week</text>
+                <!-- Recent payments -->
+                <text x="24" y="230" fill="#4A5268" font-family="sans-serif" font-size="7" font-weight="700" letter-spacing="1">RECENT PAYMENTS</text>
+                <rect x="24" y="238" width="152" height="32" rx="8" fill="#141920"/>
+                <circle cx="38" cy="254" r="8" fill="rgba(61,191,127,0.15)"/>
+                <text x="38" y="258" fill="#3DBF7F" font-family="sans-serif" font-size="8" text-anchor="middle">✓</text>
+                <text x="52" y="251" fill="white" font-family="sans-serif" font-size="8" font-weight="700">Johnson Residence</text>
+                <text x="52" y="262" fill="#7A8499" font-family="sans-serif" font-size="7">just now</text>
+                <text x="168" y="258" fill="#C9A84C" font-family="monospace" font-size="9" font-weight="700" text-anchor="end">$185</text>
+                <rect x="24" y="276" width="152" height="32" rx="8" fill="#141920"/>
+                <circle cx="38" cy="292" r="8" fill="rgba(61,191,127,0.15)"/>
+                <text x="38" y="296" fill="#3DBF7F" font-family="sans-serif" font-size="8" text-anchor="middle">✓</text>
+                <text x="52" y="289" fill="white" font-family="sans-serif" font-size="8" font-weight="700">Martinez Lawn</text>
+                <text x="52" y="300" fill="#7A8499" font-family="sans-serif" font-size="7">2m ago</text>
+                <text x="168" y="296" fill="#C9A84C" font-family="monospace" font-size="9" font-weight="700" text-anchor="end">$240</text>
+              </svg>
+            </div>
+
+          </div>
         </div>
       </div>
     </section>
+
+    <!-- STAT TICKER -->
+    <div class="stat-ticker">
+      <div class="ticker-inner" id="ticker">
+        <span class="ticker-item"><span class="ticker-dot"></span>Average time from job done to payment: 4 seconds</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>No monthly fee. Ever.</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Card charges automatically the moment crew marks it done</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Money in your account as soon as next day</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>No invoice. No chasing. No wondering.</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Unlimited crew members. Zero per-user fees.</span>
+        <!-- duplicate for seamless loop -->
+        <span class="ticker-item"><span class="ticker-dot"></span>Average time from job done to payment: 4 seconds</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>No monthly fee. Ever.</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Card charges automatically the moment crew marks it done</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Money in your account as soon as next day</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>No invoice. No chasing. No wondering.</span>
+        <span class="ticker-item"><span class="ticker-dot"></span>Unlimited crew members. Zero per-user fees.</span>
+      </div>
+    </div>
 
     <!-- PROOF BAR -->
     <div class="proof-bar">
@@ -251,18 +444,157 @@
       </div>
     </div>
 
+    <!-- SEE IT IN ACTION -->
+    <section id="see-it" class="section">
+      <div class="container">
+        <div class="section-label">See It In Action</div>
+        <h2 class="section-title">THREE SCREENS.<br><span class="gold">THE WHOLE BUSINESS.</span></h2>
+        <p class="section-sub">This is the entire product. Nothing hidden. Exactly this simple.</p>
+
+        <div class="app-screens">
+
+          <!-- Screen 1: Crew View -->
+          <div class="app-screen">
+            <div style="display:flex;justify-content:center;margin-bottom:20px;">
+              <svg width="220" height="440" viewBox="0 0 220 440" class="phone-frame" xmlns="http://www.w3.org/2000/svg">
+                <rect x="3" y="3" width="214" height="434" rx="32" fill="#0F1219" stroke="rgba(201,168,76,0.2)" stroke-width="1.5"/>
+                <rect x="78" y="11" width="64" height="12" rx="6" fill="#0A0C10"/>
+                <rect x="12" y="34" width="196" height="396" rx="24" fill="#0A0C10"/>
+                <!-- Header -->
+                <text x="26" y="66" fill="white" font-family="sans-serif" font-size="13" font-weight="800">My Jobs</text>
+                <text x="26" y="82" fill="#7A8499" font-family="sans-serif" font-size="9">Mike Rodriguez · 3 jobs</text>
+                <!-- Date nav -->
+                <rect x="26" y="93" width="168" height="32" rx="12" fill="#141920" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+                <text x="110" y="113" fill="white" font-family="sans-serif" font-size="10" font-weight="800" text-anchor="middle">Today</text>
+                <text x="38" y="113" fill="#7A8499" font-family="sans-serif" font-size="12" text-anchor="middle">‹</text>
+                <text x="182" y="113" fill="#7A8499" font-family="sans-serif" font-size="12" text-anchor="middle">›</text>
+                <!-- Job card -->
+                <rect x="26" y="136" width="168" height="80" rx="16" fill="#141920" stroke="rgba(201,168,76,0.35)" stroke-width="1.5"/>
+                <text x="40" y="158" fill="white" font-family="sans-serif" font-size="11" font-weight="700">Johnson Residence</text>
+                <text x="40" y="172" fill="#7A8499" font-family="sans-serif" font-size="8">📍 1842 Oak Lane</text>
+                <text x="40" y="185" fill="#3DBF7F" font-family="sans-serif" font-size="8" font-weight="600">✓ Card on file</text>
+                <text x="186" y="158" fill="#C9A84C" font-family="sans-serif" font-size="14" font-weight="900" text-anchor="end">$185</text>
+                <text x="186" y="170" fill="#7A8499" font-family="sans-serif" font-size="8" text-anchor="end">9:00 AM</text>
+                <text x="186" y="206" fill="#C9A84C" font-family="sans-serif" font-size="8" font-weight="700" text-anchor="end">Tap to complete →</text>
+                <!-- Job card 2 -->
+                <rect x="26" y="226" width="168" height="72" rx="16" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+                <text x="40" y="247" fill="white" font-family="sans-serif" font-size="11" font-weight="700">Martinez Lawn</text>
+                <text x="40" y="261" fill="#7A8499" font-family="sans-serif" font-size="8">📍 350 Pine Street</text>
+                <text x="40" y="275" fill="#3DBF7F" font-family="sans-serif" font-size="8" font-weight="600">✓ Card on file</text>
+                <text x="186" y="247" fill="#C9A84C" font-family="sans-serif" font-size="14" font-weight="900" text-anchor="end">$240</text>
+                <text x="186" y="290" fill="#C9A84C" font-family="sans-serif" font-size="8" font-weight="700" text-anchor="end">Tap to complete →</text>
+                <!-- Big gold button -->
+                <rect x="26" y="354" width="168" height="56" rx="16" fill="#C9A84C"/>
+                <text x="110" y="387" fill="#0A0C10" font-family="sans-serif" font-size="13" font-weight="900" text-anchor="middle">Charge $185 →</text>
+              </svg>
+            </div>
+            <div class="app-screen-label">Crew View</div>
+            <div class="app-screen-title">Tap. Done. Get paid.</div>
+            <div class="app-screen-desc">Crew sees their jobs for the day. Tap any job to complete it. That's the whole job. Takes 5 seconds.</div>
+          </div>
+
+          <!-- Screen 2: Payment confirmation -->
+          <div class="app-screen">
+            <div style="display:flex;justify-content:center;margin-bottom:20px;">
+              <svg width="220" height="440" viewBox="0 0 220 440" class="phone-frame" xmlns="http://www.w3.org/2000/svg">
+                <rect x="3" y="3" width="214" height="434" rx="32" fill="#0A0C10" stroke="rgba(61,191,127,0.3)" stroke-width="1.5"/>
+                <rect x="78" y="11" width="64" height="12" rx="6" fill="#000"/>
+                <rect x="12" y="34" width="196" height="396" rx="24" fill="#0A0C10"/>
+                <!-- checkmark circle -->
+                <circle cx="110" cy="155" r="58" fill="rgba(61,191,127,0.1)" stroke="#3DBF7F" stroke-width="2"/>
+                <path d="M84 155 L102 173 L138 137" stroke="#3DBF7F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <!-- PAID -->
+                <text x="110" y="232" fill="#3DBF7F" font-family="sans-serif" font-size="11" font-weight="800" letter-spacing="4" text-anchor="middle">✓ PAID</text>
+                <!-- Amount -->
+                <text x="110" y="270" fill="white" font-family="monospace" font-size="46" font-weight="900" text-anchor="middle">$185</text>
+                <!-- detail -->
+                <text x="110" y="296" fill="#7A8499" font-family="sans-serif" font-size="12" text-anchor="middle">Charged to Johnson Residence</text>
+                <!-- payment sent -->
+                <circle cx="90" cy="322" r="5" fill="#3DBF7F"/>
+                <text x="100" y="326" fill="#3DBF7F" font-family="sans-serif" font-size="10" font-weight="700">Payment sent to owner</text>
+                <!-- back button -->
+                <rect x="36" y="370" width="148" height="44" rx="14" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+                <text x="110" y="397" fill="#7A8499" font-family="sans-serif" font-size="11" font-weight="600" text-anchor="middle">Back to jobs</text>
+                <!-- countdown bar -->
+                <rect x="36" y="424" width="148" height="3" rx="1.5" fill="rgba(255,255,255,0.07)"/>
+                <rect x="36" y="424" width="80" height="3" rx="1.5" fill="#3DBF7F"/>
+              </svg>
+            </div>
+            <div class="app-screen-label">Payment Confirmation</div>
+            <div class="app-screen-title">Instant. Satisfying. Done.</div>
+            <div class="app-screen-desc">The moment crew taps "Charge" — the card fires, the screen goes green, and the crew knows money is on the way.</div>
+          </div>
+
+          <!-- Screen 3: Owner dashboard -->
+          <div class="app-screen">
+            <div style="display:flex;justify-content:center;margin-bottom:20px;">
+              <svg width="220" height="440" viewBox="0 0 220 440" class="phone-frame" xmlns="http://www.w3.org/2000/svg">
+                <rect x="3" y="3" width="214" height="434" rx="32" fill="#0F1219" stroke="rgba(255,255,255,0.1)" stroke-width="1.5"/>
+                <rect x="78" y="11" width="64" height="12" rx="6" fill="#0A0C10"/>
+                <rect x="12" y="34" width="196" height="396" rx="24" fill="#0A0C10"/>
+                <!-- Dark hero -->
+                <rect x="12" y="34" width="196" height="116" rx="24" fill="#0F1219"/>
+                <text x="26" y="60" fill="#7A8499" font-family="sans-serif" font-size="9">Good morning, Rick</text>
+                <text x="26" y="76" fill="#4A5268" font-family="sans-serif" font-size="8" font-weight="700" letter-spacing="1">COLLECTED THIS MONTH</text>
+                <text x="26" y="108" fill="white" font-family="monospace" font-size="30" font-weight="900">$8,420</text>
+                <text x="26" y="124" fill="#7A8499" font-family="sans-serif" font-size="9">47 payments received</text>
+                <!-- Quick actions -->
+                <rect x="26" y="144" width="76" height="32" rx="10" fill="#C9A84C"/>
+                <text x="64" y="164" fill="#0A0C10" font-family="sans-serif" font-size="9" font-weight="800" text-anchor="middle">+ New Job</text>
+                <rect x="112" y="144" width="90" height="32" rx="10" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+                <text x="157" y="164" fill="white" font-family="sans-serif" font-size="9" font-weight="600" text-anchor="middle">Today's Jobs</text>
+                <!-- Stats -->
+                <rect x="26" y="188" width="80" height="58" rx="14" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+                <text x="40" y="208" fill="#C9A84C" font-family="sans-serif" font-size="8">Revenue</text>
+                <text x="40" y="226" fill="white" font-family="monospace" font-size="14" font-weight="800">$8,420</text>
+                <text x="40" y="239" fill="#3DBF7F" font-family="sans-serif" font-size="8">+12.4% ↑</text>
+                <rect x="118" y="188" width="84" height="58" rx="14" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+                <text x="132" y="208" fill="#4F8EF7" font-family="sans-serif" font-size="8">Jobs Done</text>
+                <text x="132" y="226" fill="white" font-family="monospace" font-size="14" font-weight="800">47</text>
+                <text x="132" y="239" fill="#3DBF7F" font-family="sans-serif" font-size="8">this month</text>
+                <!-- Recent activity header -->
+                <text x="26" y="266" fill="#4A5268" font-family="sans-serif" font-size="8" font-weight="700" letter-spacing="1">RECENT PAYMENTS</text>
+                <!-- Activity items -->
+                <rect x="26" y="274" width="168" height="36" rx="10" fill="#141920"/>
+                <circle cx="42" cy="292" r="9" fill="rgba(61,191,127,0.15)"/>
+                <text x="42" y="296" fill="#3DBF7F" font-family="sans-serif" font-size="9" text-anchor="middle">✓</text>
+                <text x="58" y="289" fill="white" font-family="sans-serif" font-size="9" font-weight="700">Johnson Residence</text>
+                <text x="58" y="302" fill="#7A8499" font-family="sans-serif" font-size="8">just now</text>
+                <text x="186" y="296" fill="#C9A84C" font-family="monospace" font-size="10" font-weight="800" text-anchor="end">$185</text>
+                <rect x="26" y="316" width="168" height="36" rx="10" fill="#141920"/>
+                <circle cx="42" cy="334" r="9" fill="rgba(61,191,127,0.15)"/>
+                <text x="42" y="338" fill="#3DBF7F" font-family="sans-serif" font-size="9" text-anchor="middle">✓</text>
+                <text x="58" y="331" fill="white" font-family="sans-serif" font-size="9" font-weight="700">Martinez Lawn</text>
+                <text x="58" y="344" fill="#7A8499" font-family="sans-serif" font-size="8">2m ago</text>
+                <text x="186" y="338" fill="#C9A84C" font-family="monospace" font-size="10" font-weight="800" text-anchor="end">$240</text>
+                <rect x="26" y="358" width="168" height="36" rx="10" fill="#141920"/>
+                <circle cx="42" cy="376" r="9" fill="rgba(61,191,127,0.15)"/>
+                <text x="42" y="380" fill="#3DBF7F" font-family="sans-serif" font-size="9" text-anchor="middle">✓</text>
+                <text x="58" y="373" fill="white" font-family="sans-serif" font-size="9" font-weight="700">Kim Property</text>
+                <text x="58" y="386" fill="#7A8499" font-family="sans-serif" font-size="8">18m ago</text>
+                <text x="186" y="380" fill="#C9A84C" font-family="monospace" font-size="10" font-weight="800" text-anchor="end">$320</text>
+              </svg>
+            </div>
+            <div class="app-screen-label">Owner Dashboard</div>
+            <div class="app-screen-title">Money tracked. Nothing missed.</div>
+            <div class="app-screen-desc">Every payment, every job, every customer. Revenue charts, crew activity, card status — your whole business in one place.</div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
     <!-- THREE PILLARS -->
-    <section class="section">
+    <section class="section section-alt">
       <div class="container">
         <div class="section-label">Why Servaia</div>
         <h2 class="section-title">EVERYTHING YOUR BUSINESS NEEDS.<br><span class="gold">NOTHING YOU DON'T.</span></h2>
         <p class="section-sub">Three things nobody else offers at this price. Which is zero.</p>
-
         <div class="pillars">
           <div class="pillar-card">
             <div class="pillar-icon">💳</div>
             <h3>Get Paid Automatically</h3>
-            <p>Your crew marks the job done. The card on file charges instantly. Money in your account as soon as next day. No invoice. No asking. No waiting.</p>
+            <p>Crew marks the job done. Card charges instantly. Money in your account as soon as next day. No invoice. No asking. No waiting.</p>
           </div>
           <div class="pillar-card">
             <div class="pillar-icon">👥</div>
@@ -272,42 +604,39 @@
           <div class="pillar-card">
             <div class="pillar-icon">$0</div>
             <h3>No Monthly Fee</h3>
-            <p>We don't charge a subscription. We make money when you make money — a small processing fee per transaction. That's it. Aligned incentives.</p>
+            <p>We don't charge a subscription. We make money when you make money — a small processing fee per transaction. Aligned incentives.</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- PAIN -->
-    <section class="section section-alt">
+    <section class="section">
       <div class="container">
         <div class="section-label">The real problem</div>
         <h2 class="section-title">YOU DON'T EVEN KNOW<br><span class="gold">HOW MUCH YOU'RE OWED.</span></h2>
         <p class="section-sub">Most service businesses aren't losing sleep over unpaid invoices. They just quietly stop getting paid — and move on to the next job.</p>
-
         <div class="pain-grid">
           <div class="pain-card">
             <div class="pain-icon">📋</div>
             <h3>The invoice disappears</h3>
-            <p>You finish the job, send the invoice, move on. Some customers pay. Some don't. You're not always sure which. That $300 just disappears quietly.</p>
+            <p>You finish the job, send the invoice, move on. Some customers pay. Some don't. That $300 just disappears quietly.</p>
           </div>
           <div class="pain-card">
             <div class="pain-icon">📅</div>
             <h3>End-of-month billing</h3>
-            <p>Work done May 1st doesn't hit your account until mid-June — if it comes at all. You're financing your customers' lives with your own cash flow every month.</p>
+            <p>Work done May 1st doesn't hit your account until mid-June — if it comes at all. You're financing your customers' lives.</p>
           </div>
           <div class="pain-card">
             <div class="pain-icon">📉</div>
             <h3>The math adds up fast</h3>
-            <p>5 unpaid jobs a month at $250 average is $1,250 gone. Every month. $15,000 a year. Work you already did. Crew you already paid. Money you'll never see.</p>
+            <p>5 unpaid jobs a month at $250 average is $1,250 gone. Every month. $15,000 a year. Work you already did.</p>
           </div>
         </div>
-
         <div class="pain-stat-row">
           <div class="pain-stat">$15,000/YEAR</div>
           <p class="pain-stat-sub">
-            The average service business loses <strong>$800–$1,200 per month</strong> to slow payments and invoices that never get paid.
-            That's not a collections problem. That's a system problem.<br><br>
+            The average service business loses <strong>$800–$1,200 per month</strong> to slow payments and invoices that never get paid.<br><br>
             <strong>Servaia kills the system. Card on file. Auto-charge on completion. You never wonder again.</strong>
           </p>
         </div>
@@ -315,36 +644,50 @@
     </section>
 
     <!-- HOW IT WORKS -->
-    <section id="how-it-works" class="section">
+    <section id="how-it-works" class="section section-alt">
       <div class="container">
         <div class="section-label">How it works</div>
-        <h2 class="section-title">WE SET IT UP.<br><span class="gold">YOUR CREW HITS "JOB DONE." YOU GET PAID.</span></h2>
-        <p class="section-sub">Three steps. We handle the setup. Your crew doesn't change how they work. The money just shows up.</p>
-        <div class="steps">
-          <article class="step-card">
-            <div class="step-number">1</div>
-            <h3>We Set Everything Up</h3>
-            <p>We onboard your business, add your services, and send secure card authorization links to your customers. They save their card once. You never think about it again.</p>
-            <div class="step-result">→ Done for you. Not by you.</div>
-          </article>
-          <article class="step-card">
-            <div class="step-number">2</div>
-            <h3>Crew Hits "Job Done"</h3>
-            <p>From their phone, in five seconds. No paperwork, no calling the office, no collecting payment on-site. Same thing they'd do anyway. Just tap done.</p>
-            <div class="step-result">→ Takes 5 seconds. Changes everything.</div>
-          </article>
-          <article class="step-card">
-            <div class="step-number">3</div>
-            <h3>You Get Paid.</h3>
-            <p>The charge fires the instant the job is marked done. Customer gets a receipt automatically. Money hits your account as soon as next day. Every time.</p>
-            <div class="step-result">→ No invoice. No chasing. No wondering.</div>
-          </article>
+        <h2 class="section-title">THREE STEPS.<br><span class="gold">ZERO EFFORT.</span></h2>
+        <p class="section-sub">We handle the setup. Your crew doesn't change how they work. The money just shows up.</p>
+        <div class="how-steps">
+          <div class="how-step">
+            <div class="how-step-text">
+              <div class="how-step-num">1</div>
+              <h3>We Set Everything Up</h3>
+              <p>We onboard your business, add your services, and send secure card authorization links to your customers. They save their card once. You never think about it again.</p>
+              <div class="how-step-result">→ Done for you. Not by you.</div>
+            </div>
+          </div>
+          <div class="how-step">
+            <div class="how-step-text">
+              <div class="how-step-num">2</div>
+              <h3>Crew Hits "Job Done"</h3>
+              <p>From their phone, in five seconds. No paperwork, no calling the office, no collecting payment on-site. Giant gold button. Can't miss it.</p>
+              <div class="how-step-result">→ Takes 5 seconds. Changes everything.</div>
+            </div>
+          </div>
+          <div class="how-step">
+            <div class="how-step-text">
+              <div class="how-step-num">3</div>
+              <h3>You Get Paid. Instantly.</h3>
+              <p>The charge fires the moment the job is marked done. Customer gets a receipt automatically. Money hits your account as soon as next day.</p>
+              <div class="how-step-result">→ No invoice. No chasing. No wondering.</div>
+            </div>
+          </div>
+          <div class="how-step">
+            <div class="how-step-text">
+              <div class="how-step-num">4</div>
+              <h3>Watch It on Your Dashboard</h3>
+              <p>Every payment, every job, in real time. Revenue charts, crew activity, customer card status. Your whole business at a glance — from any device.</p>
+              <div class="how-step-result">→ You're always in the picture.</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- CALCULATOR -->
-    <section id="calculator" class="section section-alt">
+    <section id="calculator" class="section">
       <div class="container">
         <div class="section-label">Do the math</div>
         <h2 class="section-title">SEE EXACTLY WHAT<br><span class="gold">YOU'RE LOSING.</span></h2>
@@ -373,9 +716,9 @@
             </div>
             <div class="calc-close">
               <span class="roi" id="v-roi">$0/month to recover $1,500/month.</span>
-              <p>You're losing <strong id="v-month">$1,500/month</strong> to unpaid invoices.<br>
+              <p>You're losing <strong id="v-month">$1,500/month</strong> to unpaid jobs.<br>
               Servaia costs <strong>nothing per month.</strong> We only make money when you get paid.<br>
-              There is no reason not to.</p>
+              There is no reason not to start today.</p>
             </div>
           </div>
         </div>
@@ -383,7 +726,7 @@
     </section>
 
     <!-- INDUSTRIES -->
-    <section class="section">
+    <section class="section section-alt">
       <div class="container">
         <div class="section-label">Who it's built for</div>
         <h2 class="section-title">IF YOU SEND A CREW TO A JOB,<br><span class="gold">SERVAIA WORKS FOR YOU.</span></h2>
@@ -406,11 +749,11 @@
     </section>
 
     <!-- PRICING -->
-    <section id="pricing" class="section section-alt">
+    <section id="pricing" class="section">
       <div class="container">
         <div class="section-label">Pricing</div>
         <h2 class="section-title">NO MONTHLY FEE. EVER.<br><span class="gold">WE GET PAID WHEN YOU GET PAID.</span></h2>
-        <p class="section-sub">No subscription. No per-user fees. No contracts. We make money when you make money — and not before.</p>
+        <p class="section-sub">No per-user fees. No contracts. We make money when you make money — and not before.</p>
         <div class="pricing-card">
           <div class="price-tag">No monthly fee. Ever.</div>
           <div class="price-amount">$0</div>

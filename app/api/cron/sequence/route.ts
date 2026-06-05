@@ -3,11 +3,8 @@ import { createAdminClient } from '@/lib/supabase/server'
 import twilio from 'twilio'
 import { Resend } from 'resend'
 
-const twilioClient = twilio(
-  process.env.TWILIO_ACCOUNT_SID!,
-  process.env.TWILIO_AUTH_TOKEN!
-)
-const resend = new Resend(process.env.RESEND_API_KEY!)
+function getTwilioClient() { return twilio(process.env.TWILIO_ACCOUNT_SID!, process.env.TWILIO_AUTH_TOKEN!) }
+function getResend() { return new Resend(process.env.RESEND_API_KEY!) }
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'rick@servaiapay.com'
 const TWILIO_FROM = process.env.TWILIO_PHONE_NUMBER!
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://app.servaiapay.com'
@@ -110,7 +107,7 @@ export async function GET(req: NextRequest) {
         if (targetDay === 2) {
           const template = DAY2_MESSAGES[industry] || DAY2_MESSAGES['Other']
           const message = template.replace('[firstName]', firstName)
-          await twilioClient.messages.create({ body: message, from: TWILIO_FROM, to: prospect.phone })
+          await getTwilioClient().messages.create({ body: message, from: TWILIO_FROM, to: prospect.phone })
           await supabase.from('sequence_log').insert({
             prospect_id: prospect.id, day: targetDay, type: 'sms',
             message, sent_at: now.toISOString(), status: 'sent',
@@ -120,7 +117,7 @@ export async function GET(req: NextRequest) {
         if (targetDay === 5 && prospect.email) {
           const subject = DAY5_SUBJECTS[industry] || DAY5_SUBJECTS['Other']
           const { html } = getDay5Email(firstName, industry, subject)
-          await resend.emails.send({ from: FROM_EMAIL, to: prospect.email, subject, html })
+          await getResend().emails.send({ from: FROM_EMAIL, to: prospect.email, subject, html })
           await supabase.from('sequence_log').insert({
             prospect_id: prospect.id, day: targetDay, type: 'email',
             message: subject, sent_at: now.toISOString(), status: 'sent',
@@ -129,7 +126,7 @@ export async function GET(req: NextRequest) {
 
         if (targetDay === 8) {
           const message = DAY8_MESSAGE.replace('[firstName]', firstName)
-          await twilioClient.messages.create({ body: message, from: TWILIO_FROM, to: prospect.phone })
+          await getTwilioClient().messages.create({ body: message, from: TWILIO_FROM, to: prospect.phone })
           await supabase.from('sequence_log').insert({
             prospect_id: prospect.id, day: targetDay, type: 'sms',
             message, sent_at: now.toISOString(), status: 'sent',

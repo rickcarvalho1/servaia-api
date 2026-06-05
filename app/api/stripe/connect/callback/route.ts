@@ -2,9 +2,7 @@ import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2026-04-22.dahlia',
-})
+function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-04-22.dahlia' }) }
 
 function getStatus(account: Stripe.Account) {
   if (account.charges_enabled && account.payouts_enabled) return 'active'
@@ -28,7 +26,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Missing Stripe account identifier' }, { status: 400 })
     }
 
-    const account = await stripe.accounts.retrieve(accountId)
+    const account = await getStripe().accounts.retrieve(accountId)
     const status = getStatus(account as Stripe.Account)
 
     const supabase = await createClient()

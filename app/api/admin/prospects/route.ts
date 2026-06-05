@@ -3,11 +3,8 @@ import { createAdminClient } from '@/lib/supabase/server'
 import twilio from 'twilio'
 import { Resend } from 'resend'
 
-const twilioClient = twilio(
-  process.env.TWILIO_ACCOUNT_SID!,
-  process.env.TWILIO_AUTH_TOKEN!
-)
-const resend = new Resend(process.env.RESEND_API_KEY!)
+function getTwilioClient() { return twilio(process.env.TWILIO_ACCOUNT_SID!, process.env.TWILIO_AUTH_TOKEN!) }
+function getResend() { return new Resend(process.env.RESEND_API_KEY!) }
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'rick@servaiapay.com'
 const TWILIO_FROM = process.env.TWILIO_PHONE_NUMBER!
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://app.servaiapay.com'
@@ -57,7 +54,7 @@ export async function POST(req: NextRequest) {
     .replace('[APP_URL]', APP_URL)
 
   try {
-    await twilioClient.messages.create({
+    await getTwilioClient().messages.create({
       body: day0Message,
       from: TWILIO_FROM,
       to: phone,

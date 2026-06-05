@@ -2,9 +2,7 @@ import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2026-04-22.dahlia',
-})
+function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-04-22.dahlia' }) }
 
 function getOrigin(request: Request) {
   const host = request.headers.get('host')
@@ -37,7 +35,7 @@ export async function POST(request: Request) {
     let stripeAccountId = company.stripe_account_id
 
     if (!stripeAccountId) {
-      const account = await stripe.accounts.create({
+      const account = await getStripe().accounts.create({
         type: 'express',
         country: 'US',
         email: user.email ?? undefined,
@@ -60,7 +58,7 @@ export async function POST(request: Request) {
     }
 
     const origin = getOrigin(request)
-    const accountLink = await stripe.accountLinks.create({
+    const accountLink = await getStripe().accountLinks.create({
       account: stripeAccountId,
       refresh_url: `${origin}/dashboard/settings/stripe-connect`,
       return_url: `${origin}/api/stripe/connect/callback?account=${stripeAccountId}`,

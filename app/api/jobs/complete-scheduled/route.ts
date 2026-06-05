@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/server'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2026-04-22.dahlia',
-})
+function getStripe() {
+  return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-04-22.dahlia' })
+}
 
 async function sendSMSReceipt({ phone, customerName, businessName, serviceNames, totalDollars, surchargeAmount, isManual }: any) {
   const twilioSid = process.env.TWILIO_ACCOUNT_SID
@@ -216,7 +216,7 @@ export async function POST(request: Request) {
     const platformFeeCents = Math.round(totalWithSurchargeCents * 0.006)
     const totalDollars = (totalWithSurchargeCents / 100).toFixed(2)
 
-    const paymentIntent = await stripe.paymentIntents.create({
+    const paymentIntent = await getStripe().paymentIntents.create({
       amount:         totalWithSurchargeCents,
       currency:       'usd',
       customer:       customer.stripe_customer_id,

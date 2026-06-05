@@ -3,9 +3,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import crypto from "crypto";
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 export async function POST(req: NextRequest) {
+  const resend = new Resend(process.env.RESEND_API_KEY);
   try {
     const { customerId } = await req.json();
 
