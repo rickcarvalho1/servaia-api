@@ -2,10 +2,11 @@
 -- against production.
 --
 -- Run order after Rick approves:
--- 1. PR #1 20261228_tighten_rls.sql
--- 2. PR #1 supplemental SQL for views, grants, default privileges, and
---    service_companies column grants (when that lands on the PR #1 branch)
--- 3. PR #1 20261229_disable_card_surcharge.sql
+-- 1. Deploy PR #1 code
+-- 2. PR #1 20261228_tighten_rls.sql as one script. That file now includes
+--    views, grants, default privileges, and service_companies column grants.
+-- 3. PR #1 20261229_disable_card_surcharge.sql is optional; the security
+--    migration already turns surcharge off.
 -- 4. This file, 20261229_servaia_pro.sql
 --
 -- This migration requires public.is_business_member(uuid) from PR #1.
@@ -281,8 +282,8 @@ revoke all on function public.enforce_free_customer_cap() from public, anon, aut
 revoke all on function public.enforce_customer_same_business() from public, anon, authenticated;
 revoke all on function public.protect_pro_billing_columns() from public, anon, authenticated;
 
--- Members can still edit branding and payment-setup fields from the current UI.
--- They cannot update plan, subscription_status, or other Pro billing columns.
+-- Keep PR #1's branding/tax/onboarding grants. Do not re-grant surcharge
+-- columns, and do not grant plan or subscription billing columns.
 revoke update on public.service_companies from authenticated;
 grant update (
   logo_url,
@@ -292,7 +293,5 @@ grant update (
   role_name_tech,
   tax_enabled,
   tax_percentage,
-  onboarding_dismissed,
-  surcharge_enabled,
-  surcharge_percentage
+  onboarding_dismissed
 ) on public.service_companies to authenticated;
