@@ -6,6 +6,7 @@ import { handleSuccessfulCharge } from "@/lib/after-charge";
 import { centsToDollars } from "@/lib/fees";
 import { configuredWebhookSecrets, constructStripeEvent } from "@/lib/stripe-webhook";
 import { connectStatusFromAccount, connectedAccountIdForUpdate } from "@/lib/stripe-connect";
+import { planFromSubscriptionStatus } from "@/lib/pro";
 import { applyVerifiedQuoteDeposit, retrieveVerifiedPaymentIntent } from "@/lib/quote-payments";
 import { quoteStripeMetadataMatches } from "@/lib/quotes";
 
@@ -39,10 +40,10 @@ async function applyProSubscription(
   const status = subscription.status;
   const periodEnd = subscription.items?.data?.[0]?.current_period_end
     || (subscription as Stripe.Subscription & { current_period_end?: number }).current_period_end;
-  const active = status === "active" || status === "trialing" || status === "past_due";
+  const periodEndIso = periodEnd ? new Date(periodEnd * 1000).toISOString() : null;
 
   const updates = {
-    plan: active ? "pro" : "free",
+    plan: planFromSubscriptionStatus(status, periodEndIso),
     subscription_status: status,
     stripe_subscription_id: subscription.id,
     stripe_customer_id: customerId || undefined,

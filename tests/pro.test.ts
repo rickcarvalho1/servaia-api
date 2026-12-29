@@ -4,6 +4,7 @@ import {
   customerCapMessage,
   FREE_CUSTOMER_LIMIT,
   isProActive,
+  planFromSubscriptionStatus,
   remainingCustomerSlots,
 } from '../lib/pro'
 
@@ -24,6 +25,15 @@ describe('Pro gating', () => {
     const past = new Date(Date.now() - 86400000).toISOString()
     expect(isProActive({ plan: 'pro', subscription_status: 'canceled', pro_current_period_end: future })).toBe(true)
     expect(isProActive({ plan: 'pro', subscription_status: 'canceled', pro_current_period_end: past })).toBe(false)
+  })
+
+  it('keeps the stored plan on Pro until a canceled paid period ends', () => {
+    const future = new Date(Date.now() + 86400000).toISOString()
+    const past = new Date(Date.now() - 86400000).toISOString()
+    expect(planFromSubscriptionStatus('active', future)).toBe('pro')
+    expect(planFromSubscriptionStatus('canceled', future)).toBe('pro')
+    expect(planFromSubscriptionStatus('canceled', past)).toBe('free')
+    expect(planFromSubscriptionStatus('canceled', null)).toBe('free')
   })
 })
 
@@ -46,5 +56,11 @@ describe('Free customer cap', () => {
   it('does not cap Pro businesses', () => {
     expect(canAddCustomers(pro, 50, 1)).toBe(true)
     expect(remainingCustomerSlots(pro, 50)).toBeNull()
+  })
+
+  it('still lets a canceled Pro business add customers while the paid period is open', () => {
+    const future = new Date(Date.now() + 86400000).toISOString()
+    const canceled = { plan: 'pro', subscription_status: 'canceled', pro_current_period_end: future }
+    expect(canAddCustomers(canceled, 14, 1)).toBe(true)
   })
 })

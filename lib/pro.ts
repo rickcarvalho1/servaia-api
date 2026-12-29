@@ -22,6 +22,31 @@ export type PlanCompany = {
 
 const ACTIVE_PRO_STATUSES = new Set(['active', 'trialing', 'past_due'])
 
+export function paidPeriodStillOpen(
+  periodEnd: string | null | undefined,
+  now = new Date(),
+): boolean {
+  if (!periodEnd) return false
+  const end = new Date(periodEnd)
+  return !Number.isNaN(end.getTime()) && end.getTime() > now.getTime()
+}
+
+export function planFromSubscriptionStatus(
+  status: string | null | undefined,
+  periodEnd?: string | null,
+  now = new Date(),
+): 'pro' | 'free' {
+  const normalized = (status || '').toLowerCase()
+  if (ACTIVE_PRO_STATUSES.has(normalized)) return 'pro'
+  if (
+    (normalized === 'canceled' || normalized === 'cancelled' || normalized === 'unpaid') &&
+    paidPeriodStillOpen(periodEnd, now)
+  ) {
+    return 'pro'
+  }
+  return 'free'
+}
+
 export function isProActive(company: PlanCompany | null | undefined, now = new Date()): boolean {
   if (!company || company.plan !== 'pro') return false
 

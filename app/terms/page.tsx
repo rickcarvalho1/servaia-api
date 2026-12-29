@@ -12,17 +12,18 @@ export default function TermsPage() {
         <section className="mt-10 space-y-6 text-slate-200">
           <div>
             <h2 className="text-xl font-semibold">Pricing</h2>
-            <p className="mt-3 leading-8 text-slate-300">Servaia has no monthly fee. You are only charged a small platform fee built into the 3.5% + $0.30 card processing fee on each transaction. You pay nothing unless you are collecting payments.</p>
+            <p className="mt-3 leading-8 text-slate-300">Servaia has a Free plan and a paid plan, Servaia Pro. The Free plan is $0 per month and includes up to 10 customers. Servaia Pro is $99 per month, billed monthly until you cancel, and includes unlimited customers and additional features.</p>
+            <p className="mt-3 leading-8 text-slate-300">On either plan, each card payment you collect has a fee of 3.5% + $0.30. On Pro, each bank (ACH) payment has a fee of 1% + $0.50. Fees come out of your payout and are not added to your customer's total. If a job is paid in more than one charge, such as a deposit and a final balance, the fee applies to each charge.</p>
           </div>
 
           <div>
             <h2 className="text-xl font-semibold">Cancellation</h2>
-            <p className="mt-3 leading-8 text-slate-300">Cancel anytime with no long-term contract and no cancellation fees. Your data stays yours.</p>
+            <p className="mt-3 leading-8 text-slate-300">There is no long-term contract and no cancellation fee. If you cancel Pro, it stays active until the end of the month you've paid for, and then your account moves to the Free plan. You keep the customers you already have, but you can't add more while you're over the Free plan's limit.</p>
           </div>
 
           <div>
             <h2 className="text-xl font-semibold">Payment processing</h2>
-            <p className="mt-3 leading-8 text-slate-300">All card payments are processed through Stripe. Card data is never stored on Servaia servers. Stripe is PCI Level 1 certified.</p>
+            <p className="mt-3 leading-8 text-slate-300">All card and bank payments are processed through Stripe, a certified PCI Level 1 provider. Full card and bank account numbers are never stored on Servaia's servers.</p>
           </div>
 
           <div>

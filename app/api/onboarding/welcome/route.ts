@@ -71,14 +71,13 @@ export async function POST(request: NextRequest) {
     <div class="card">
       <div class="header">
         <div class="logo"><span>S</span>ervaia</div>
-        <p>Get paid the moment the job's done</p>
+        <p>No billing night. No chasing checks.</p>
       </div>
       <div class="body">
 
         <p class="greeting">Hey ${firstName} 👋</p>
         <p class="intro">
-          Welcome to Servaia! Your account for <strong>${company || 'your business'}</strong> is live.
-          No monthly fee — ever. You only pay 3.5% + $0.30 per transaction when you collect payments. We make money when you make money.
+          Welcome to Servaia! Your account for <strong>${company || 'your business'}</strong> is live. You're on the Free plan, which is $0 a month for up to 10 customers. You only pay 3.5% + $0.30 when you collect a card payment.
         </p>
 
         <div class="cta-block">
@@ -141,7 +140,7 @@ export async function POST(request: NextRequest) {
               <div class="step-num">7</div>
               <div class="step-content">
                 <strong>Mark your first job done</strong>
-                <span>Crew taps "Charge" — customer's card is charged automatically. Money hits your account as soon as next day.</span>
+                <span>Crew taps "Charge" — customer's card is charged automatically. Money usually reaches your bank about 2 business days after the charge. Your first payout can take longer.</span>
                 <a href="https://app.servaiapay.com/dashboard/jobs" class="step-link">View Jobs →</a>
               </div>
             </li>
@@ -168,7 +167,7 @@ export async function POST(request: NextRequest) {
 
           <div class="faq-item">
             <div class="faq-q">When does my customer's card get charged?</div>
-            <div class="faq-a">The moment your crew marks the job done. Not before, not after. Automatic and instant.</div>
+            <div class="faq-a">When your crew marks the job done. If you send a quote with a deposit, the deposit is charged when the customer approves it, and the rest is charged when the job is done.</div>
           </div>
 
           <div class="faq-item">
@@ -188,7 +187,7 @@ export async function POST(request: NextRequest) {
 
           <div class="faq-item">
             <div class="faq-q">When does the money hit my bank?</div>
-            <div class="faq-a">Stripe typically deposits within 1-2 business days. Once your account is verified and active, payouts are automatic.</div>
+            <div class="faq-a">Usually about 2 business days after the charge. Your first payout can take longer.</div>
           </div>
 
           <div class="faq-item">
@@ -198,7 +197,7 @@ export async function POST(request: NextRequest) {
 
           <div class="faq-item">
             <div class="faq-q">What does Servaia cost?</div>
-            <div class="faq-a">Nothing per month. Ever. We make money from a small platform fee built into the 3.5% + $0.30 card processing on each transaction. You pay nothing unless you're getting paid.</div>
+            <div class="faq-a">The Free plan is $0 a month for up to 10 customers. Servaia Pro is $99 a month and adds unlimited customers, recurring billing, batch invoicing, failed-payment retries, Google review requests and bank payments. Card payments cost 3.5% + $0.30 on either plan. Bank payments on Pro cost 1% + $0.50.</div>
           </div>
 
           <div class="faq-item">
@@ -215,7 +214,7 @@ export async function POST(request: NextRequest) {
         <!-- Pricing box -->
         <div class="pricing-box">
           <strong>💰 How pricing works</strong>
-          <p>No monthly fee. Ever. You only pay 3.5% + $0.30 per transaction when you collect a payment. We make money when you make money — and not before.</p>
+          <p>The Free plan is $0 a month for up to 10 customers. Servaia Pro is $99 a month and adds unlimited customers, recurring billing, batch invoicing, failed-payment retries, Google review requests and bank payments. Card payments cost 3.5% + $0.30 on either plan. Bank payments on Pro cost 1% + $0.50.</p>
         </div>
 
         <div class="sig">
@@ -247,7 +246,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (phone) {
-    const smsBody = `Hey ${firstName}, welcome to Servaia! Your account is live. No monthly fee — ever. First step — connect your Stripe account: https://app.servaiapay.com/dashboard/settings/stripe-connect`
+    const smsBody = `Hey ${firstName}, welcome to Servaia! Your account is live on the Free plan. First step, connect your Stripe account: https://app.servaiapay.com/dashboard/settings/stripe-connect`
     await sendSMS({ to: phone, body: smsBody })
   }
 
