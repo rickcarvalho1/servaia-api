@@ -9,6 +9,7 @@ import {
   chargeIdempotencyKey,
   persistPaymentRecordWithRetry,
 } from '@/lib/payments'
+import { chargeQuoteJobBalance, loadQuoteForJob } from '@/lib/quote-payments'
 
 async function sendSMSReceipt({ phone, customerName, businessName, serviceNames, totalDollars, surchargeAmount, isManual }: any) {
   const twilioSid = process.env.TWILIO_ACCOUNT_SID
@@ -154,6 +155,75 @@ export async function POST(request: Request) {
     const company = Array.isArray(customer.service_companies)
       ? customer.service_companies[0]
       : customer.service_companies
+
+    const quote = await loadQuoteForJob(supabase, job)
+    if (quote) {
+      const quoteCharge = await chargeQuoteJobBalance({
+        admin: supabase,
+        job,
+        customer,
+        company,
+        crewMember,
+      })
+      if (!quoteCharge.ok) {
+        return NextResponse.json({
+          error: quoteCharge.error,
+          status: 'paymentStatus' in quoteCharge ? quoteCharge.paymentStatus : undefined,
+        }, { status: quoteCharge.status })
+      }
+
+      const totalDollars = centsToDollars(quoteCharge.totalCents)
+      const chargedDollars = centsToDollars(quoteCharge.amountCents)
+      let smsSent = false
+      let emailSent = false
+      const customerName = customer.full_name || customer.name || 'Customer'
+      const businessName = company?.name || 'Servaia'
+      const services = job.job_services as any[]
+      const serviceNames = services.map((s: any) => s.name).join(', ')
+
+      if (customer.phone) {
+        smsSent = await sendSMSReceipt({
+          phone: customer.phone,
+          customerName,
+          businessName,
+          serviceNames,
+          totalDollars: quoteCharge.charged ? chargedDollars : totalDollars,
+          isManual: false,
+        })
+      }
+      if (customer.email) {
+        emailSent = await sendEmailReceipt({
+          email: customer.email,
+          customerName,
+          businessName,
+          services,
+          totalDollars: quoteCharge.charged ? chargedDollars : totalDollars,
+          isManual: false,
+        })
+      }
+
+      await supabase.from('payments').update({ sms_sent: smsSent, email_sent: emailSent }).eq('id', jobId)
+
+      if (quoteCharge.charged && quoteCharge.paymentStatus === 'succeeded') {
+        await handleSuccessfulCharge({
+          businessId: job.business_id,
+          customerId: customer.id,
+          paymentId: jobId,
+          amountDollars: chargedDollars,
+        })
+      }
+
+      return NextResponse.json({
+        success: true,
+        jobId,
+        chargeId: quoteCharge.paymentIntentId,
+        amount: totalDollars,
+        remainingCharged: chargedDollars,
+        charged: quoteCharge.charged,
+        smsSent,
+        emailSent,
+      })
+    }
 
     const services = job.job_services as any[]
     const jobAmountCents = services.reduce(

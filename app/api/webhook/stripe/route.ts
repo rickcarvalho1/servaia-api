@@ -6,6 +6,7 @@ import { handleSuccessfulCharge } from "@/lib/after-charge";
 import { centsToDollars } from "@/lib/fees";
 import { configuredWebhookSecrets, constructStripeEvent } from "@/lib/stripe-webhook";
 import { connectStatusFromAccount, connectedAccountIdForUpdate } from "@/lib/stripe-connect";
+import { applyVerifiedQuoteDeposit, retrieveVerifiedPaymentIntent } from "@/lib/quote-payments";
 
 function getStripe() {
   return new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -123,6 +124,12 @@ export async function POST(req: NextRequest) {
 
     case "payment_intent.succeeded": {
       const pi = event.data.object as Stripe.PaymentIntent;
+      if (pi.metadata?.kind === "quote_deposit" && pi.metadata?.quoteId) {
+        const verified = await retrieveVerifiedPaymentIntent(pi.id);
+        await applyVerifiedQuoteDeposit(supabase, verified, verified.metadata?.token);
+        break;
+      }
+
       const { data: existing } = await supabase
         .from("payments")
         .select("id, payment_status, business_id, customer_id, amount")
@@ -170,6 +177,14 @@ export async function POST(req: NextRequest) {
 
     case "payment_intent.payment_failed": {
       const pi = event.data.object as Stripe.PaymentIntent;
+      if (pi.metadata?.kind === "quote_deposit" && pi.metadata?.quoteId) {
+        await supabase
+          .from("quotes")
+          .update({ deposit_status: "failed" })
+          .eq("id", pi.metadata.quoteId)
+          .neq("deposit_status", "paid");
+        break;
+      }
       await markPaymentByIntent(supabase, pi.id, "failed");
       if (pi.metadata?.jobId) {
         await supabase
@@ -197,6 +212,11 @@ export async function POST(req: NextRequest) {
           : charge.payment_intent?.id;
       if (paymentIntentId) {
         await markPaymentByIntent(supabase, paymentIntentId, "refunded");
+        await supabase
+          .from("quotes")
+          .update({ deposit_status: "refunded" })
+          .eq("deposit_payment_intent_id", paymentIntentId)
+          .eq("deposit_status", "paid");
       }
       break;
     }

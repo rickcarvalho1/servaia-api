@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { requireJobAccess } from '@/lib/auth'
 import { chargeIdempotencyKey, getStripe } from '@/lib/payments'
+import { loadQuoteForJob, refundQuoteDeposit } from '@/lib/quote-payments'
+import { quoteChargeKey } from '@/lib/quotes'
 
 export async function POST(req: NextRequest) {
   try {
@@ -26,6 +28,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, alreadyRefunded: true })
     }
 
+    const adminForQuote = createAdminClient()
+    const quote = await loadQuoteForJob(adminForQuote, {
+      id: jobId,
+      quote_id: (access.job as { quote_id?: string | null }).quote_id,
+    })
+
     const stripe = getStripe()
     const refund = await stripe.refunds.create(
       {
@@ -33,7 +41,7 @@ export async function POST(req: NextRequest) {
         reverse_transfer: true,
         refund_application_fee: true,
       },
-      { idempotencyKey: chargeIdempotencyKey('refund', jobId) },
+      { idempotencyKey: quote?.id ? quoteChargeKey('refund-balance', jobId) : chargeIdempotencyKey('refund', jobId) },
     )
 
     if (refund.status !== 'succeeded' && refund.status !== 'pending') {
@@ -46,6 +54,12 @@ export async function POST(req: NextRequest) {
       .update({ payment_status: 'refunded' })
       .eq('id', jobId)
       .eq('business_id', access.membership.businessId)
+
+    if (quote?.deposit_status === 'paid' && quote.deposit_payment_intent_id && quote.deposit_payment_intent_id !== stripeChargeId) {
+      await refundQuoteDeposit(admin, quote.id, access.membership.businessId)
+    } else if (quote?.deposit_payment_intent_id === stripeChargeId) {
+      await admin.from('quotes').update({ deposit_status: 'refunded' }).eq('id', quote.id)
+    }
 
     return NextResponse.json({ success: true, refundId: refund.id })
   } catch (err: any) {

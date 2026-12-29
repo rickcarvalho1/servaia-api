@@ -9,7 +9,7 @@ export function getStripe() {
 }
 
 export function chargeIdempotencyKey(
-  kind: 'complete' | 'scheduled' | 'refund' | 'recurring' | 'invoice' | 'retry',
+  kind: 'complete' | 'scheduled' | 'refund' | 'recurring' | 'invoice' | 'retry' | 'quote-deposit' | 'quote-balance',
   id: string,
 ) {
   return `servaia:${kind}:${id}`
