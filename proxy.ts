@@ -34,7 +34,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Public routes - no auth needed
-  const publicRoutes = ['/get-started', '/privacy', '/terms', '/login', '/signup', '/authorize', '/quote', '/api', '/crew']
+  const publicRoutes = ['/get-started', '/privacy', '/terms', '/login', '/signup', '/authorize', '/quote', '/unsubscribe', '/api', '/crew']
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route))
 
   // Protected routes - require auth
