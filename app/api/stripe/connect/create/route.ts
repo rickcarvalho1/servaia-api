@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/server'
 import { requireBusinessMember } from '@/lib/auth'
+import { buildExpressAccountCreateParams } from '@/lib/stripe-connect'
 
 function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-04-22.dahlia' }) }
 
@@ -31,21 +32,13 @@ export async function POST(request: Request) {
     let stripeAccountId = company.stripe_account_id
 
     if (!stripeAccountId) {
-      const account = await getStripe().accounts.create({
-        type: 'express',
-        country: 'US',
-        email: auth.membership.user.email ?? undefined,
-        business_type: 'company',
-        capabilities: {
-          card_payments: { requested: true },
-          transfers: { requested: true },
-          us_bank_account_ach_payments: { requested: true },
-        },
-        metadata: {
-          business_id: company.id,
-          business_name: company.name,
-        },
-      })
+      const account = await getStripe().accounts.create(
+        buildExpressAccountCreateParams({
+          email: auth.membership.user.email,
+          businessId: company.id,
+          businessName: company.name,
+        }),
+      )
 
       stripeAccountId = account.id
       await supabase

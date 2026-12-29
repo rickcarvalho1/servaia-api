@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { persistPaymentRecordWithRetry } from "@/lib/payments";
 import { handleSuccessfulCharge } from "@/lib/after-charge";
 import { centsToDollars } from "@/lib/fees";
+import { configuredWebhookSecrets, constructStripeEvent } from "@/lib/stripe-webhook";
+import { connectStatusFromAccount, connectedAccountIdForUpdate } from "@/lib/stripe-connect";
 
 function getStripe() {
   return new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -89,9 +91,9 @@ export async function POST(req: NextRequest) {
   const stripe = getStripe();
   const body = await req.text();
   const sig = req.headers.get("stripe-signature");
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const secrets = configuredWebhookSecrets();
 
-  if (!sig || !webhookSecret || webhookSecret === "whsec_placeholder") {
+  if (!sig || secrets.length === 0) {
     console.error("Stripe webhook secret not configured");
     return NextResponse.json({ error: "Webhook not configured" }, { status: 500 });
   }
@@ -99,7 +101,12 @@ export async function POST(req: NextRequest) {
   let event: Stripe.Event;
 
   try {
-    event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
+    event = constructStripeEvent({
+      stripe,
+      payload: body,
+      signature: sig,
+      secrets,
+    });
   } catch (err: any) {
     console.error("Webhook signature verification failed:", err.message);
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
@@ -223,17 +230,14 @@ export async function POST(req: NextRequest) {
 
     case "account.updated": {
       const account = event.data.object as Stripe.Account;
-      const status =
-        account.charges_enabled && account.payouts_enabled
-          ? "active"
-          : account.requirements?.disabled_reason ||
-              (account.requirements?.currently_due?.length ?? 0) > 0
-            ? "restricted"
-            : "pending";
+      const accountId = connectedAccountIdForUpdate(account.id);
+      if (!accountId) break;
+      if (event.account && event.account !== accountId) break;
+
       await supabase
         .from("service_companies")
-        .update({ stripe_connect_status: status })
-        .eq("stripe_account_id", account.id);
+        .update({ stripe_connect_status: connectStatusFromAccount(account) })
+        .eq("stripe_account_id", accountId);
       break;
     }
 
