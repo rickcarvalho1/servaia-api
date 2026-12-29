@@ -85,12 +85,10 @@ export default function ProspectsPage() {
 
   async function loadData() {
     setLoading(true)
-    const [{ data: p }, { data: r }] = await Promise.all([
-      supabase.from('prospects').select('*').order('created_at', { ascending: false }),
-      supabase.from('prospect_replies').select('*').order('created_at', { ascending: false }),
-    ])
-    setProspects(p || [])
-    setReplies(r || [])
+    const res = await fetch('/api/admin/prospects')
+    const data = res.ok ? await res.json() : { prospects: [], replies: [] }
+    setProspects(data.prospects || [])
+    setReplies(data.replies || [])
     setLoading(false)
   }
 
@@ -111,13 +109,21 @@ export default function ProspectsPage() {
   }
 
   async function updateStatus(id: string, status: string) {
-    await supabase.from('prospects').update({ status }).eq('id', id)
-    setProspects(prev => prev.map(p => p.id === id ? { ...p, status } : p))
+    const res = await fetch('/api/admin/prospects', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'prospect', id, status }),
+    })
+    if (res.ok) setProspects(prev => prev.map(p => p.id === id ? { ...p, status } : p))
   }
 
   async function markReplyRead(id: string) {
-    await supabase.from('prospect_replies').update({ read: true }).eq('id', id)
-    setReplies(prev => prev.map(r => r.id === id ? { ...r, read: true } : r))
+    const res = await fetch('/api/admin/prospects', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'reply', id }),
+    })
+    if (res.ok) setReplies(prev => prev.map(r => r.id === id ? { ...r, read: true } : r))
   }
 
   const unreadCount = replies.filter(r => !r.read).length

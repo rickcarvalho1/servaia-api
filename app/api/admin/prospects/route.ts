@@ -87,10 +87,32 @@ export async function GET() {
 
   const supabase = await createAdminClient()
 
-  const { data } = await supabase
-    .from('prospects')
-    .select('*')
-    .order('created_at', { ascending: false })
+  const [{ data: prospects }, { data: replies }] = await Promise.all([
+    supabase.from('prospects').select('*').order('created_at', { ascending: false }),
+    supabase.from('prospect_replies').select('*').order('created_at', { ascending: false }),
+  ])
 
-  return NextResponse.json(data || [])
+  return NextResponse.json({ prospects: prospects || [], replies: replies || [] })
+}
+
+export async function PATCH(req: NextRequest) {
+  const auth = await requireAdmin()
+  if (!auth.ok) return auth.response
+
+  const body = await req.json()
+  const supabase = await createAdminClient()
+
+  if (body?.type === 'prospect' && body.id && body.status) {
+    const { error } = await supabase.from('prospects').update({ status: body.status }).eq('id', body.id)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ success: true })
+  }
+
+  if (body?.type === 'reply' && body.id) {
+    const { error } = await supabase.from('prospect_replies').update({ read: true }).eq('id', body.id)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ success: true })
+  }
+
+  return NextResponse.json({ error: 'Invalid update' }, { status: 400 })
 }

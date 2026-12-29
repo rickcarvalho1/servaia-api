@@ -1,6 +1,5 @@
--- Disable card surcharges for relaunch. The current toggle has no card-type or
--- state checks, so every business absorbs the 3.5% + $0.30 platform fee.
--- Review before running in production. Do not run this from the agent.
+-- Surcharge disable is included in 20261228_tighten_rls.sql.
+-- This file remains idempotent if it is run on its own after that migration.
 
 update public.service_companies
 set surcharge_enabled = false

@@ -44,7 +44,7 @@ export default function OnboardingChecklist({ businessId, companyData }: { busin
       { data: teamMembers },
     ] = await Promise.all([
       supabase.from('customers').select('id').eq('business_id', businessId).limit(1),
-      supabase.from('auth_tokens').select('id').eq('business_id', businessId).limit(1),
+      supabase.from('customers').select('id').eq('business_id', businessId).limit(1),
       supabase.from('customers').select('id').eq('business_id', businessId).in('card_status', ['active', 'authorized']).limit(1),
       supabase.from('services').select('id').eq('business_id', businessId).limit(1),
       supabase.from('payments').select('id').eq('business_id', businessId).eq('job_status', 'scheduled').limit(1),

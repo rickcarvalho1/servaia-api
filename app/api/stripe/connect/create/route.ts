@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/server'
+import { requireBusinessMember } from '@/lib/auth'
 
 function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-04-22.dahlia' }) }
 
@@ -13,32 +14,27 @@ function getOrigin(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient()
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    const auth = await requireBusinessMember({ roles: ['owner', 'manager'] })
+    if (!auth.ok) return auth.response
 
-    if (userError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const { data: member, error: memberError } = await supabase
-      .from('team_members')
-      .select('service_companies(id, name, stripe_account_id)')
-      .eq('user_id', user.id)
-      .eq('active', true)
+    const supabase = createAdminClient()
+    const { data: company, error: companyError } = await supabase
+      .from('service_companies')
+      .select('id, name, stripe_account_id')
+      .eq('id', auth.membership.businessId)
       .single()
 
-    if (memberError || !member) {
+    if (companyError || !company) {
       return NextResponse.json({ error: 'Business not found' }, { status: 404 })
     }
 
-    const company = member.service_companies as any
     let stripeAccountId = company.stripe_account_id
 
     if (!stripeAccountId) {
       const account = await getStripe().accounts.create({
         type: 'express',
         country: 'US',
-        email: user.email ?? undefined,
+        email: auth.membership.user.email ?? undefined,
         business_type: 'company',
         capabilities: {
           card_payments: { requested: true },

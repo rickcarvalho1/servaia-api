@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { isAdminEmail } from '@/lib/admin'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -17,9 +17,10 @@ export default async function CompanyDashboardPage({ params }: PageProps) {
   }
 
   const businessId = params.id
+  const admin = createAdminClient()
 
   // Verify the company exists
-  const { data: company } = await supabase
+  const { data: company } = await admin
     .from('service_companies')
     .select('*')
     .eq('id', businessId)
@@ -35,20 +36,20 @@ export default async function CompanyDashboardPage({ params }: PageProps) {
     { data: todayJobs },
     { data: pendingCards },
   ] = await Promise.all([
-    supabase.from('customers').select('id, card_status').eq('business_id', businessId),
-    supabase.from('payments').select('id, amount, payment_status, completed_at, customers(full_name), job_services(name, price_charged)')
+    admin.from('customers').select('id, card_status').eq('business_id', businessId),
+    admin.from('payments').select('id, amount, payment_status, completed_at, customers(full_name), job_services(name, price_charged)')
       .eq('business_id', businessId).order('completed_at', { ascending: false }).limit(10),
-    supabase.from('jobs').select('id, amount').eq('business_id', businessId)
+    admin.from('payments').select('id, amount').eq('business_id', businessId)
       .gte('completed_at', new Date().toISOString().slice(0, 10))
       .eq('payment_status', 'charged'),
-    supabase.from('customers').select('id').eq('business_id', businessId).eq('card_status', 'pending'),
+    admin.from('customers').select('id').eq('business_id', businessId).eq('card_status', 'pending'),
   ])
 
   const totalCustomers   = customers?.length || 0
-  const authorizedCards  = customers?.filter(c => c.card_status === 'authorized').length || 0
+  const authorizedCards  = customers?.filter((c: any) => c.card_status === 'authorized').length || 0
   const pendingCardCount = pendingCards?.length || 0
-  const todayRevenue     = todayJobs?.reduce((s, j) => s + Number(j.amount), 0) || 0
-  const totalRevenue     = jobs?.filter(j => j.payment_status === 'charged').reduce((s, j) => s + Number(j.amount), 0) || 0
+  const todayRevenue     = todayJobs?.reduce((s: number, j: any) => s + Number(j.amount), 0) || 0
+  const totalRevenue     = jobs?.filter((j: any) => j.payment_status === 'charged').reduce((s: number, j: any) => s + Number(j.amount), 0) || 0
   const totalJobs        = jobs?.length || 0
 
   const stats = [
@@ -94,7 +95,7 @@ export default async function CompanyDashboardPage({ params }: PageProps) {
           <h2 className="text-lg font-semibold text-gray-900">Recent Jobs</h2>
         </div>
         <div className="divide-y divide-gray-200">
-          {jobs?.map((job) => (
+          {jobs?.map((job: any) => (
             <div key={job.id} className="px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <div className="p-2 bg-green-100 rounded-full">
@@ -103,7 +104,7 @@ export default async function CompanyDashboardPage({ params }: PageProps) {
                 <div>
                   <p className="font-medium text-gray-900">{(job as any).customers?.full_name}</p>
                   <p className="text-sm text-gray-600">
-                    {job.job_services?.map(s => s.name).join(', ')}
+                    {job.job_services?.map((s: any) => s.name).join(', ')}
                   </p>
                 </div>
               </div>

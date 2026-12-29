@@ -15,13 +15,13 @@ export default async function AdminPage() {
   const admin = createAdminClient()
 
   const [{ data: companies }, { data: payments }, { data: users }] = await Promise.all([
-    supabase
+    admin
       .from('service_companies')
       .select(
         'id, name, company_name, owner_name, owner_email, created_at, trial_ends_at, subscription_status, stripe_connect_status'
       )
       .order('created_at', { ascending: false }),
-    supabase
+    admin
       .from('payments')
       .select(
         'id, business_id, amount, payment_status, completed_at, created_at, customers(full_name), service_companies(id, company_name, name)'
@@ -63,13 +63,13 @@ export default async function AdminPage() {
     }
   })
 
-  const totalRevenue = companiesWithMetrics.reduce((sum, company) => sum + company.totalRevenue, 0)
-  const activeSubscriptions = companiesWithMetrics.filter((company) => company.subscriptionStatus === 'active').length
-  const trialCompanies = companiesWithMetrics.filter((company) => {
+  const totalRevenue = companiesWithMetrics.reduce((sum: number, company: any) => sum + company.totalRevenue, 0)
+  const activeSubscriptions = companiesWithMetrics.filter((company: any) => company.subscriptionStatus === 'active').length
+  const trialCompanies = companiesWithMetrics.filter((company: any) => {
     const trialEnd = company.trialEndsAt ? new Date(company.trialEndsAt) : null
     return company.subscriptionStatus !== 'active' && trialEnd && trialEnd > now
   }).length
-  const expiredTrials = companiesWithMetrics.filter((company) => {
+  const expiredTrials = companiesWithMetrics.filter((company: any) => {
     const trialEnd = company.trialEndsAt ? new Date(company.trialEndsAt) : null
     return company.subscriptionStatus !== 'active' && (!trialEnd || trialEnd <= now)
   }).length

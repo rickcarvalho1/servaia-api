@@ -84,6 +84,25 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    const { data: pendingMember, error: memberError } = await supabase
+      .from('team_members')
+      .insert({
+        business_id: businessId,
+        user_id: '00000000-0000-0000-0000-000000000000',
+        full_name: email.split('@')[0],
+        email,
+        phone: null,
+        role,
+        active: false,
+      })
+      .select()
+      .single()
+
+    if (memberError || !pendingMember) {
+      await supabase.from('invite_tokens').delete().eq('token', token)
+      return NextResponse.json({ error: 'Failed to create pending team member' }, { status: 500 })
+    }
+
     // Send invite email
     const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL}/signup?invite=${token}`
     const roleLabel = role === 'manager' ? 'Manager' : 'Field Tech'
@@ -115,6 +134,10 @@ export async function POST(req: NextRequest) {
         .from('invite_tokens')
         .delete()
         .eq('token', token)
+      await supabase
+        .from('team_members')
+        .delete()
+        .eq('id', pendingMember.id)
 
       return NextResponse.json(
         { error: 'Failed to send invite email' },
@@ -124,6 +147,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      member: pendingMember,
       message: `Invite sent to ${email}`,
     })
   } catch (error: any) {

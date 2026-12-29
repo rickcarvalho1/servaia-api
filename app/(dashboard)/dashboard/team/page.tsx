@@ -68,25 +68,9 @@ export default function TeamPage() {
 
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed to send invite')
+      if (!data.member) throw new Error('Invite sent, but the pending team member was not created')
 
-      // Create a pending team_member record
-      const { data: newMember, error: insertErr } = await supabase
-        .from('team_members')
-        .insert({
-          business_id: businessId,
-          user_id: '00000000-0000-0000-0000-000000000000', // placeholder
-          full_name: form.email.split('@')[0],
-          email: form.email,
-          phone: null,
-          role: form.role,
-          active: false,
-        })
-        .select()
-        .single()
-
-      if (insertErr) throw new Error(insertErr.message)
-
-      setMembers(prev => [...prev, newMember])
+      setMembers(prev => [...prev, data.member])
       setForm({ email: '', role: 'tech' })
       setShowForm(false)
       setSuccess(`Invite sent to ${form.email}`)

@@ -82,8 +82,6 @@ export default function PaymentsPage() {
     setSetupSaving(true)
     try {
       await supabase.from('service_companies').update({
-        surcharge_enabled: false,
-        surcharge_percentage: parseFloat(surchargePercentage) || 0,
         tax_enabled: taxEnabled,
         tax_percentage: parseFloat(taxPercentage) || 0,
       }).eq('id', businessId)
