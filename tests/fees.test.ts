@@ -54,7 +54,7 @@ describe('fee math', () => {
     expect(FEE_CONFIG.processingFixedCents).toBe(30)
     expect(FEE_CONFIG.platformNetPercent).toBe(0.6)
     expect(FEE_CONFIG.achPercent).toBe(1)
-    expect(FEE_CONFIG.achFixedCents).toBe(80)
+    expect(FEE_CONFIG.achFixedCents).toBe(0)
   })
 })
 
@@ -64,15 +64,19 @@ describe('ACH fee math', () => {
     expect(estimateStripeAchFeeCents(100000)).toBe(500)
   })
 
-  it('stays net-positive after Stripe ACH and Connect payout fees on a $200 payment', () => {
-    const charge = calculateAchCharge(20000)
-    expect(charge.applicationFeeCents).toBe(280)
-    expect(charge.estimatedStripeFeeCents).toBe(160)
-    expect(charge.estimatedPlatformNetCents).toBeGreaterThan(0)
+  it('collects a flat 1% with no fixed add-on and no platform cap', () => {
+    const small = calculateAchCharge(5000)
+    const typical = calculateAchCharge(20000)
+    const large = calculateAchCharge(100000)
+
+    expect(small.applicationFeeCents).toBe(50)
+    expect(typical.applicationFeeCents).toBe(200)
+    expect(large.applicationFeeCents).toBe(1000)
+    expect(typical.estimatedStripeFeeCents).toBe(160)
   })
 
-  it('stays net-positive on a $50 payment', () => {
-    const charge = calculateAchCharge(5000)
-    expect(charge.estimatedPlatformNetCents).toBeGreaterThan(0)
+  it('records that a flat 1% can be net-negative after Connect payout fees', () => {
+    const charge = calculateAchCharge(20000)
+    expect(charge.estimatedPlatformNetCents).toBeLessThan(0)
   })
 })

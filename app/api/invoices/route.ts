@@ -35,6 +35,9 @@ export async function POST(request: Request) {
 
   const customerAccess = await requireCustomerAccess(customerId)
   if (!customerAccess.ok) return customerAccess.response
+  if (customerAccess.customer.business_id !== access.membership.businessId) {
+    return NextResponse.json({ error: 'Customer does not belong to this business' }, { status: 403 })
+  }
 
   const prepared = lines
     .map((line) => ({

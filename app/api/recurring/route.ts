@@ -49,11 +49,16 @@ export async function POST(request: Request) {
   const admin = createAdminClient()
   const { data: customer } = await admin
     .from('customers')
-    .select('id, stripe_payment_method, card_status')
+    .select('id, business_id, stripe_payment_method, card_status')
     .eq('id', customerId)
+    .eq('business_id', access.membership.businessId)
     .maybeSingle()
 
-  if (!customer?.stripe_payment_method) {
+  if (!customer) {
+    return NextResponse.json({ error: 'Customer does not belong to this business' }, { status: 403 })
+  }
+
+  if (!customer.stripe_payment_method) {
     return NextResponse.json({ error: 'Customer needs a card or bank account on file' }, { status: 402 })
   }
 

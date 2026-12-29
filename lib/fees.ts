@@ -7,11 +7,12 @@
  * - Servaia keeps that amount as the Connect application fee so that after
  *   Stripe's 2.9% + $0.30 the platform nets about 0.6%
  *
- * ACH (proposed, confirm with Rick before launch):
+ * ACH (Rick's pricing decision, pending confirmation):
  * - Stripe ACH Direct Debit is 0.8% capped at $5.00 (checked Dec 29, 2026)
  * - Connect still charges 0.25% + $0.25 per payout
- * - A flat 1% loses money on typical jobs after payout fees, so the
- *   proposed business-facing ACH fee is 1% + $0.80
+ * - Business-facing ACH platform fee is a flat 1% with no fixed add-on
+ *   and no cap. A flat 1% can be net-negative on typical jobs after
+ *   Connect payout fees; that tradeoff is flagged for confirmation.
  *
  * Card surcharge is disabled for relaunch. Visa/Mastercard caps, debit/prepaid
  * bans, and state rules are not enforced yet, so the business absorbs
@@ -35,12 +36,11 @@ export const FEE_CONFIG = {
   /** Unused while SURCHARGE_AVAILABLE is false. Kept for a later compliant rollout. */
   defaultSurchargePercent: 3.5,
   /**
-   * Proposed ACH application fee. Rick asked for roughly 1% to the business.
-   * 1% + $0.80 stays net-positive after Stripe ACH (0.8%, $5 cap) and Connect
-   * payout fees on typical job sizes. Confirm before launch.
+   * ACH application fee: flat 1% of the charged amount.
+   * No fixed add-on and no cap. Pending Rick's confirmation.
    */
   achPercent: 1,
-  achFixedCents: 80,
+  achFixedCents: 0,
   /** Stripe ACH Direct Debit percent, standard settlement. */
   stripeAchPercent: 0.8,
   /** Stripe ACH Direct Debit cap in cents. */
@@ -152,9 +152,7 @@ export function sumServiceCents(
 
 export function calculateAchApplicationFeeCents(chargeAmountCents: number): number {
   if (chargeAmountCents <= 0) return 0
-  const fee =
-    Math.round(chargeAmountCents * (FEE_CONFIG.achPercent / 100)) +
-    FEE_CONFIG.achFixedCents
+  const fee = Math.round(chargeAmountCents * (FEE_CONFIG.achPercent / 100))
   if (fee >= chargeAmountCents) {
     return Math.max(0, chargeAmountCents - 1)
   }

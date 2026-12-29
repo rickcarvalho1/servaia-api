@@ -7,6 +7,7 @@ import { isProActive } from '@/lib/pro'
 import { nextRetryAt, retriesExhausted } from '@/lib/retries'
 import { isPastEndDate, nextChargeDate, todayIso } from '@/lib/schedule'
 import { centsToDollars } from '@/lib/fees'
+import { customerBelongsToBusiness } from '@/lib/same-business'
 
 export async function chargeInvoice(invoiceId: string, businessId: string) {
   const admin = createAdminClient()
@@ -25,11 +26,14 @@ export async function chargeInvoice(invoiceId: string, businessId: string) {
   const company = await getCompanyPlan(businessId)
   const { data: customer } = await admin
     .from('customers')
-    .select('id, full_name, name, email, phone, stripe_customer_id, stripe_payment_method, payment_method_type, payment_method')
+    .select('id, business_id, full_name, name, email, phone, stripe_customer_id, stripe_payment_method, payment_method_type, payment_method')
     .eq('id', invoice.customer_id)
     .maybeSingle()
 
   if (!company || !customer) return { ok: false as const, status: 404, error: 'Customer not found' }
+  if (!customerBelongsToBusiness(customer.business_id, businessId) || !customerBelongsToBusiness(customer.business_id, invoice.business_id)) {
+    return { ok: false as const, status: 403, error: 'Customer does not belong to this business' }
+  }
 
   const lines = invoice.invoice_line_items || []
   const description = lines.map((line: { description: string }) => line.description).join(', ') || 'Invoice'
@@ -146,11 +150,11 @@ export async function runDueRecurringCharges(now = new Date()) {
 
     const { data: customer } = await admin
       .from('customers')
-      .select('id, stripe_customer_id, stripe_payment_method, payment_method_type')
+      .select('id, business_id, stripe_customer_id, stripe_payment_method, payment_method_type')
       .eq('id', plan.customer_id)
       .maybeSingle()
 
-    if (!customer) continue
+    if (!customer || !customerBelongsToBusiness(customer.business_id, plan.business_id)) continue
 
     try {
       const { paymentIntent, breakdown } = await chargeCustomerOnFile({
@@ -252,10 +256,10 @@ export async function runDueRetries(now = new Date()) {
 
     const { data: customer } = await admin
       .from('customers')
-      .select('id, stripe_customer_id, stripe_payment_method, payment_method_type')
+      .select('id, business_id, stripe_customer_id, stripe_payment_method, payment_method_type')
       .eq('id', retry.customer_id)
       .maybeSingle()
-    if (!customer) continue
+    if (!customer || !customerBelongsToBusiness(customer.business_id, retry.business_id)) continue
 
     const attempt = (retry.attempt_count || 0) + 1
     try {
