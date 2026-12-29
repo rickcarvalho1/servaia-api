@@ -122,7 +122,7 @@ export function cardChargeFromCompany(
   const jobAmountCents = sumServiceCents(services)
   return calculateCardCharge({
     jobAmountCents,
-    surchargeEnabled: !!company.surcharge_enabled,
+    surchargeEnabled: false,
     surchargePercentage: company.surcharge_percentage,
   })
 }

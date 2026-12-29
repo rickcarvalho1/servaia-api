@@ -5,6 +5,7 @@ import {
   calculateSurchargeCents,
   estimateStripeFeeCents,
   FEE_CONFIG,
+  SURCHARGE_AVAILABLE,
 } from '../lib/fees'
 
 describe('fee math', () => {
@@ -21,22 +22,24 @@ describe('fee math', () => {
     expect(charge.businessReceivesCents).toBe(9620)
   })
 
-  it('adds the optional surcharge to the customer total and still nets about 0.6%', () => {
+  it('does not add a customer surcharge even if a stored toggle is on', () => {
+    expect(SURCHARGE_AVAILABLE).toBe(false)
     const charge = calculateCardCharge({
       jobAmountCents: 10000,
       surchargeEnabled: true,
       surchargePercentage: 3.5,
     })
 
-    expect(charge.surchargeAmountCents).toBe(350)
-    expect(charge.chargeAmountCents).toBe(10350)
-    expect(charge.applicationFeeCents).toBe(392)
-    expect(charge.estimatedPlatformNetCents).toBeGreaterThanOrEqual(60)
-    expect(charge.estimatedPlatformNetCents).toBeLessThanOrEqual(70)
+    expect(charge.surchargeAmountCents).toBe(0)
+    expect(charge.chargeAmountCents).toBe(10000)
+    expect(charge.applicationFeeCents).toBe(380)
+    expect(charge.businessReceivesCents).toBe(9620)
+    expect(charge.estimatedPlatformNetCents).toBe(60)
   })
 
   it('does not add a surcharge when the toggle is off', () => {
     expect(calculateSurchargeCents(10000, false, 3.5)).toBe(0)
+    expect(calculateSurchargeCents(10000, true, 3.5)).toBe(0)
   })
 
   it('never takes an application fee larger than the charge', () => {

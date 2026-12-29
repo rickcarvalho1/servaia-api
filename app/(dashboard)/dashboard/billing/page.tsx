@@ -105,6 +105,8 @@ export default function BillingPage() {
               </div>
               <div className="text-sm text-mist mt-3 pt-3 border-t border-slate">
                 <p>• No monthly fee — ever</p>
+                <p>• Your business absorbs the 3.5% + $0.30 card fee</p>
+                <p>• Card surcharging is coming soon</p>
                 <p>• Automatic payment charging</p>
                 <p>• Money in your account as soon as next day</p>
                 <p>• Unlimited jobs, customers, and team members</p>

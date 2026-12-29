@@ -19,7 +19,6 @@ export default function PaymentsPage() {
   const searchParams = useSearchParams()
   const success = searchParams.get('success') === 'true'
 
-  const [surchargeEnabled, setSurchargeEnabled] = useState(false)
   const [surchargePercentage, setSurchargePercentage] = useState('3.5')
   const [taxEnabled, setTaxEnabled] = useState(false)
   const [taxPercentage, setTaxPercentage] = useState('0')
@@ -42,7 +41,6 @@ export default function PaymentsPage() {
         const co = member.service_companies as any
         setCompany(co)
         setBusinessId(co.id)
-        setSurchargeEnabled(co.surcharge_enabled || false)
         setSurchargePercentage(String(co.surcharge_percentage || '3.5'))
         setTaxEnabled(co.tax_enabled || false)
         setTaxPercentage(String(co.tax_percentage || '0'))
@@ -84,7 +82,7 @@ export default function PaymentsPage() {
     setSetupSaving(true)
     try {
       await supabase.from('service_companies').update({
-        surcharge_enabled: surchargeEnabled,
+        surcharge_enabled: false,
         surcharge_percentage: parseFloat(surchargePercentage) || 0,
         tax_enabled: taxEnabled,
         tax_percentage: parseFloat(taxPercentage) || 0,
@@ -137,25 +135,8 @@ export default function PaymentsPage() {
               <p className="text-sm text-[#6B7490] mt-1">Let's set up your payment preferences before you start charging.</p>
             </div>
             <div className="bg-[#F8F9FC] rounded-xl border border-[#DDE1EC] p-5 mb-4">
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <p className="text-sm font-semibold text-[#0E1117]">Card Surcharge</p>
-                  <p className="text-xs text-[#6B7490] mt-0.5">Pass processing fees to your customers</p>
-                </div>
-                <button onClick={() => setSurchargeEnabled(!surchargeEnabled)}
-                  className={`relative w-11 h-6 rounded-full transition-colors ${surchargeEnabled ? 'bg-[#3DBF7F]' : 'bg-[#DDE1EC]'}`}>
-                  <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${surchargeEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
-                </button>
-              </div>
-              {surchargeEnabled && (
-                <div className="flex items-center gap-2">
-                  <input type="number" step="0.1" min="0" max="10" value={surchargePercentage}
-                    onChange={e => setSurchargePercentage(e.target.value)}
-                    className="w-24 bg-white border border-[#DDE1EC] rounded-lg px-3 py-2 text-sm text-[#0E1117] focus:outline-none focus:border-[#4F8EF7]" />
-                  <span className="text-sm text-[#6B7490]">% added to each transaction</span>
-                </div>
-              )}
-              <p className="text-xs text-[#6B7490] mt-2">⚠️ Surcharge laws vary by state. Confirm this is permitted in your state before enabling.</p>
+              <p className="text-sm font-semibold text-[#0E1117]">Card surcharge — coming soon</p>
+              <p className="text-xs text-[#6B7490] mt-1">Surcharging is off. Customers pay the job total, and your business absorbs the 3.5% + $0.30 card fee.</p>
             </div>
             <div className="bg-[#F8F9FC] rounded-xl border border-[#DDE1EC] p-5 mb-6">
               <div className="flex items-center justify-between mb-3">
@@ -226,23 +207,9 @@ export default function PaymentsPage() {
       <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-6 mb-6">
         <h2 className="font-semibold text-[#0E1117] mb-4">Payment Settings</h2>
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#DDE1EC]">
-            <div className="flex-1">
-              <p className="text-sm font-medium text-[#0E1117]">Card Surcharge</p>
-              <p className="text-xs text-[#6B7490] mt-0.5">Add a percentage to offset processing fees</p>
-              {surchargeEnabled && (
-                <div className="flex items-center gap-2 mt-2">
-                  <input type="number" step="0.1" min="0" max="10" value={surchargePercentage}
-                    onChange={e => setSurchargePercentage(e.target.value)}
-                    className="w-20 bg-white border border-[#DDE1EC] rounded-lg px-3 py-1.5 text-sm text-[#0E1117] focus:outline-none focus:border-[#4F8EF7]" />
-                  <span className="text-xs text-[#6B7490]">%</span>
-                </div>
-              )}
-            </div>
-            <button onClick={() => setSurchargeEnabled(!surchargeEnabled)}
-              className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${surchargeEnabled ? 'bg-[#3DBF7F]' : 'bg-[#DDE1EC]'}`}>
-              <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${surchargeEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
-            </button>
+          <div className="pb-4 border-b border-[#DDE1EC]">
+            <p className="text-sm font-medium text-[#0E1117]">Card surcharge — coming soon</p>
+            <p className="text-xs text-[#6B7490] mt-0.5">Surcharging is off. Customers pay the job total, and your business absorbs the 3.5% + $0.30 card fee.</p>
           </div>
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">

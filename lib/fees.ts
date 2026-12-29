@@ -7,10 +7,13 @@
  * - Servaia keeps that amount as the Connect application fee so that after
  *   Stripe's 2.9% + $0.30 the platform nets about 0.6%
  *
- * Card-surcharge toggle:
- * - Off: the customer is charged the job total; the business absorbs processing
- * - On: the configured surcharge is added to the customer's total
+ * Card surcharge is disabled for relaunch. Visa/Mastercard caps, debit/prepaid
+ * bans, and state rules are not enforced yet, so the business absorbs
+ * 3.5% + $0.30 and the customer is charged the job total only.
  */
+
+/** When false, no customer surcharge is added, regardless of stored settings. */
+export const SURCHARGE_AVAILABLE = false
 
 export const FEE_CONFIG = {
   /** Percent of the charged amount collected as the platform application fee. */
@@ -23,7 +26,7 @@ export const FEE_CONFIG = {
   stripeFixedCents: 30,
   /** Target platform net after Stripe fees. */
   platformNetPercent: 0.6,
-  /** Default optional customer surcharge percent when a business enables the toggle. */
+  /** Unused while SURCHARGE_AVAILABLE is false. Kept for a later compliant rollout. */
   defaultSurchargePercent: 3.5,
 } as const
 
@@ -59,13 +62,13 @@ export function parseSurchargePercentage(value: number | string | null | undefin
   return parsed
 }
 
-/** Optional customer surcharge. Percentage-only, matching the existing toggle. */
+/** Optional customer surcharge. Always 0 while SURCHARGE_AVAILABLE is false. */
 export function calculateSurchargeCents(
   jobAmountCents: number,
   surchargeEnabled: boolean,
   surchargePercentage?: number | string | null,
 ): number {
-  if (!surchargeEnabled || jobAmountCents <= 0) return 0
+  if (!SURCHARGE_AVAILABLE || !surchargeEnabled || jobAmountCents <= 0) return 0
   const pct = parseSurchargePercentage(
     surchargePercentage ?? FEE_CONFIG.defaultSurchargePercent,
   )

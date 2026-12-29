@@ -203,7 +203,7 @@ export async function POST(request: NextRequest) {
 
           <div class="faq-item">
             <div class="faq-q">Is there a surcharge I can pass to customers?</div>
-            <div class="faq-a">Yes — optional. Go to Settings → Payment Settings to enable a card surcharge. Make sure it's permitted in your state before enabling.</div>
+            <div class="faq-a">Not yet. Card surcharging is coming soon. For now your business absorbs the 3.5% + $0.30 card fee, and customers are charged the job total.</div>
           </div>
 
           <div class="faq-item">
