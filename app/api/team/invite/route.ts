@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
+import { assertSameBusiness, requireBusinessMember } from '@/lib/auth'
+import { getFromEmail, getSupportEmail } from '@/lib/email'
 import { Resend } from 'resend'
 import { v4 as uuidv4 } from 'uuid'
 
@@ -21,6 +23,12 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       )
     }
+
+    const auth = await requireBusinessMember({ roles: ['owner', 'manager'] })
+    if (!auth.ok) return auth.response
+
+    const same = assertSameBusiness(auth.membership, businessId)
+    if (!same.ok) return same.response
 
     const supabase = await createAdminClient()
 
@@ -82,7 +90,8 @@ export async function POST(req: NextRequest) {
 
     try {
       await resend.emails.send({
-        from: process.env.RESEND_FROM_EMAIL || 'rick@servaiapay.com',
+        from: getFromEmail(),
+        replyTo: getSupportEmail(),
         to: email,
         subject: `You're invited to join ${businessName} on Servaia`,
         html: `

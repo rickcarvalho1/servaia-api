@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sendEmail, sendSMS } from '@/lib/notifications'
+import { requireUser } from '@/lib/auth'
+import { getSupportEmail } from '@/lib/email'
 
 export async function POST(request: NextRequest) {
+  const auth = await requireUser()
+  if (!auth.ok) return auth.response
+
   const body = await request.json()
-  const email = body?.email
+  const email = auth.user.email || body?.email
   const name = body?.name
   const company = body?.company
   const phone = body?.phone
@@ -203,7 +208,7 @@ export async function POST(request: NextRequest) {
 
           <div class="faq-item">
             <div class="faq-q">Something isn't working — what do I do?</div>
-            <div class="faq-a">Reply to this email or email rick@servaiapay.com directly. We respond fast.</div>
+            <div class="faq-a">Reply to this email or email ${getSupportEmail()} directly. We respond fast.</div>
           </div>
         </div>
 
@@ -217,7 +222,7 @@ export async function POST(request: NextRequest) {
           Questions? Just reply to this email.<br><br>
           <strong>— Rick Carvalho</strong><br>
           Founder, Servaia<br>
-          rick@servaiapay.com<br>
+          ${getSupportEmail()}<br>
           <a href="https://calendly.com/rick-servaiapay" style="color: #4F8EF7; text-decoration: none;">Book a call →</a>
         </div>
 

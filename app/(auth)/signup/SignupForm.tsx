@@ -106,15 +106,9 @@ export default function SignupForm() {
 
   async function loadInvite(token: string) {
     try {
-      const { data, error } = await supabase
-        .from('invite_tokens')
-        .select('business_id, role, email, expires_at, used')
-        .eq('token', token)
-        .single()
-
-      if (error || !data) throw new Error('Invalid invite link')
-      if (data.used) throw new Error('This invite has already been used')
-      if (new Date(data.expires_at) < new Date()) throw new Error('This invite has expired')
+      const res = await fetch(`/api/onboarding/invite?token=${encodeURIComponent(token)}`)
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Invalid invite link')
 
       setInviteData({ business_id: data.business_id, role: data.role, email: data.email })
       setEmail(data.email)
@@ -165,41 +159,21 @@ export default function SignupForm() {
 
       if (authErr || !authData.user) throw new Error(authErr?.message || 'Signup failed')
 
+      const onboardRes = await fetch('/api/onboarding/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(inviteData
+          ? { inviteToken, ownerName, phone }
+          : { companyName: bizName, ownerName, phone, trade, services }),
+      })
+      const onboardData = await onboardRes.json()
+      if (!onboardRes.ok) throw new Error(onboardData.error || 'Could not finish signup')
+
       if (inviteData) {
-        const { data: existingMember } = await supabase
-          .from('team_members')
-          .select('id')
-          .eq('email', email)
-          .eq('business_id', inviteData.business_id)
-          .single()
-
-        if (existingMember) {
-          await supabase.from('team_members').update({ user_id: authData.user.id, full_name: ownerName, active: true }).eq('id', existingMember.id)
-        } else {
-          await supabase.from('team_members').insert({ business_id: inviteData.business_id, user_id: authData.user.id, full_name: ownerName, email, phone, role: inviteData.role, active: true })
-        }
-
-        await supabase.from('invite_tokens').update({ used: true, used_at: new Date().toISOString() }).eq('token', inviteToken)
         router.push('/dashboard')
         router.refresh()
         return
       }
-
-      const { data: biz, error: bizErr } = await supabase
-        .from('service_companies')
-        .insert({ name: bizName, owner_name: ownerName, owner_email: email, owner_phone: phone, trade, status: 'active' })
-        .select()
-        .single()
-
-      if (bizErr || !biz) throw new Error(bizErr?.message || 'Could not create business')
-
-      await supabase.from('team_members').insert({ business_id: biz.id, user_id: authData.user.id, full_name: ownerName, email, phone, role: 'owner', active: true })
-
-      const serviceRows = services
-        .filter(s => s.name.trim() && s.price > 0)
-        .map((s, i) => ({ business_id: biz.id, name: s.name, emoji: s.emoji, unit: s.unit, default_price: s.price, sort_order: i, active: true }))
-
-      if (serviceRows.length > 0) await supabase.from('services').insert(serviceRows)
 
       router.push('/dashboard/settings/stripe-connect')
       router.refresh()

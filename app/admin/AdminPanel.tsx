@@ -154,7 +154,7 @@ export default function AdminPanel({ companies, users, revenueSummary, activityF
             </p>
           </div>
           <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
-            Private access only for rick@servaiapay.com
+            Private access for configured admin emails
           </div>
         </div>
       </div>

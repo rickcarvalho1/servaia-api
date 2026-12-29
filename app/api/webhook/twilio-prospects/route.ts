@@ -1,12 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
+import { getTwilioWebhookUrl, validateTwilioSignature } from '@/lib/twilio'
 
 export async function POST(req: NextRequest) {
-  const supabase = await createAdminClient()
-
   const formData = await req.formData()
-  const from = formData.get('From') as string
-  const body = formData.get('Body') as string
+  const form: Record<string, string> = {}
+  formData.forEach((value, key) => {
+    form[key] = String(value)
+  })
+
+  const signature = req.headers.get('x-twilio-signature')
+  const url = getTwilioWebhookUrl(req, '/api/webhook/twilio-prospects')
+  if (!validateTwilioSignature({ signature, url, form })) {
+    return NextResponse.json({ error: 'Invalid Twilio signature' }, { status: 403 })
+  }
+
+  const supabase = await createAdminClient()
+  const from = form.From
+  const body = form.Body
 
   if (!from || !body) {
     return new NextResponse('', { status: 200 })
@@ -35,6 +46,6 @@ export async function POST(req: NextRequest) {
 
   return new NextResponse(
     '<?xml version="1.0" encoding="UTF-8"?><Response></Response>',
-    { headers: { 'Content-Type': 'text/xml' } }
+    { headers: { 'Content-Type': 'text/xml' } },
   )
 }

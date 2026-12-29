@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import Stripe from "stripe";
+import { requireCustomerAccess } from "@/lib/auth";
+import { getStripe } from "@/lib/payments";
 
 export async function POST(req: NextRequest) {
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-    apiVersion: "2026-04-22.dahlia",
-  });
+  const stripe = getStripe();
   try {
     const body = await req.json();
     const supabase = await createAdminClient();
 
-    // ── Token-based flow (customer-facing /authorize page) ──────────────────
     if (body.token) {
       const { data: authToken, error: tokenError } = await supabase
         .from("auth_tokens")
@@ -90,8 +88,10 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // ── Session-based flow (dashboard) ──────────────────────────────────────
     if (body.customerId) {
+      const access = await requireCustomerAccess(body.customerId);
+      if (!access.ok) return access.response;
+
       const { data: customer } = await supabase
         .from("customers")
         .select("id, full_name, name, email, stripe_customer_id")
@@ -125,6 +125,7 @@ export async function POST(req: NextRequest) {
         customer: stripeCustomerId,
         payment_method_types: ["card"],
         usage: "off_session",
+        metadata: { customer_id: customer.id },
       });
 
       return NextResponse.json({ clientSecret: setupIntent.client_secret });

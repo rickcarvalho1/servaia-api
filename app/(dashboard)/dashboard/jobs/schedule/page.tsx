@@ -114,7 +114,7 @@ export default function ScheduleJobPage() {
       const [{ data: custs }, { data: svcs }, { data: team }] = await Promise.all([
         supabase.from("customers").select("*").eq("business_id", bizId).order("full_name"),
         supabase.from("services").select("*").eq("business_id", bizId).eq("active", true).order("sort_order"),
-        supabase.from("team_members").select("full_name, role").eq("service_company_id", bizId),
+        supabase.from("team_members").select("full_name, role").eq("business_id", bizId),
       ]);
       setCustomers(custs || []);
       setServices(svcs || []);

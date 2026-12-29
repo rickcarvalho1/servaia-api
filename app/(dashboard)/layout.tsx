@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import DashboardPaywall from '@/components/DashboardPaywall'
 import Sidebar from '@/components/ui/Sidebar'
 import InstallPrompt from '@/components/InstallPrompt'
 
@@ -23,15 +22,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const stripeStatus = company.stripe_connect_status || 'pending'
   const stripeConnected = stripeStatus === 'active'
 
-  const trialEndsAt = company.trial_ends_at ? new Date(company.trial_ends_at) : null
-  const daysUntilTrialEnd = trialEndsAt
-    ? Math.ceil((trialEndsAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-    : null
-  const trialEnded = daysUntilTrialEnd !== null && daysUntilTrialEnd < 0
-  const trialEndingSoon = daysUntilTrialEnd !== null && daysUntilTrialEnd <= 5 && daysUntilTrialEnd > 0
-  const isSubscriptionActive = company.subscription_status === 'active'
-  const requirePaywall = trialEnded && !isSubscriptionActive
-
   const appUser = {
     id:                  user.id,
     email:               user.email || '',
@@ -43,10 +33,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
     stripeConnectStatus: stripeStatus,
   }
 
-  if (requirePaywall) {
-    return <DashboardPaywall enabled={requirePaywall}>{children}</DashboardPaywall>
-  }
-
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: '#F8F9FC' }}>
       <Sidebar user={appUser} />
@@ -56,14 +42,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <p className="max-w-4xl mx-auto text-sm">
               Connect your Stripe account to start collecting payments.
               <a href="/dashboard/settings/stripe-connect" className="font-semibold underline ml-2">Connect Stripe</a>
-            </p>
-          </div>
-        )}
-        {trialEndingSoon && (
-          <div className="border-b border-yellow-300/30 bg-yellow-50/10 text-yellow-700 px-6 py-4">
-            <p className="max-w-4xl mx-auto text-sm font-semibold">
-              Your trial ends in {daysUntilTrialEnd} day{daysUntilTrialEnd !== 1 ? 's' : ''}. Subscribe now to keep using Servaia.
-              <a href="/dashboard/billing" className="font-bold underline ml-2">View Billing</a>
             </p>
           </div>
         )}

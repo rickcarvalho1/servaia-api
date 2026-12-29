@@ -80,27 +80,26 @@ export default function GetStartedForm() {
       },
     })
 
-    if (error) {
-      setError(error.message)
+    if (error || !data.user) {
+      setError(error?.message || 'Unable to create your account.')
       setLoading(false)
       return
     }
 
-    const { error: companyError } = await supabase
-      .from('service_companies')
-      .insert({
-        name: companyName,
-        owner_name: ownerName,
-        owner_email: email,
-        owner_phone: phone,
+    const onboardRes = await fetch('/api/onboarding/complete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        companyName,
+        ownerName,
+        phone,
         industry,
         trade: industry,
-        status: 'active',
-        subscription_status: 'active',
-      })
-
-    if (companyError) {
-      setError('Unable to create your company record. Please try again.')
+      }),
+    })
+    const onboardData = await onboardRes.json()
+    if (!onboardRes.ok) {
+      setError(onboardData.error || 'Unable to create your company record. Please try again.')
       setLoading(false)
       return
     }

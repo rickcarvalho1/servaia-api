@@ -1,12 +1,14 @@
 import { redirect } from 'next/navigation'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
+import { isAdminEmail } from '@/lib/admin'
+import { FEE_CONFIG } from '@/lib/fees'
 import AdminPanel from './AdminPanel'
 
 export default async function AdminPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user || user.email !== 'rick@servaiapay.com') {
+  if (!user || !isAdminEmail(user.email)) {
     redirect('/login')
   }
 
@@ -71,8 +73,8 @@ export default async function AdminPage() {
     const trialEnd = company.trialEndsAt ? new Date(company.trialEndsAt) : null
     return company.subscriptionStatus !== 'active' && (!trialEnd || trialEnd <= now)
   }).length
-  const estimatedFees = totalRevenue * 0.006
-  const mrr = activeSubscriptions * 49
+  const estimatedFees = totalRevenue * (FEE_CONFIG.platformNetPercent / 100)
+  const mrr = 0
 
   const recentCompanies = (companies ?? [])
     .slice(0, 5)

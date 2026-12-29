@@ -24,7 +24,8 @@ export async function POST(request: NextRequest) {
     const { data: authData } = await authClient.auth.getUser()
     const user = authData?.user
 
-    if (!user || user.email !== 'rick@servaiapay.com') {
+    const { isAdminEmail } = await import('@/lib/admin')
+    if (!user || !isAdminEmail(user.email)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
@@ -64,7 +65,7 @@ export async function POST(request: NextRequest) {
       await Promise.all([
         admin.from('photos').delete().eq('business_id', companyId),
         admin.from('payments').delete().eq('business_id', companyId),
-        admin.from('team_members').delete().eq('service_company_id', companyId),
+        admin.from('team_members').delete().eq('business_id', companyId),
         admin.from('invite_tokens').delete().eq('business_id', companyId),
         admin.from('customers').delete().eq('business_id', companyId),
       ])

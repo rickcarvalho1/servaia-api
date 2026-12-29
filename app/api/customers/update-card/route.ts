@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import Stripe from "stripe";
+import { requireCustomerAccess } from "@/lib/auth";
+import { getStripe } from "@/lib/payments";
 
 export async function POST(req: NextRequest) {
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-    apiVersion: "2026-04-22.dahlia",
-  });
+  const stripe = getStripe();
   try {
     const {
       customerId,
@@ -19,9 +18,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const access = await requireCustomerAccess(customerId);
+    if (!access.ok) return access.response;
+
     const supabase = await createAdminClient();
 
-    // Retrieve the SetupIntent to get the payment method
     const setupIntent = await stripe.setupIntents.retrieve(setupIntentId);
 
     if (setupIntent.status !== "succeeded" || !setupIntent.payment_method) {
@@ -31,7 +32,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Retrieve payment method details
+    if (setupIntent.metadata?.customer_id && setupIntent.metadata.customer_id !== customerId) {
+      return NextResponse.json({ error: "SetupIntent does not match this customer" }, { status: 403 });
+    }
+
     const paymentMethod = await stripe.paymentMethods.retrieve(setupIntent.payment_method as string);
 
     const { error } = await supabase
@@ -42,7 +46,8 @@ export async function POST(req: NextRequest) {
         card_last4: paymentMethod.card?.last4,
         card_status: "saved",
       })
-      .eq("id", customerId);
+      .eq("id", customerId)
+      .eq("business_id", access.membership.businessId);
 
     if (error) {
       console.error("Update customer card error:", error);

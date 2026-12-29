@@ -28,11 +28,16 @@ export default function BillingPage() {
         return
       }
 
-      const { data, error } = await supabase
-        .from('service_companies')
-        .select('*')
-        .eq('owner_id', user.id)
+      const { data: member, error: memberError } = await supabase
+        .from('team_members')
+        .select('service_companies(*)')
+        .eq('user_id', user.id)
+        .eq('active', true)
         .single()
+
+      if (memberError) throw memberError
+      const data = member?.service_companies
+      const error = !data ? { message: 'Company not found' } : null
 
       if (error) throw error
       setCompany(data)
@@ -117,7 +122,7 @@ export default function BillingPage() {
       {/* Info box */}
       <div className="p-4 bg-mist/10 border border-mid rounded-lg text-sm text-mist">
         <p className="font-semibold mb-2">Questions about billing?</p>
-        <p>Email <a href="mailto:rick@servaiapay.com" className="underline">rick@servaiapay.com</a> or <a href="https://calendly.com/rick-servaiapay" className="underline">book a call</a>.</p>
+        <p>Email <a href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@servaiapay.com'}`} className="underline">{process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@servaiapay.com'}</a> or <a href="https://calendly.com/rick-servaiapay" className="underline">book a call</a>.</p>
       </div>
     </div>
   )

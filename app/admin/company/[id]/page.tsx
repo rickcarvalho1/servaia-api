@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { isAdminEmail } from '@/lib/admin'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { DollarSign, Users, Briefcase, TrendingUp, ArrowUpRight, Clock, CheckCircle2, AlertCircle } from 'lucide-react'
@@ -11,7 +12,7 @@ export default async function CompanyDashboardPage({ params }: PageProps) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user || user.email !== 'rick@servaiapay.com') {
+  if (!user || !isAdminEmail(user.email)) {
     redirect('/login')
   }
 

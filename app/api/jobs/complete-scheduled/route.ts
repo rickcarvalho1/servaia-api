@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server'
-import Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/server'
-
-function getStripe() {
-  return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-04-22.dahlia' })
-}
+import { requireJobAccess } from '@/lib/auth'
+import { centsToDollars } from '@/lib/fees'
+import { getFromEmail, getSupportEmail } from '@/lib/email'
+import {
+  cardChargeFromCompany,
+  chargeIdempotencyKey,
+  getStripe,
+  persistPaymentRecordWithRetry,
+} from '@/lib/payments'
 
 async function sendSMSReceipt({ phone, customerName, businessName, serviceNames, totalDollars, surchargeAmount, isManual }: any) {
   const twilioSid = process.env.TWILIO_ACCOUNT_SID
@@ -34,7 +38,7 @@ async function sendSMSReceipt({ phone, customerName, businessName, serviceNames,
 
 async function sendEmailReceipt({ email, customerName, businessName, services, totalDollars, surchargeAmount, isManual, paymentNote }: any) {
   const resendKey = process.env.RESEND_API_KEY
-  const fromEmail = process.env.RESEND_FROM_EMAIL || 'rick@servaiapay.com'
+  const fromEmail = getFromEmail()
   if (!resendKey) return false
 
   const lineItemsHTML = services.map((s: any) => `
@@ -96,6 +100,7 @@ async function sendEmailReceipt({ email, customerName, businessName, services, t
     body: JSON.stringify({
       from: `${businessName} <${fromEmail}>`,
       to: [email],
+      reply_to: getSupportEmail(),
       subject: `Your receipt from ${businessName} — $${totalDollars}`,
       html,
     }),
@@ -110,6 +115,9 @@ export async function POST(request: Request) {
     if (!jobId) {
       return NextResponse.json({ error: 'jobId is required' }, { status: 400 })
     }
+
+    const access = await requireJobAccess(jobId)
+    if (!access.ok) return access.response
 
     const supabase = await createAdminClient()
 
@@ -132,8 +140,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Job not found' }, { status: 404 })
     }
 
-    if (job.job_status === 'completed') {
-      return NextResponse.json({ error: 'Job already completed' }, { status: 400 })
+    if (job.job_status === 'completed' && (job.payment_status === 'charged' || job.payment_status === 'succeeded' || job.payment_status === 'manual_collection')) {
+      return NextResponse.json({
+        success: true,
+        jobId,
+        chargeId: job.stripe_charge_id,
+        amount: Number(job.amount || 0).toFixed(2),
+        alreadyCompleted: true,
+      })
     }
 
     const customer = job.customers as any
@@ -142,11 +156,12 @@ export async function POST(request: Request) {
       : customer.service_companies
 
     const services = job.job_services as any[]
-    const totalCents = services.reduce(
-      (sum: number, s: any) => sum + Math.round(parseFloat(s.price_charged) * 100), 0
+    const jobAmountCents = services.reduce(
+      (sum: number, s: any) => sum + Math.round(parseFloat(s.price_charged) * 100),
+      0,
     )
 
-    if (totalCents <= 0) {
+    if (jobAmountCents <= 0) {
       return NextResponse.json({ error: 'Total must be greater than $0' }, { status: 400 })
     }
 
@@ -156,23 +171,26 @@ export async function POST(request: Request) {
     const paymentMethod = customer.payment_method || 'card'
     const isManual = paymentMethod === 'cash_check' || paymentMethod === 'invoice'
 
-    // --- MANUAL PAYMENT FLOW (cash/check/invoice) ---
     if (isManual) {
-      const totalDollars = (totalCents / 100).toFixed(2)
+      const totalDollars = centsToDollars(jobAmountCents)
 
-      await supabase
+      const { error: updateError } = await supabase
         .from('payments')
         .update({
-          job_status:     'completed',
+          job_status: 'completed',
           payment_status: 'manual_collection',
-          amount:         parseFloat(totalDollars),
-          crew_member:    crewMember || job.crew_member || null,
-          completed_at:   new Date().toISOString(),
-          notes:          paymentNote
+          amount: parseFloat(totalDollars),
+          crew_member: crewMember || job.crew_member || null,
+          completed_at: new Date().toISOString(),
+          notes: paymentNote
             ? `${job.notes ? job.notes + ' | ' : ''}Payment: ${paymentNote}`
             : job.notes || null,
         })
         .eq('id', jobId)
+
+      if (updateError) {
+        return NextResponse.json({ error: 'Failed to save job completion' }, { status: 500 })
+      }
 
       let smsSent = false
       let emailSent = false
@@ -197,7 +215,6 @@ export async function POST(request: Request) {
       })
     }
 
-    // --- CARD PAYMENT FLOW ---
     const stripeAccountId = company?.stripe_account_id
     if (!stripeAccountId) {
       return NextResponse.json({ error: 'Business Stripe account not connected' }, { status: 400 })
@@ -207,59 +224,73 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Customer has no card on file' }, { status: 402 })
     }
 
-    const surchargeEnabled = !!company?.surcharge_enabled
-    const surchargePercentage = parseFloat(company?.surcharge_percentage || 0)
-    const surchargeAmountCents = surchargeEnabled
-      ? Math.round(totalCents * (surchargePercentage / 100))
-      : 0
-    const totalWithSurchargeCents = totalCents + surchargeAmountCents
-    const platformFeeCents = Math.round(totalWithSurchargeCents * 0.006)
-    const totalDollars = (totalWithSurchargeCents / 100).toFixed(2)
+    const breakdown = cardChargeFromCompany(services, company)
+    const totalDollars = centsToDollars(breakdown.chargeAmountCents)
 
-    const paymentIntent = await getStripe().paymentIntents.create({
-      amount:         totalWithSurchargeCents,
-      currency:       'usd',
-      customer:       customer.stripe_customer_id,
-      payment_method: customer.stripe_payment_method,
-      confirm:        true,
-      off_session:    true,
-      description:    `${businessName}: ${serviceNames}`,
-      transfer_data: { destination: stripeAccountId },
-      application_fee_amount: platformFeeCents,
-      metadata: {
-        jobId,
-        customerId: customer.id,
-        businessName,
-        crewMember: crewMember || '',
-        platform: 'servaia',
+    const paymentIntent = await getStripe().paymentIntents.create(
+      {
+        amount: breakdown.chargeAmountCents,
+        currency: 'usd',
+        customer: customer.stripe_customer_id,
+        payment_method: customer.stripe_payment_method,
+        confirm: true,
+        off_session: true,
+        description: `${businessName}: ${serviceNames}`,
+        transfer_data: { destination: stripeAccountId },
+        application_fee_amount: breakdown.applicationFeeCents,
+        metadata: {
+          jobId,
+          customerId: customer.id,
+          businessId: company?.id || job.business_id,
+          businessName,
+          crewMember: crewMember || '',
+          platform: 'servaia',
+          jobAmountCents: String(breakdown.jobAmountCents),
+          surchargeAmountCents: String(breakdown.surchargeAmountCents),
+        },
       },
-    })
+      { idempotencyKey: chargeIdempotencyKey('scheduled', jobId) },
+    )
 
     if (paymentIntent.status !== 'succeeded') {
+      await supabase
+        .from('payments')
+        .update({ payment_status: 'failed', stripe_charge_id: paymentIntent.id })
+        .eq('id', jobId)
       return NextResponse.json({ error: 'Payment failed', status: paymentIntent.status }, { status: 402 })
     }
 
-    await supabase
-      .from('payments')
-      .update({
-        job_status:       'completed',
-        payment_status:   'charged',
-        stripe_charge_id: paymentIntent.id,
-        amount:           parseFloat(totalDollars),
-        surcharge_amount: surchargeAmountCents / 100,
-        crew_member:      crewMember || job.crew_member || null,
-        completed_at:     new Date().toISOString(),
+    const persisted = await persistPaymentRecordWithRetry({
+      existingJobId: jobId,
+      businessId: job.business_id,
+      customerId: customer.id,
+      paymentIntentId: paymentIntent.id,
+      chargeAmountCents: breakdown.chargeAmountCents,
+      surchargeAmountCents: breakdown.surchargeAmountCents,
+      crewMember: crewMember || job.crew_member || null,
+      notes: job.notes || null,
+    })
+
+    if (!persisted.job) {
+      console.error('Scheduled payment succeeded but record was not saved', {
+        jobId,
+        paymentIntentId: paymentIntent.id,
+        error: persisted.error,
       })
-      .eq('id', jobId)
+      return NextResponse.json({
+        error: 'Payment succeeded but the job record could not be saved. Contact support with this charge id.',
+        chargeId: paymentIntent.id,
+      }, { status: 500 })
+    }
 
     let smsSent = false
     let emailSent = false
 
     if (customer.phone) {
-      smsSent = await sendSMSReceipt({ phone: customer.phone, customerName, businessName, serviceNames, totalDollars, surchargeAmount: surchargeAmountCents / 100, isManual: false })
+      smsSent = await sendSMSReceipt({ phone: customer.phone, customerName, businessName, serviceNames, totalDollars, surchargeAmount: breakdown.surchargeAmountCents / 100, isManual: false })
     }
     if (customer.email) {
-      emailSent = await sendEmailReceipt({ email: customer.email, customerName, businessName, services, totalDollars, surchargeAmount: surchargeAmountCents / 100, isManual: false })
+      emailSent = await sendEmailReceipt({ email: customer.email, customerName, businessName, services, totalDollars, surchargeAmount: breakdown.surchargeAmountCents / 100, isManual: false })
     }
 
     await supabase.from('payments').update({ sms_sent: smsSent, email_sent: emailSent }).eq('id', jobId)
@@ -269,11 +300,11 @@ export async function POST(request: Request) {
       jobId,
       chargeId: paymentIntent.id,
       amount: totalDollars,
+      surchargeAmount: breakdown.surchargeAmountCents / 100,
       manual: false,
       smsSent,
       emailSent,
     })
-
   } catch (err: any) {
     if (err.type === 'StripeCardError') {
       return NextResponse.json({ error: `Card declined: ${err.message}`, code: err.code }, { status: 402 })

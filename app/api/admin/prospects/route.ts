@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth'
 import twilio from 'twilio'
-import { Resend } from 'resend'
 
 function getTwilioClient() { return twilio(process.env.TWILIO_ACCOUNT_SID!, process.env.TWILIO_AUTH_TOKEN!) }
-function getResend() { return new Resend(process.env.RESEND_API_KEY!) }
-const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'rick@servaiapay.com'
 const TWILIO_FROM = process.env.TWILIO_PHONE_NUMBER!
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://app.servaiapay.com'
 
@@ -23,12 +21,10 @@ const DAY0_MESSAGES: Record<string, string> = {
 }
 
 export async function POST(req: NextRequest) {
-  const supabase = await createAdminClient()
+  const auth = await requireAdmin()
+  if (!auth.ok) return auth.response
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user || user.email !== 'rickcarvalho1@gmail.com') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const supabase = await createAdminClient()
 
   const body = await req.json()
   const { business_name, owner_name, phone, email, industry, notes, source } = body
@@ -85,13 +81,11 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ success: true, prospect })
 }
 
-export async function GET(req: NextRequest) {
-  const supabase = await createAdminClient()
+export async function GET() {
+  const auth = await requireAdmin()
+  if (!auth.ok) return auth.response
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user || user.email !== 'rickcarvalho1@gmail.com') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const supabase = await createAdminClient()
 
   const { data } = await supabase
     .from('prospects')

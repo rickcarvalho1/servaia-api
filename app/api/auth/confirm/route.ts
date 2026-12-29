@@ -57,6 +57,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (
+      setupIntent.metadata?.token &&
+      setupIntent.metadata.token !== token
+    ) {
+      return NextResponse.json(
+        { error: "Card setup does not match this link" },
+        { status: 403 }
+      );
+    }
+
+    if (
+      setupIntent.metadata?.customer_id &&
+      setupIntent.metadata.customer_id !== authToken.customer_id
+    ) {
+      return NextResponse.json(
+        { error: "Card setup does not match this customer" },
+        { status: 403 }
+      );
+    }
+
     const paymentMethodId =
       typeof setupIntent.payment_method === "string"
         ? setupIntent.payment_method

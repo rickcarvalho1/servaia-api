@@ -1,0 +1,167 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createAdminClient } from '@/lib/supabase/server'
+import { requireUser } from '@/lib/auth'
+import {
+  buildInviteTeamMemberRecord,
+  buildOwnerCompanyRecord,
+  buildOwnerTeamMemberRecord,
+} from '@/lib/signup'
+
+export async function POST(request: NextRequest) {
+  const auth = await requireUser()
+  if (!auth.ok) return auth.response
+
+  const user = auth.user
+  const email = (user.email || '').trim().toLowerCase()
+  if (!email) {
+    return NextResponse.json({ error: 'Signed-in user has no email' }, { status: 400 })
+  }
+
+  const body = await request.json()
+  const admin = createAdminClient()
+
+  const { data: existingMember } = await admin
+    .from('team_members')
+    .select('id, business_id, role, active')
+    .eq('user_id', user.id)
+    .eq('active', true)
+    .maybeSingle()
+
+  if (existingMember?.business_id) {
+    return NextResponse.json({
+      success: true,
+      businessId: existingMember.business_id,
+      alreadyOnboarded: true,
+    })
+  }
+
+  if (body.inviteToken) {
+    const { data: invite } = await admin
+      .from('invite_tokens')
+      .select('business_id, role, email, expires_at, used, token')
+      .eq('token', body.inviteToken)
+      .maybeSingle()
+
+    if (!invite) {
+      return NextResponse.json({ error: 'Invalid invite link' }, { status: 400 })
+    }
+    if (invite.used) {
+      return NextResponse.json({ error: 'This invite has already been used' }, { status: 400 })
+    }
+    if (new Date(invite.expires_at) < new Date()) {
+      return NextResponse.json({ error: 'This invite has expired' }, { status: 400 })
+    }
+    if (invite.email.trim().toLowerCase() !== email) {
+      return NextResponse.json({ error: 'This invite was sent to a different email' }, { status: 403 })
+    }
+
+    const memberRecord = buildInviteTeamMemberRecord({
+      userId: user.id,
+      businessId: invite.business_id,
+      email,
+      fullName: body.ownerName || body.fullName || email,
+      phone: body.phone,
+      role: invite.role,
+    })
+
+    const { data: pendingMember } = await admin
+      .from('team_members')
+      .select('id')
+      .eq('email', email)
+      .eq('business_id', invite.business_id)
+      .maybeSingle()
+
+    if (pendingMember) {
+      const { error } = await admin
+        .from('team_members')
+        .update({
+          user_id: user.id,
+          full_name: memberRecord.full_name,
+          phone: memberRecord.phone,
+          active: true,
+        })
+        .eq('id', pendingMember.id)
+      if (error) {
+        return NextResponse.json({ error: 'Unable to join the team' }, { status: 500 })
+      }
+    } else {
+      const { error } = await admin.from('team_members').insert(memberRecord)
+      if (error) {
+        return NextResponse.json({ error: 'Unable to join the team' }, { status: 500 })
+      }
+    }
+
+    await admin
+      .from('invite_tokens')
+      .update({ used: true, used_at: new Date().toISOString() })
+      .eq('token', body.inviteToken)
+
+    return NextResponse.json({ success: true, businessId: invite.business_id, invited: true })
+  }
+
+  const companyName = String(body.companyName || body.bizName || '').trim()
+  const ownerName = String(body.ownerName || '').trim()
+  if (!companyName || !ownerName) {
+    return NextResponse.json({ error: 'Company name and owner name are required' }, { status: 400 })
+  }
+
+  const companyRecord = buildOwnerCompanyRecord({
+    userId: user.id,
+    email,
+    ownerName,
+    phone: body.phone,
+    companyName,
+    trade: body.trade,
+    industry: body.industry,
+  })
+
+  const { data: company, error: companyError } = await admin
+    .from('service_companies')
+    .insert(companyRecord)
+    .select('id')
+    .single()
+
+  if (companyError || !company) {
+    console.error('Company create error:', companyError)
+    return NextResponse.json({ error: 'Unable to create your company record. Please try again.' }, { status: 500 })
+  }
+
+  const teamRecord = buildOwnerTeamMemberRecord(
+    {
+      userId: user.id,
+      email,
+      ownerName,
+      phone: body.phone,
+      companyName,
+      trade: body.trade,
+      industry: body.industry,
+    },
+    company.id,
+  )
+
+  const { error: memberError } = await admin.from('team_members').insert(teamRecord)
+  if (memberError) {
+    console.error('Team member create error:', memberError)
+    await admin.from('service_companies').delete().eq('id', company.id)
+    return NextResponse.json({ error: 'Unable to link your account to the business. Please try again.' }, { status: 500 })
+  }
+
+  const services = Array.isArray(body.services) ? body.services : []
+  const serviceRows = services
+    .filter((s: any) => s?.name?.trim() && Number(s.price) > 0)
+    .map((s: any, i: number) => ({
+      business_id: company.id,
+      name: s.name,
+      emoji: s.emoji || '⚙️',
+      unit: s.unit || 'job',
+      default_price: s.price,
+      sort_order: i,
+      active: true,
+    }))
+
+  if (serviceRows.length > 0) {
+    await admin.from('services').insert(serviceRows)
+  }
+
+  return NextResponse.json({ success: true, businessId: company.id })
+}

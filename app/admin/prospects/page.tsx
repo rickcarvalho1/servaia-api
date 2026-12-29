@@ -75,9 +75,12 @@ export default function ProspectsPage() {
 
   async function checkAuth() {
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user || user.email !== 'rickcarvalho1@gmail.com') {
+    if (!user) {
       router.push('/dashboard')
+      return
     }
+    const res = await fetch('/api/admin/prospects')
+    if (!res.ok) router.push('/dashboard')
   }
 
   async function loadData() {

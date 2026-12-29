@@ -32,7 +32,7 @@ export default function PrivacyPage() {
 
           <div>
             <h2 className="text-xl font-semibold">Contact</h2>
-            <p className="mt-3 leading-8 text-slate-300">Servaia | Contact: <a href="mailto:rickcarvalho1@gmail.com" className="text-blue-300 hover:text-blue-200">rickcarvalho1@gmail.com</a></p>
+            <p className="mt-3 leading-8 text-slate-300">Servaia | Contact: <a href="mailto:support@servaiapay.com" className="text-blue-300 hover:text-blue-200">support@servaiapay.com</a></p>
           </div>
         </section>
 

@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { calculateSurchargeCents, dollarsToCents } from '@/lib/fees'
 import { ArrowLeft, Plus, Trash2, CheckCircle2 } from 'lucide-react'
 
 export default function NewJobPage() {
@@ -22,7 +23,10 @@ export default function NewJobPage() {
   const [error, setError]           = useState<string | null>(null)
   const [success, setSuccess]       = useState<any>(null)
   const [businessId, setBusinessId] = useState('')
+  const [surchargeEnabled, setSurchargeEnabled] = useState(false)
+  const [surchargePercentage, setSurchargePercentage] = useState(3.5)
   const [customerPrices, setCustomerPrices] = useState<Record<string, number>>({})
+  const chargeKeyRef = useRef<string | null>(null)
 
   useEffect(() => {
     async function load() {
@@ -31,13 +35,16 @@ export default function NewJobPage() {
 
       const { data: member } = await supabase
         .from('team_members')
-        .select('full_name, service_companies(id)')
+        .select('full_name, service_companies(id, surcharge_enabled, surcharge_percentage)')
         .eq('user_id', user.id)
         .single()
 
       if (!member) return
-      const bizId = (member.service_companies as any).id
+      const company = member.service_companies as any
+      const bizId = company.id
       setBusinessId(bizId)
+      setSurchargeEnabled(!!company.surcharge_enabled)
+      setSurchargePercentage(parseFloat(company.surcharge_percentage) || 3.5)
       setCrewMember(member.full_name)
 
       const [{ data: custs }, { data: svcs }] = await Promise.all([
@@ -119,10 +126,15 @@ export default function NewJobPage() {
     })),
   ]
 
-  const total = allLineItems.reduce((s, item) => s + (parseFloat(item.price) || 0), 0)
-
   const isManualPayment = selectedCustomer?.payment_method === 'cash_check' ||
                           selectedCustomer?.payment_method === 'invoice'
+  const jobTotal = allLineItems.reduce((s, item) => s + (parseFloat(item.price) || 0), 0)
+  const surchargeAmount = calculateSurchargeCents(
+    dollarsToCents(jobTotal),
+    surchargeEnabled && !isManualPayment,
+    surchargePercentage,
+  ) / 100
+  const total = jobTotal + surchargeAmount
   const cardActive = selectedCustomer?.card_status === 'active' ||
                      selectedCustomer?.card_status === 'authorized'
   const canCharge = isManualPayment || cardActive
@@ -133,6 +145,9 @@ export default function NewJobPage() {
 
     setCharging(true)
     setError(null)
+    if (!chargeKeyRef.current) {
+      chargeKeyRef.current = crypto.randomUUID()
+    }
 
     try {
       const res = await fetch('/api/jobs/complete', {
@@ -143,12 +158,14 @@ export default function NewJobPage() {
           services:   allLineItems,
           crewMember,
           notes,
+          idempotencyKey: chargeKeyRef.current,
         }),
       })
 
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Charge failed')
       setSuccess(data)
+      chargeKeyRef.current = null
 
     } catch (err: any) {
       setError(err.message)
@@ -366,6 +383,18 @@ export default function NewJobPage() {
       {/* Total + Charge */}
       {selectedCustomer && (
         <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-6">
+          {surchargeAmount > 0 && (
+            <div className="flex items-center justify-between mb-2 text-sm">
+              <span className="text-[#6B7490]">Job total</span>
+              <span className="font-mono text-[#0E1117]">${jobTotal.toFixed(2)}</span>
+            </div>
+          )}
+          {surchargeAmount > 0 && (
+            <div className="flex items-center justify-between mb-2 text-sm">
+              <span className="text-[#6B7490]">Card surcharge ({surchargePercentage}%)</span>
+              <span className="font-mono text-[#0E1117]">${surchargeAmount.toFixed(2)}</span>
+            </div>
+          )}
           <div className="flex items-center justify-between mb-4">
             <span className="text-[#6B7490] text-sm font-medium">Total to Charge</span>
             <span className="text-3xl font-bold text-[#0E1117] font-mono">${total.toFixed(2)}</span>

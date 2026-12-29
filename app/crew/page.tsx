@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from "@/lib/supabase/client";
+import { calculateSurchargeCents, dollarsToCents } from "@/lib/fees";
 
 type Job = {
   id: string;
@@ -63,6 +64,8 @@ export default function CrewPage() {
   const [loading, setLoading] = useState(true);
   const [crewMember, setCrewMember] = useState("");
   const [businessId, setBusinessId] = useState("");
+  const [surchargeEnabled, setSurchargeEnabled] = useState(false);
+  const [surchargePercentage, setSurchargePercentage] = useState(3.5);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [view, setView] = useState<PageView>("jobs");
 
@@ -84,14 +87,17 @@ export default function CrewPage() {
 
     const { data: member } = await supabase
       .from("team_members")
-      .select("full_name, service_companies(id)")
+      .select("full_name, service_companies(id, surcharge_enabled, surcharge_percentage)")
       .eq("user_id", user.id)
       .single();
 
     if (!member) return;
 
-    const bizId = (member.service_companies as any).id;
+    const company = member.service_companies as any;
+    const bizId = company.id;
     setBusinessId(bizId);
+    setSurchargeEnabled(!!company.surcharge_enabled);
+    setSurchargePercentage(parseFloat(company.surcharge_percentage) || 3.5);
     setCrewMember(member.full_name || "");
 
     const dateStr = formatDateLocal(date);
@@ -234,13 +240,24 @@ export default function CrewPage() {
     return job.job_services?.reduce((s, sv) => s + sv.price_charged, 0) || 0;
   }
 
+  function getChargeTotal(job: Job) {
+    const jobTotal = getJobTotal(job);
+    const manual = job.customers?.payment_method === "cash_check" || job.customers?.payment_method === "invoice";
+    const surcharge = calculateSurchargeCents(
+      dollarsToCents(jobTotal),
+      surchargeEnabled && !manual,
+      surchargePercentage,
+    ) / 100;
+    return { jobTotal, surcharge, total: jobTotal + surcharge };
+  }
+
   const isManualPayment = selectedJob?.customers?.payment_method === 'cash_check' || selectedJob?.customers?.payment_method === 'invoice';
   const cardActive = selectedJob?.customers?.card_status === "active" || selectedJob?.customers?.card_status === "authorized";
   const canComplete = isManualPayment || cardActive;
 
   // ── CHARGING VIEW ──────────────────────────────────────────────────────────
   if (view === "charging") {
-    const total = selectedJob ? getJobTotal(selectedJob) : 0;
+    const total = selectedJob ? getChargeTotal(selectedJob).total : 0;
     return (
       <div className="min-h-screen bg-[#0A0C10] flex flex-col items-center justify-center p-6">
         <style>{`
@@ -339,7 +356,7 @@ export default function CrewPage() {
 
   // ── COMPLETE VIEW ─────────────────────────────────────────────────────────
   if (view === "complete" && selectedJob) {
-    const total = getJobTotal(selectedJob);
+    const { surcharge, total } = getChargeTotal(selectedJob);
     return (
       <div className="min-h-screen bg-[#0A0C10]">
         {/* Header */}
@@ -383,6 +400,12 @@ export default function CrewPage() {
                   <span className="font-mono font-bold text-white text-sm">${s.price_charged.toFixed(2)}</span>
                 </div>
               ))}
+              {surcharge > 0 && (
+                <div className="flex justify-between items-center">
+                  <span className="text-[#C0C8DC] text-sm">Card surcharge</span>
+                  <span className="font-mono font-bold text-white text-sm">${surcharge.toFixed(2)}</span>
+                </div>
+              )}
               <div className="pt-2.5 mt-2.5 border-t border-[rgba(255,255,255,0.07)] flex justify-between items-center">
                 <span className="font-bold text-white text-sm">Total</span>
                 <span className="font-mono font-bold text-[#C9A84C] text-xl">${total.toFixed(2)}</span>

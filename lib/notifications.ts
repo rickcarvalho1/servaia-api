@@ -1,3 +1,5 @@
+import { getFromEmail, getSupportEmail } from '@/lib/email'
+
 // ─── Twilio SMS ───────────────────────────────────────────────────────────────
 
 export async function sendSMS({
@@ -53,7 +55,8 @@ export async function sendEmail({
   html: string;
 }): Promise<{ success: boolean; error?: string }> {
   const apiKey    = process.env.RESEND_API_KEY;
-  const fromEmail = process.env.RESEND_FROM_EMAIL || `receipts@${process.env.RESEND_FROM_DOMAIN}`;
+  const fromEmail = getFromEmail();
+  const replyTo   = getSupportEmail();
 
   if (!apiKey) {
     console.warn("Resend not configured — skipping email");
@@ -66,7 +69,7 @@ export async function sendEmail({
       Authorization:  `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ from: fromEmail, to, subject, html }),
+    body: JSON.stringify({ from: fromEmail, to, subject, html, reply_to: replyTo }),
   });
 
   if (!res.ok) {
@@ -183,7 +186,7 @@ export function buildEmailReceipt({
               </table>
 
               <p style="margin:28px 0 0;font-size:13px;color:#999;line-height:1.5;">
-                Questions about this charge? Reply to this email or contact ${businessName} directly.
+                Questions about this charge? Contact ${businessName} directly, or reply to this email to reach Servaia support.
               </p>
             </td>
           </tr>

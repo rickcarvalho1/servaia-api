@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { requireCustomerAccess } from "@/lib/auth";
+import { getFromEmail, getSupportEmail } from "@/lib/email";
 import crypto from "crypto";
 import { Resend } from "resend";
 
@@ -11,6 +13,9 @@ export async function POST(req: NextRequest) {
     if (!customerId) {
       return NextResponse.json({ error: "customerId is required" }, { status: 400 });
     }
+
+    const access = await requireCustomerAccess(customerId);
+    if (!access.ok) return access.response;
 
     const supabase = await createAdminClient();
 
@@ -55,7 +60,6 @@ export async function POST(req: NextRequest) {
     let emailSent = false;
     let smsSent = false;
 
-    // ── SMS ──
     if (phone) {
       const twilioSid   = process.env.TWILIO_ACCOUNT_SID;
       const twilioAuth  = process.env.TWILIO_AUTH_TOKEN;
@@ -88,11 +92,11 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // ── EMAIL — always send if customer has email ──
     if (email) {
       try {
-        await resend.emails.send({
-          from: process.env.RESEND_FROM_EMAIL || "rick@servaiapay.com",
+        const result = await resend.emails.send({
+          from: getFromEmail(),
+          replyTo: getSupportEmail(),
           to: email,
           subject: `${businessName} — Save your card on file`,
           html: `
@@ -125,7 +129,8 @@ export async function POST(req: NextRequest) {
             </div>
           `,
         });
-        emailSent = true;
+        if (!result.error) emailSent = true;
+        else console.error("Email send error:", result.error);
       } catch (err) {
         console.error("Email send error:", err);
       }
