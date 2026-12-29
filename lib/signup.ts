@@ -19,6 +19,7 @@ export type OwnerCompanyRecord = {
   industry: string | null
   status: 'active'
   subscription_status: 'active'
+  plan: 'free'
 }
 
 export type OwnerTeamMemberRecord = {
@@ -44,6 +45,7 @@ export function buildOwnerCompanyRecord(input: OwnerSignupInput): OwnerCompanyRe
     industry: input.industry?.trim() || input.trade?.trim() || null,
     status: 'active',
     subscription_status: 'active',
+    plan: 'free',
   }
 }
 

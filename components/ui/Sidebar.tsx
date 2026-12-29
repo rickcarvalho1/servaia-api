@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { AppUser } from '@/types'
-import { LayoutDashboard, Users, Briefcase, ClipboardList, Settings, LogOut, ChevronRight, Menu, X, CreditCard, BarChart2 } from 'lucide-react'
+import { LayoutDashboard, Users, Briefcase, ClipboardList, Settings, LogOut, ChevronRight, Menu, X, CreditCard, BarChart2, Repeat, FileText } from 'lucide-react'
 
 interface Props { user: AppUser }
 
@@ -13,9 +13,12 @@ const NAV = [
   { href: '/dashboard',                          label: 'Dashboard', icon: LayoutDashboard },
   { href: '/dashboard/customers',                label: 'Customers', icon: Users           },
   { href: '/dashboard/jobs',                     label: 'Jobs',      icon: Briefcase       },
+  { href: '/dashboard/recurring',                label: 'Recurring', icon: Repeat, ownerOnly: true },
+  { href: '/dashboard/invoices/new',             label: 'Invoice',   icon: FileText, ownerOnly: true },
   { href: '/dashboard/reports',                  label: 'Reports',   icon: BarChart2, ownerOnly: true },
   { href: '/dashboard/team',                     label: 'Team',      icon: ClipboardList, ownerOnly: true },
   { href: '/dashboard/settings/stripe-connect',  label: 'Payments',  icon: CreditCard, ownerOnly: true },
+  { href: '/dashboard/billing',                  label: 'Billing',   icon: CreditCard, ownerOnly: true },
   { href: '/dashboard/settings',                 label: 'Settings',  icon: Settings        },
 ]
 

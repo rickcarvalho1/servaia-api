@@ -50,9 +50,9 @@ export async function POST(req: NextRequest) {
       expand: ["payment_method"],
     });
 
-    if (setupIntent.status !== "succeeded") {
+    if (setupIntent.status !== "succeeded" && setupIntent.status !== "requires_action") {
       return NextResponse.json(
-        { error: "Card setup did not complete successfully" },
+        { error: "Payment method setup did not complete successfully" },
         { status: 400 }
       );
     }
@@ -90,16 +90,27 @@ export async function POST(req: NextRequest) {
     }
 
     const paymentMethod = await stripe.paymentMethods.retrieve(paymentMethodId);
-    const cardBrand = paymentMethod.card?.brand ?? null;
-    const cardLast4 = paymentMethod.card?.last4 ?? null;
+    const isBank = paymentMethod.type === "us_bank_account";
+    const pendingVerification = setupIntent.status === "requires_action";
+    const cardBrand = isBank
+      ? paymentMethod.us_bank_account?.bank_name || "bank"
+      : paymentMethod.card?.brand ?? null;
+    const cardLast4 = isBank
+      ? paymentMethod.us_bank_account?.last4 ?? null
+      : paymentMethod.card?.last4 ?? null;
 
     const { error: updateError } = await supabase
       .from("customers")
       .update({
         stripe_payment_method: paymentMethodId,
-        card_status: "active",
+        card_status: pendingVerification ? "pending" : "active",
         card_brand: cardBrand,
         card_last4: cardLast4,
+        payment_method: "card",
+        payment_method_type: isBank ? "us_bank_account" : "card",
+        bank_last4: isBank ? cardLast4 : null,
+        bank_name: isBank ? cardBrand : null,
+        payment_method_status: pendingVerification ? "pending_verification" : "active",
       })
       .eq("id", authToken.customer_id);
 
@@ -111,14 +122,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await supabase
-      .from("auth_tokens")
-      .update({ used: true })
-      .eq("token", token);
+    if (!pendingVerification) {
+      await supabase
+        .from("auth_tokens")
+        .update({ used: true })
+        .eq("token", token);
+    }
 
     return NextResponse.json({
       success: true,
-      message: "Card saved successfully",
+      pendingVerification,
+      message: pendingVerification
+        ? "Bank account saved. Check your email to verify microdeposits."
+        : "Payment method saved successfully",
       card: cardBrand && cardLast4 ? `${cardBrand} ending in ${cardLast4}` : null,
     });
   } catch (err) {

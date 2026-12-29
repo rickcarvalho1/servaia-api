@@ -39,6 +39,7 @@ export async function POST(request: Request) {
         capabilities: {
           card_payments: { requested: true },
           transfers: { requested: true },
+          us_bank_account_ach_payments: { requested: true },
         },
         metadata: {
           business_id: company.id,

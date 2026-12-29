@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  calculateAchCharge,
   calculateApplicationFeeCents,
   calculateCardCharge,
   calculateSurchargeCents,
+  estimateStripeAchFeeCents,
   estimateStripeFeeCents,
   FEE_CONFIG,
   SURCHARGE_AVAILABLE,
@@ -51,5 +53,26 @@ describe('fee math', () => {
     expect(FEE_CONFIG.processingPercent).toBe(3.5)
     expect(FEE_CONFIG.processingFixedCents).toBe(30)
     expect(FEE_CONFIG.platformNetPercent).toBe(0.6)
+    expect(FEE_CONFIG.achPercent).toBe(1)
+    expect(FEE_CONFIG.achFixedCents).toBe(80)
+  })
+})
+
+describe('ACH fee math', () => {
+  it('caps Stripe ACH at $5', () => {
+    expect(estimateStripeAchFeeCents(10000)).toBe(80)
+    expect(estimateStripeAchFeeCents(100000)).toBe(500)
+  })
+
+  it('stays net-positive after Stripe ACH and Connect payout fees on a $200 payment', () => {
+    const charge = calculateAchCharge(20000)
+    expect(charge.applicationFeeCents).toBe(280)
+    expect(charge.estimatedStripeFeeCents).toBe(160)
+    expect(charge.estimatedPlatformNetCents).toBeGreaterThan(0)
+  })
+
+  it('stays net-positive on a $50 payment', () => {
+    const charge = calculateAchCharge(5000)
+    expect(charge.estimatedPlatformNetCents).toBeGreaterThan(0)
   })
 })

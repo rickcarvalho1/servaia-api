@@ -21,6 +21,7 @@ describe('signup record creation', () => {
     expect(company.owner_id).toBe('user-1')
     expect(company.owner_email).toBe('owner@example.com')
     expect(company.subscription_status).toBe('active')
+    expect(company.plan).toBe('free')
     expect(company.status).toBe('active')
     expect(company.name).toBe('Example Service Co')
   })

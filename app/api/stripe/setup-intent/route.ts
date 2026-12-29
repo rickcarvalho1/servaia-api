@@ -2,6 +2,25 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireCustomerAccess } from "@/lib/auth";
 import { getStripe } from "@/lib/payments";
+import { getCompanyPlan } from "@/lib/company";
+import { isProActive } from "@/lib/pro";
+
+function setupIntentParams(customerId: string, allowAch: boolean, extra: Record<string, string> = {}) {
+  return {
+    customer: customerId,
+    payment_method_types: allowAch ? ["card", "us_bank_account"] : ["card"],
+    usage: "off_session" as const,
+    payment_method_options: allowAch
+      ? {
+          us_bank_account: {
+            verification_method: "automatic" as const,
+            financial_connections: { permissions: ["payment_method" as const] },
+          },
+        }
+      : undefined,
+    metadata: extra,
+  };
+}
 
 export async function POST(req: NextRequest) {
   const stripe = getStripe();
@@ -36,9 +55,13 @@ export async function POST(req: NextRequest) {
           name,
           email,
           stripe_customer_id,
+          business_id,
           service_companies (
             id,
-            name
+            name,
+            plan,
+            subscription_status,
+            pro_current_period_end
           )
         `)
         .eq("id", authToken.customer_id)
@@ -67,24 +90,23 @@ export async function POST(req: NextRequest) {
           .eq("id", customer.id);
       }
 
-      const setupIntent = await stripe.setupIntents.create({
-        customer: stripeCustomerId,
-        payment_method_types: ["card"],
-        usage: "off_session",
-        metadata: {
-          customer_id: customer.id,
-          token: body.token,
-        },
-      });
-
       const company = Array.isArray(customer.service_companies)
         ? customer.service_companies[0]
         : customer.service_companies;
+      const allowAch = isProActive(company);
+
+      const setupIntent = await stripe.setupIntents.create(
+        setupIntentParams(stripeCustomerId, allowAch, {
+          customer_id: customer.id,
+          token: body.token,
+        }),
+      );
 
       return NextResponse.json({
         clientSecret: setupIntent.client_secret,
         customerName,
         businessName: company?.name ?? "Your service provider",
+        allowAch,
       });
     }
 
@@ -121,14 +143,14 @@ export async function POST(req: NextRequest) {
           .eq("id", customer.id);
       }
 
-      const setupIntent = await stripe.setupIntents.create({
-        customer: stripeCustomerId,
-        payment_method_types: ["card"],
-        usage: "off_session",
-        metadata: { customer_id: customer.id },
-      });
+      const company = await getCompanyPlan(access.membership.businessId);
+      const allowAch = isProActive(company);
 
-      return NextResponse.json({ clientSecret: setupIntent.client_secret });
+      const setupIntent = await stripe.setupIntents.create(
+        setupIntentParams(stripeCustomerId, allowAch, { customer_id: customer.id }),
+      );
+
+      return NextResponse.json({ clientSecret: setupIntent.client_secret, allowAch });
     }
 
     return NextResponse.json(

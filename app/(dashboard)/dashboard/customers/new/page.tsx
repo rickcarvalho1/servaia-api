@@ -95,34 +95,28 @@ export default function NewCustomerPage() {
       if (!member) throw new Error('Business not found')
       const biz = member.service_companies as any
 
-      const { data: customer, error: custErr } = await supabase
-        .from('customers')
-        .insert({
-          business_id:    biz.id,
-          full_name:      form.full_name,
-          phone:          form.phone,
-          email:          form.email || null,
-          address:        form.address || null,
-          notes:          form.notes || null,
-          card_status:    form.payment_method === 'card' ? 'pending' : 'not_required',
+      const res = await fetch('/api/customers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: form.full_name,
+          phone: form.phone,
+          email: form.email || null,
+          address: form.address || null,
+          notes: form.notes || null,
           payment_method: form.payment_method,
-        })
-        .select()
-        .single()
-
-      if (custErr) throw new Error(custErr.message)
-
-      // Save custom service pricing if any selected
-      if (selectedServices.length > 0) {
-        const inserts = selectedServices.map(s => ({
-          customer_id: customer.id,
-          service_id:  s.serviceId,
-          price:       parseFloat(s.price) || 0,
-        }))
-        await supabase.from('customer_services').insert(inserts)
+          services: selectedServices.map(s => ({ serviceId: s.serviceId, price: s.price })),
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        if (data.upgradeRequired) {
+          throw new Error(data.error || 'Upgrade to Servaia Pro to add more customers.')
+        }
+        throw new Error(data.error || 'Failed to add customer')
       }
 
-      setNewCustomer({ ...customer, businessName: biz.name })
+      setNewCustomer({ ...data.customer, businessName: biz.name })
       setDone(true)
 
     } catch (err: any) {
@@ -314,8 +308,13 @@ export default function NewCustomerPage() {
           </div>
 
           {error && (
-            <div className="px-4 py-3 bg-[rgba(224,82,82,0.1)] border border-[rgba(224,82,82,0.2)] rounded-lg text-sm text-[#E05252]">
-              {error}
+            <div className="px-4 py-3 bg-[rgba(224,82,82,0.1)] border border-[rgba(224,82,82,0.2)] rounded-lg text-sm text-[#E05252] space-y-2">
+              <p>{error}</p>
+              {error.toLowerCase().includes('pro') && (
+                <Link href="/dashboard/billing" className="inline-block font-semibold underline">
+                  Upgrade to Servaia Pro
+                </Link>
+              )}
             </div>
           )}
 

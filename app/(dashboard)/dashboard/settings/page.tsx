@@ -22,6 +22,9 @@ export default function SettingsPage() {
   const [bulkType, setBulkType]     = useState<'pct' | 'flat'>('pct')
   const [bulkValue, setBulkValue]   = useState('')
   const [bulkScope, setBulkScope]   = useState<'all' | 'defaults'>('all')
+  const [googleReviewUrl, setGoogleReviewUrl] = useState('')
+  const [reviewRequestsEnabled, setReviewRequestsEnabled] = useState(false)
+  const [proActive, setProActive] = useState(false)
 
   const [roleNameOwner, setRoleNameOwner]     = useState('Owner')
   const [roleNameManager, setRoleNameManager] = useState('Manager')
@@ -47,6 +50,15 @@ export default function SettingsPage() {
       setRoleNameTech(biz.role_name_tech || 'Field Tech')
       const { data } = await supabase.from('services').select('*').eq('business_id', biz.id).order('sort_order')
       setServices(data || [])
+      try {
+        const statusRes = await fetch('/api/billing/status')
+        if (statusRes.ok) {
+          const status = await statusRes.json()
+          setProActive(Boolean(status.proActive))
+          setGoogleReviewUrl(status.googleReviewUrl || '')
+          setReviewRequestsEnabled(Boolean(status.reviewRequestsEnabled))
+        }
+      } catch {}
       setLoading(false)
     }
     load()
@@ -117,6 +129,22 @@ export default function SettingsPage() {
     try {
       await supabase.from('service_companies').update({ company_name: companyName }).eq('id', businessId)
       flash('Branding saved')
+    } finally { setSaving(false) }
+  }
+
+  async function saveReviewSettings() {
+    setSaving(true)
+    try {
+      const res = await fetch('/api/settings/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ googleReviewUrl, enabled: reviewRequestsEnabled }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Could not save review settings')
+      flash('Review settings saved')
+    } catch (err: any) {
+      alert(err.message)
     } finally { setSaving(false) }
   }
 
@@ -231,6 +259,32 @@ export default function SettingsPage() {
             <p className="text-sm font-medium text-[#0E1117]">Card surcharge — coming soon</p>
             <p className="text-sm text-[#6B7490] mt-1">Surcharging is off for every business. Customers are charged the job total, and your business absorbs the 3.5% + $0.30 card fee.</p>
           </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm mb-6">
+        <div className="px-6 py-4 border-b border-[#DDE1EC]">
+          <h2 className="font-semibold text-[#0E1117]">Google review requests</h2>
+          <p className="text-xs text-[#6B7490] mt-0.5">Pro feature. After a successful charge, Servaia can email the customer your review link.</p>
+        </div>
+        <div className="p-6 space-y-4">
+          {!proActive ? (
+            <p className="text-sm text-[#6B7490]">Upgrade to Servaia Pro to send automatic review requests.</p>
+          ) : (
+            <>
+              <input type="url" value={googleReviewUrl} onChange={e => setGoogleReviewUrl(e.target.value)}
+                placeholder="https://g.page/r/..."
+                className="w-full px-4 py-3 border border-[#DDE1EC] rounded-lg text-sm" />
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={reviewRequestsEnabled} onChange={e => setReviewRequestsEnabled(e.target.checked)} />
+                Send a review request after each successful charge
+              </label>
+              <button onClick={saveReviewSettings} disabled={saving}
+                className="w-full py-3 bg-[#0E1117] text-white font-bold text-sm rounded-lg disabled:opacity-50">
+                Save review settings
+              </button>
+            </>
+          )}
         </div>
       </div>
 

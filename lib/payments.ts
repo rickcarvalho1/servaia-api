@@ -8,7 +8,10 @@ export function getStripe() {
   })
 }
 
-export function chargeIdempotencyKey(kind: 'complete' | 'scheduled' | 'refund', id: string) {
+export function chargeIdempotencyKey(
+  kind: 'complete' | 'scheduled' | 'refund' | 'recurring' | 'invoice' | 'retry',
+  id: string,
+) {
   return `servaia:${kind}:${id}`
 }
 
@@ -30,6 +33,10 @@ export async function persistPaymentRecord(params: {
   crewMember?: string | null
   notes?: string | null
   services?: ServiceLine[]
+  paymentStatus?: string
+  paymentMethodType?: string | null
+  source?: string | null
+  sourceId?: string | null
 }) {
   const admin = createAdminClient()
   const amount = parseFloat(centsToDollars(params.chargeAmountCents))
@@ -42,11 +49,26 @@ export async function persistPaymentRecord(params: {
     stripe_charge_id: params.paymentIntentId,
     amount,
     surcharge_amount: surchargeAmount,
-    payment_status: 'charged',
+    payment_status: params.paymentStatus || 'charged',
     job_status: 'completed',
+    payment_method_type: params.paymentMethodType || null,
+    source: params.source || null,
+    source_id: params.sourceId || null,
     crew_member: params.crewMember || null,
     notes: params.notes || null,
     completed_at: completedAt,
+  }
+  const legacyPayload = {
+    business_id: payload.business_id,
+    customer_id: payload.customer_id,
+    stripe_charge_id: payload.stripe_charge_id,
+    amount: payload.amount,
+    surcharge_amount: payload.surcharge_amount,
+    payment_status: payload.payment_status === 'processing' ? 'charged' : payload.payment_status,
+    job_status: payload.job_status,
+    crew_member: payload.crew_member,
+    notes: payload.notes,
+    completed_at: payload.completed_at,
   }
 
   if (params.existingJobId) {
@@ -57,6 +79,13 @@ export async function persistPaymentRecord(params: {
       .select()
       .single()
     if (!error && data) return { job: data, error: null }
+    const retry = await admin
+      .from('payments')
+      .update(legacyPayload)
+      .eq('id', params.existingJobId)
+      .select()
+      .single()
+    if (!retry.error && retry.data) return { job: retry.data, error: null }
     return { job: null, error: error?.message || 'Failed to update payment record' }
   }
 
@@ -78,6 +107,29 @@ export async function persistPaymentRecord(params: {
     .single()
 
   if (error || !data) {
+    const fallback = await admin
+      .from('payments')
+      .insert({
+        ...legacyPayload,
+        sms_sent: false,
+        email_sent: false,
+      })
+      .select()
+      .single()
+    if (!fallback.error && fallback.data) {
+      if (params.services?.length) {
+        await admin.from('job_services').insert(
+          params.services.map((service) => ({
+            job_id: fallback.data.id,
+            service_id: service.serviceId || null,
+            name: service.name,
+            price_charged: parseFloat(String(service.price_charged ?? service.price ?? 0)),
+            is_custom: service.isCustom || false,
+          })),
+        )
+      }
+      return { job: fallback.data, error: null }
+    }
     const { data: raced } = await admin
       .from('payments')
       .select('*')

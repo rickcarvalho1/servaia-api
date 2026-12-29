@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { persistPaymentRecordWithRetry } from "@/lib/payments";
+import { handleSuccessfulCharge } from "@/lib/after-charge";
+import { centsToDollars } from "@/lib/fees";
 
 function getStripe() {
   return new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -18,6 +20,69 @@ async function markPaymentByIntent(
     .from("payments")
     .update({ payment_status: status })
     .eq("stripe_charge_id", paymentIntentId);
+}
+
+async function applyProSubscription(
+  supabase: ReturnType<typeof createAdminClient>,
+  subscription: Stripe.Subscription,
+) {
+  const companyId = subscription.metadata?.company_id;
+  const customerId =
+    typeof subscription.customer === "string"
+      ? subscription.customer
+      : subscription.customer?.id;
+
+  const status = subscription.status;
+  const periodEnd = subscription.items?.data?.[0]?.current_period_end
+    || (subscription as Stripe.Subscription & { current_period_end?: number }).current_period_end;
+  const active = status === "active" || status === "trialing" || status === "past_due";
+
+  const updates = {
+    plan: active ? "pro" : "free",
+    subscription_status: status,
+    stripe_subscription_id: subscription.id,
+    stripe_customer_id: customerId || undefined,
+    pro_current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+  };
+
+  if (companyId) {
+    await supabase.from("service_companies").update(updates).eq("id", companyId);
+    return;
+  }
+  if (customerId) {
+    await supabase.from("service_companies").update(updates).eq("stripe_customer_id", customerId);
+  }
+}
+
+async function saveSetupPaymentMethod(
+  supabase: ReturnType<typeof createAdminClient>,
+  setupIntent: Stripe.SetupIntent,
+) {
+  const customerId = setupIntent.metadata?.customer_id;
+  const paymentMethodId =
+    typeof setupIntent.payment_method === "string"
+      ? setupIntent.payment_method
+      : setupIntent.payment_method?.id;
+  if (!customerId || !paymentMethodId) return;
+
+  const stripe = getStripe();
+  const paymentMethod = await stripe.paymentMethods.retrieve(paymentMethodId);
+  const isBank = paymentMethod.type === "us_bank_account";
+
+  await supabase
+    .from("customers")
+    .update({
+      stripe_payment_method: paymentMethodId,
+      card_status: "active",
+      payment_method: "card",
+      payment_method_type: isBank ? "us_bank_account" : "card",
+      card_brand: isBank ? paymentMethod.us_bank_account?.bank_name || "bank" : paymentMethod.card?.brand ?? null,
+      card_last4: isBank ? paymentMethod.us_bank_account?.last4 ?? null : paymentMethod.card?.last4 ?? null,
+      bank_last4: isBank ? paymentMethod.us_bank_account?.last4 ?? null : null,
+      bank_name: isBank ? paymentMethod.us_bank_account?.bank_name ?? null : null,
+      payment_method_status: "active",
+    })
+    .eq("id", customerId);
 }
 
 export async function POST(req: NextRequest) {
@@ -43,24 +108,38 @@ export async function POST(req: NextRequest) {
   const supabase = await createAdminClient();
 
   switch (event.type) {
+    case "payment_intent.processing": {
+      const pi = event.data.object as Stripe.PaymentIntent;
+      await markPaymentByIntent(supabase, pi.id, "processing");
+      break;
+    }
+
     case "payment_intent.succeeded": {
       const pi = event.data.object as Stripe.PaymentIntent;
       const { data: existing } = await supabase
         .from("payments")
-        .select("id, payment_status")
+        .select("id, payment_status, business_id, customer_id, amount")
         .eq("stripe_charge_id", pi.id)
         .maybeSingle();
 
       if (existing) {
         if (existing.payment_status !== "refunded" && existing.payment_status !== "disputed") {
           await markPaymentByIntent(supabase, pi.id, "charged");
+          if (existing.payment_status === "processing") {
+            await handleSuccessfulCharge({
+              businessId: existing.business_id,
+              customerId: existing.customer_id,
+              paymentId: existing.id,
+              amountDollars: Number(existing.amount || 0).toFixed(2),
+            });
+          }
         }
         break;
       }
 
       const metadata = pi.metadata || {};
       if (metadata.platform === "servaia" && metadata.businessId && metadata.customerId) {
-        await persistPaymentRecordWithRetry({
+        const persisted = await persistPaymentRecordWithRetry({
           existingJobId: metadata.jobId || null,
           businessId: metadata.businessId,
           customerId: metadata.customerId,
@@ -68,7 +147,16 @@ export async function POST(req: NextRequest) {
           chargeAmountCents: pi.amount,
           surchargeAmountCents: parseInt(metadata.surchargeAmountCents || "0", 10) || 0,
           crewMember: metadata.crewMember || null,
+          paymentMethodType: metadata.paymentMethodType || null,
         });
+        if (persisted.job) {
+          await handleSuccessfulCharge({
+            businessId: metadata.businessId,
+            customerId: metadata.customerId,
+            paymentId: persisted.job.id,
+            amountDollars: centsToDollars(pi.amount),
+          });
+        }
       }
       break;
     }
@@ -82,6 +170,15 @@ export async function POST(req: NextRequest) {
           .update({ payment_status: "failed", stripe_charge_id: pi.id })
           .eq("id", pi.metadata.jobId);
       }
+      if (pi.metadata?.invoiceId) {
+        await supabase.from("invoices").update({ status: "failed" }).eq("id", pi.metadata.invoiceId);
+      }
+      break;
+    }
+
+    case "setup_intent.succeeded": {
+      const setupIntent = event.data.object as Stripe.SetupIntent;
+      await saveSetupPaymentMethod(supabase, setupIntent);
       break;
     }
 
@@ -143,14 +240,61 @@ export async function POST(req: NextRequest) {
     case "checkout.session.completed": {
       const session = event.data.object as Stripe.Checkout.Session;
       const companyId = session.metadata?.company_id;
-
       if (companyId && session.mode === "subscription") {
+        const subscriptionId =
+          typeof session.subscription === "string"
+            ? session.subscription
+            : session.subscription?.id;
+        const customerId =
+          typeof session.customer === "string" ? session.customer : session.customer?.id;
         await supabase
           .from("service_companies")
           .update({
+            plan: "pro",
             subscription_status: "active",
+            stripe_subscription_id: subscriptionId || null,
+            stripe_customer_id: customerId || undefined,
           })
           .eq("id", companyId);
+      }
+      break;
+    }
+
+    case "customer.subscription.created":
+    case "customer.subscription.updated": {
+      await applyProSubscription(supabase, event.data.object as Stripe.Subscription);
+      break;
+    }
+
+    case "customer.subscription.deleted": {
+      const subscription = event.data.object as Stripe.Subscription;
+      await applyProSubscription(supabase, { ...subscription, status: "canceled" });
+      break;
+    }
+
+    case "invoice.paid": {
+      const invoice = event.data.object as Stripe.Invoice;
+      const subscriptionId =
+        typeof (invoice as Stripe.Invoice & { subscription?: string | { id: string } }).subscription === "string"
+          ? (invoice as Stripe.Invoice & { subscription?: string }).subscription
+          : (invoice as Stripe.Invoice & { subscription?: { id: string } }).subscription?.id;
+      if (subscriptionId) {
+        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+        await applyProSubscription(supabase, subscription);
+      }
+      break;
+    }
+
+    case "invoice.payment_failed": {
+      const invoice = event.data.object as Stripe.Invoice;
+      const customerId =
+        typeof invoice.customer === "string" ? invoice.customer : invoice.customer?.id;
+      if (customerId) {
+        await supabase
+          .from("service_companies")
+          .update({ subscription_status: "past_due" })
+          .eq("stripe_customer_id", customerId)
+          .eq("plan", "pro");
       }
       break;
     }

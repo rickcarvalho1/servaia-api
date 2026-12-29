@@ -193,6 +193,7 @@ export default function DashboardPage() {
   const [allJobs, setAllJobs] = useState<any[]>([])
   const [customers, setCustomers] = useState<any[]>([])
   const [pendingCards, setPendingCards] = useState<any[]>([])
+  const [proSummary, setProSummary] = useState<any>(null)
 
   useEffect(() => { loadData() }, [])
 
@@ -225,6 +226,10 @@ export default function DashboardPage() {
     setCustomers(custs || [])
     setPendingCards(pending || [])
     setCompanyData(coData)
+    try {
+      const summaryRes = await fetch('/api/pro/summary')
+      if (summaryRes.ok) setProSummary(await summaryRes.json())
+    } catch {}
     setLoading(false)
   }
 
@@ -329,6 +334,28 @@ export default function DashboardPage() {
       <div className="p-4 lg:p-8 space-y-6">
 
         {businessId && <OnboardingChecklist businessId={businessId} companyData={companyData} />}
+
+        {proSummary?.proActive ? (
+          <div className="bg-white rounded-2xl shadow-sm p-5" style={{ border: '1px solid #DDE1EC' }}>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-semibold text-[#0E1117]">Recurring plans</h2>
+              <Link href="/dashboard/recurring" className="text-xs font-semibold text-[#C9A84C] hover:underline">Manage</Link>
+            </div>
+            <p className="text-2xl font-bold font-mono text-[#0E1117]">
+              ${(Number(proSummary.monthlyTotalCents || 0) / 100).toFixed(2)}
+              <span className="text-sm font-medium text-[#6B7490] ml-2">/ month</span>
+            </p>
+            <p className="text-sm text-[#6B7490] mt-1">{proSummary.activePlans} active plan{proSummary.activePlans === 1 ? '' : 's'}</p>
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl shadow-sm p-5 flex items-center justify-between gap-4" style={{ border: '1px solid #DDE1EC' }}>
+            <div>
+              <h2 className="font-semibold text-[#0E1117]">Servaia Pro</h2>
+              <p className="text-sm text-[#6B7490]">Recurring billing, invoices, retries, reviews, and ACH. $99/month.</p>
+            </div>
+            <Link href="/dashboard/billing" className="px-4 py-2 bg-[#0E1117] text-white text-sm font-semibold rounded-lg">Upgrade</Link>
+          </div>
+        )}
 
         {pendingCardCount > 0 && (
           <div className="flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm" style={{ background: 'rgba(232,160,32,0.08)', border: '1px solid rgba(232,160,32,0.2)' }}>

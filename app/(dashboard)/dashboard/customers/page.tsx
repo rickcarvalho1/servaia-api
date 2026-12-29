@@ -21,6 +21,7 @@ export default function CustomersPage() {
   const [csvError, setCsvError] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
   const [importResult, setImportResult] = useState<{ success: number; skipped: number } | null>(null)
+  const [planInfo, setPlanInfo] = useState<{ proActive: boolean; customerCount: number; customerLimit: number | null } | null>(null)
 
   useEffect(() => { loadCustomers() }, [])
 
@@ -45,6 +46,10 @@ export default function CustomersPage() {
       .order('created_at', { ascending: false })
 
     setCustomers(data || [])
+    try {
+      const statusRes = await fetch('/api/billing/status')
+      if (statusRes.ok) setPlanInfo(await statusRes.json())
+    } catch {}
     setLoading(false)
   }
 
@@ -105,21 +110,19 @@ export default function CustomersPage() {
     if (!csvRows.length || !businessId) return
     setImporting(true)
     setCsvError(null)
-    let success = 0
-    let skipped = 0
-    for (const row of csvRows) {
-      const { error } = await supabase.from('customers').insert({
-        business_id: businessId,
-        full_name: row.full_name,
-        phone: row.phone || null,
-        email: row.email || null,
-        address: row.address || null,
-        card_status: 'not_required',
-        payment_method: 'cash_check',
-      })
-      if (error) { skipped++ } else { success++ }
+    const res = await fetch('/api/customers/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rows: csvRows }),
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      setCsvError(data.error || 'Import failed')
+      setImporting(false)
+      return
     }
-    setImportResult({ success, skipped })
+    setImportResult({ success: data.imported || 0, skipped: data.skipped || 0 })
+    if (data.upgradeRequired && data.message) setCsvError(data.message)
     setImporting(false)
     await loadCustomers()
   }
@@ -174,6 +177,15 @@ export default function CustomersPage() {
           </Link>
         </div>
       </div>
+
+      {planInfo && !planInfo.proActive && planInfo.customerLimit != null && planInfo.customerCount >= planInfo.customerLimit && (
+        <div className="mb-6 px-4 py-3 rounded-xl border border-[#C9A84C] bg-[rgba(201,168,76,0.08)] text-sm text-[#0E1117]">
+          The Free plan includes {planInfo.customerLimit} customers. You can keep your current customers.
+          {' '}
+          <Link href="/dashboard/billing" className="font-semibold underline">Upgrade to Servaia Pro</Link>
+          {' '}to add more.
+        </div>
+      )}
 
       {/* Search + Filter */}
       <div className="flex flex-col sm:flex-row gap-3 mb-6">

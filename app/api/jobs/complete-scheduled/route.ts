@@ -3,10 +3,10 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { requireJobAccess } from '@/lib/auth'
 import { centsToDollars } from '@/lib/fees'
 import { getFromEmail, getSupportEmail } from '@/lib/email'
+import { chargeAccepted, chargeCustomerOnFile } from '@/lib/charges'
+import { enqueueFailedPayment, handleSuccessfulCharge } from '@/lib/after-charge'
 import {
-  cardChargeFromCompany,
   chargeIdempotencyKey,
-  getStripe,
   persistPaymentRecordWithRetry,
 } from '@/lib/payments'
 
@@ -127,9 +127,9 @@ export async function POST(request: Request) {
         *,
         customers (
           id, full_name, name, email, phone,
-          stripe_customer_id, stripe_payment_method,
+          stripe_customer_id, stripe_payment_method, payment_method_type,
           payment_method,
-          service_companies (id, name, surcharge_enabled, surcharge_percentage, stripe_account_id)
+          service_companies (id, name, surcharge_enabled, surcharge_percentage, stripe_account_id, plan, subscription_status, pro_current_period_end)
         ),
         job_services (name, price_charged)
       `)
@@ -221,42 +221,63 @@ export async function POST(request: Request) {
     }
 
     if (!customer.stripe_customer_id || !customer.stripe_payment_method) {
-      return NextResponse.json({ error: 'Customer has no card on file' }, { status: 402 })
+      return NextResponse.json({ error: 'Customer has no card or bank account on file' }, { status: 402 })
     }
 
-    const breakdown = cardChargeFromCompany(services, company)
-    const totalDollars = centsToDollars(breakdown.chargeAmountCents)
-
-    const paymentIntent = await getStripe().paymentIntents.create(
-      {
-        amount: breakdown.chargeAmountCents,
-        currency: 'usd',
-        customer: customer.stripe_customer_id,
-        payment_method: customer.stripe_payment_method,
-        confirm: true,
-        off_session: true,
+    let paymentIntent
+    let breakdown
+    try {
+      const charged = await chargeCustomerOnFile({
+        customer,
+        company: { id: company?.id || job.business_id, name: businessName, stripe_account_id: stripeAccountId },
+        jobAmountCents,
         description: `${businessName}: ${serviceNames}`,
-        transfer_data: { destination: stripeAccountId },
-        application_fee_amount: breakdown.applicationFeeCents,
+        idempotencyKey: chargeIdempotencyKey('scheduled', jobId),
         metadata: {
           jobId,
           customerId: customer.id,
           businessId: company?.id || job.business_id,
           businessName,
           crewMember: crewMember || '',
-          platform: 'servaia',
-          jobAmountCents: String(breakdown.jobAmountCents),
-          surchargeAmountCents: String(breakdown.surchargeAmountCents),
         },
-      },
-      { idempotencyKey: chargeIdempotencyKey('scheduled', jobId) },
-    )
+      })
+      paymentIntent = charged.paymentIntent
+      breakdown = charged.breakdown
+    } catch (chargeErr: any) {
+      await supabase
+        .from('payments')
+        .update({ payment_status: 'failed' })
+        .eq('id', jobId)
+      await enqueueFailedPayment({
+        businessId: job.business_id,
+        customerId: customer.id,
+        paymentId: jobId,
+        source: 'job',
+        sourceId: jobId,
+        amountCents: jobAmountCents,
+        description: serviceNames,
+        errorMessage: chargeErr.message || 'Payment failed',
+      })
+      throw chargeErr
+    }
 
-    if (paymentIntent.status !== 'succeeded') {
+    const totalDollars = centsToDollars(breakdown.chargeAmountCents)
+
+    if (!chargeAccepted(paymentIntent.status)) {
       await supabase
         .from('payments')
         .update({ payment_status: 'failed', stripe_charge_id: paymentIntent.id })
         .eq('id', jobId)
+      await enqueueFailedPayment({
+        businessId: job.business_id,
+        customerId: customer.id,
+        paymentId: jobId,
+        source: 'job',
+        sourceId: jobId,
+        amountCents: breakdown.chargeAmountCents,
+        description: serviceNames,
+        errorMessage: paymentIntent.status,
+      })
       return NextResponse.json({ error: 'Payment failed', status: paymentIntent.status }, { status: 402 })
     }
 
@@ -269,6 +290,10 @@ export async function POST(request: Request) {
       surchargeAmountCents: breakdown.surchargeAmountCents,
       crewMember: crewMember || job.crew_member || null,
       notes: job.notes || null,
+      paymentStatus: paymentIntent.status === 'processing' ? 'processing' : 'charged',
+      paymentMethodType: breakdown.method,
+      source: 'job',
+      sourceId: jobId,
     })
 
     if (!persisted.job) {
@@ -294,6 +319,15 @@ export async function POST(request: Request) {
     }
 
     await supabase.from('payments').update({ sms_sent: smsSent, email_sent: emailSent }).eq('id', jobId)
+
+    if (paymentIntent.status === 'succeeded') {
+      await handleSuccessfulCharge({
+        businessId: job.business_id,
+        customerId: customer.id,
+        paymentId: jobId,
+        amountDollars: totalDollars,
+      })
+    }
 
     return NextResponse.json({
       success: true,
