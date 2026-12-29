@@ -2,329 +2,254 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-
-interface Company {
-  id: string
-  name: string
-  ownerName: string | null
-  ownerEmail: string | null
-  createdAt: string | null
-  trialEndsAt: string | null
-  subscriptionStatus: string
-  stripeConnectStatus: string
-  totalRevenue: number
-  totalJobs: number
-}
-
-interface UserRow {
-  id: string
-  email: string
-  createdAt: string
-}
-
-interface ActivityPayment {
-  id: string
-  companyName: string
-  amount: number
-  status: string
-  timestamp: string | null
-  customerName: string
-}
-
-interface ActivityCompany {
-  id: string
-  name: string
-  ownerEmail: string
-  createdAt: string | null
-}
-
-interface RevenueSummary {
-  totalRevenue: number
-  estimatedFees: number
-  activeSubscriptions: number
-  mrr: number
-  totalCompanies: number
-  trialCompanies: number
-  expiredTrials: number
-}
-
-interface AdminPanelProps {
-  companies: Company[]
-  users: UserRow[]
-  revenueSummary: RevenueSummary
-  activityFeed: {
-    recentCompanies: ActivityCompany[]
-    recentPayments: ActivityPayment[]
-  }
-}
-
-function formatMoney(value: number) {
-  return `$${value.toFixed(2)}`
-}
+import type { AdminDashboardData } from '@/lib/admin-data'
+import {
+  feeSourceLabel,
+  formatUsdFromCents,
+  matchesBusinessFilters,
+  type SetupStatus,
+} from '@/lib/admin-metrics'
 
 function formatDate(date?: string | null) {
-  if (!date) return 'N/A'
+  if (!date) return 'None yet'
   return new Date(date).toLocaleDateString()
 }
 
-export default function AdminPanel({ companies, users, revenueSummary, activityFeed }: AdminPanelProps) {
-  const [companyList, setCompanyList] = useState(companies)
-  const [actionState, setActionState] = useState<{ id: string; state: 'idle' | 'busy' | 'success' | 'error' } | null>(null)
-  const [toastMessage, setToastMessage] = useState<string | null>(null)
+function planLabel(plan: 'free' | 'pro') {
+  return plan === 'pro' ? 'Pro' : 'Free'
+}
 
-  const feedItems = useMemo(() => {
-    const signups = activityFeed.recentCompanies.map((company) => ({
-      id: `signup-${company.id}`,
-      title: 'New company signup',
-      subtitle: `${company.name} by ${company.ownerEmail}`,
-      timestamp: company.createdAt,
-      type: 'company',
-    }))
+export default function AdminPanel({
+  data,
+  fakeData = false,
+}: {
+  data: AdminDashboardData
+  fakeData?: boolean
+}) {
+  const [search, setSearch] = useState('')
+  const [plan, setPlan] = useState<'all' | 'free' | 'pro'>('all')
+  const [setup, setSetup] = useState<'all' | SetupStatus>('all')
 
-    const payments = activityFeed.recentPayments.map((payment) => ({
-      id: `payment-${payment.id}`,
-      title: `Payment ${formatMoney(payment.amount)}`,
-      subtitle: `${payment.customerName} · ${payment.companyName}`,
-      timestamp: payment.timestamp,
-      type: 'payment',
-    }))
+  const businesses = useMemo(
+    () => data.businesses.filter((row) => matchesBusinessFilters(row, { search, plan, setup })),
+    [data.businesses, search, plan, setup],
+  )
 
-    return [...signups, ...payments]
-      .filter((item) => item.timestamp)
-      .sort((a, b) => (new Date(b.timestamp as string).getTime() - new Date(a.timestamp as string).getTime()))
-      .slice(0, 10)
-  }, [activityFeed.recentCompanies, activityFeed.recentPayments])
-
-  const handleAction = async (companyId: string, action: string, payload?: Record<string, any>) => {
-    setActionState({ id: companyId, state: 'busy' })
-    setToastMessage(null)
-
-    try {
-      const response = await fetch('/api/admin/company', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, companyId, ...payload }),
-      })
-
-      const result = await response.json()
-
-      if (!response.ok || result.error) {
-        throw new Error(result.error || 'Unable to complete action')
-      }
-
-      if (action === 'deleteCompany') {
-        setCompanyList((current) => current.filter((company) => company.id !== companyId))
-      }
-
-      if (action === 'extendTrial') {
-        setCompanyList((current) =>
-          current.map((company) =>
-            company.id === companyId
-              ? { ...company, trialEndsAt: payload?.newTrialEndsAt ?? company.trialEndsAt }
-              : company
-          )
-        )
-      }
-
-      if (action === 'activateSubscription') {
-        setCompanyList((current) =>
-          current.map((company) =>
-            company.id === companyId ? { ...company, subscriptionStatus: 'active' } : company
-          )
-        )
-      }
-
-      setActionState({ id: companyId, state: 'success' })
-      setToastMessage(result.message || 'Action completed successfully')
-    } catch (error: any) {
-      setActionState({ id: companyId, state: 'error' })
-      setToastMessage(error.message || 'Action failed')
-    }
-  }
+  const overview = data.overview
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8">
-      <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Rick-only admin dashboard</p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Company & revenue operations</h1>
-            <p className="mt-2 text-sm text-slate-600 max-w-2xl">
-              Manage companies, inspect revenue, and take action on trial expiry or subscription state.
+    <div className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+        <header className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Owner admin</p>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Who needs help, and how Servaia is doing
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm text-slate-600">
+            Free is $0 with 10 customers. Pro is $99 a month. This page is only for the Servaia owner.
+          </p>
+          {fakeData ? (
+            <p className="mt-3 rounded-2xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Showing clearly fake local data for screen checks. These are not real businesses.
             </p>
+          ) : null}
+        </header>
+
+        <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <MetricCard label="Businesses" value={String(overview.totalBusinesses)} hint={`${overview.freeCount} Free, ${overview.proCount} Pro`} />
+          <MetricCard
+            label="Pro monthly revenue"
+            value={formatUsdFromCents(overview.mrrCents)}
+            hint={`${overview.payingProCount} paying Pro subscription${overview.payingProCount === 1 ? '' : 's'}`}
+          />
+          <MetricCard label="Processed this month" value={formatUsdFromCents(overview.volumeThisMonthCents)} hint="Successful payments, refunds left out" />
+          <MetricCard label="Processed all time" value={formatUsdFromCents(overview.volumeAllTimeCents)} hint="Successful payments, refunds left out" />
+        </section>
+
+        <section className="grid gap-3 md:grid-cols-2">
+          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-sm font-medium text-slate-500">Servaia fees this month</p>
+            <p className="mt-3 text-3xl font-semibold text-slate-900">{formatUsdFromCents(overview.feesCollectedThisMonthCents)}</p>
+            <p className="mt-1 text-sm text-slate-600">Fees collected from successful payments</p>
+            <p className="mt-4 text-2xl font-semibold text-slate-900">{formatUsdFromCents(overview.feesAfterStripeThisMonthCents)}</p>
+            <p className="mt-1 text-sm text-slate-600">Left after estimated Stripe costs</p>
+            <p className="mt-3 text-sm text-slate-500">{feeSourceLabel(overview.feeSourceThisMonth)}.</p>
+            {overview.refundsThisMonthCount > 0 ? (
+              <p className="mt-2 text-sm text-slate-500">
+                {overview.refundsThisMonthCount} refund{overview.refundsThisMonthCount === 1 ? '' : 's'} this month {overview.refundsThisMonthCount === 1 ? 'is' : 'are'} left out of these totals.
+              </p>
+            ) : null}
           </div>
-          <div className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700">
-            Private access for configured admin emails
-          </div>
-        </div>
-      </div>
-
-      {toastMessage ? (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800">
-          {toastMessage}
-        </div>
-      ) : null}
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">Total companies</p>
-          <p className="mt-4 text-3xl font-semibold text-slate-900">{revenueSummary.totalCompanies}</p>
-        </div>
-        <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">Active subscriptions</p>
-          <p className="mt-4 text-3xl font-semibold text-slate-900">{revenueSummary.activeSubscriptions}</p>
-        </div>
-        <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">MRR</p>
-          <p className="mt-4 text-3xl font-semibold text-slate-900">{formatMoney(revenueSummary.mrr)}</p>
-        </div>
-        <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">Estimated fees</p>
-          <p className="mt-4 text-3xl font-semibold text-slate-900">{formatMoney(revenueSummary.estimatedFees)}</p>
-        </div>
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-[1.3fr_0.7fr]">
-        <section className="space-y-6">
-          <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-500">Revenue dashboard</p>
-                <p className="mt-4 text-4xl font-semibold text-slate-900">{formatMoney(revenueSummary.totalRevenue)}</p>
+          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-sm font-medium text-slate-500">Plans</p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-slate-50 p-4">
+                <p className="text-sm text-slate-500">Free</p>
+                <p className="mt-1 text-2xl font-semibold text-slate-900">{overview.freeCount}</p>
               </div>
-              <div className="rounded-2xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700">
-                {revenueSummary.trialCompanies} trials open, {revenueSummary.expiredTrials} expired
+              <div className="rounded-2xl bg-slate-50 p-4">
+                <p className="text-sm text-slate-500">Pro</p>
+                <p className="mt-1 text-2xl font-semibold text-slate-900">{overview.proCount}</p>
               </div>
             </div>
-          </div>
-
-          <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900">Companies</h2>
-                <p className="text-sm text-slate-500">View all service companies with trial and subscription status.</p>
-              </div>
-            </div>
-
-            <div className="mt-6 overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50">
-                  <tr>
-                    <th className="px-4 py-3 font-medium text-slate-600">Name</th>
-                    <th className="px-4 py-3 font-medium text-slate-600">Owner</th>
-                    <th className="px-4 py-3 font-medium text-slate-600">Trial</th>
-                    <th className="px-4 py-3 font-medium text-slate-600">Subscription</th>
-                    <th className="px-4 py-3 font-medium text-slate-600">Revenue</th>
-                    <th className="px-4 py-3 font-medium text-slate-600">Jobs</th>
-                    <th className="px-4 py-3 font-medium text-slate-600">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {companyList.map((company) => {
-                    const trialEnds = company.trialEndsAt ? new Date(company.trialEndsAt) : null
-                    const isTrialActive = trialEnds ? trialEnds > new Date() : false
-                    const trialLabel = company.subscriptionStatus === 'active'
-                      ? 'Complete'
-                      : isTrialActive
-                        ? `Trial until ${formatDate(company.trialEndsAt)}`
-                        : 'Expired'
-                    return (
-                      <tr key={company.id}>
-                        <td className="px-4 py-3 text-slate-900">{company.name}</td>
-                        <td className="px-4 py-3 text-slate-900">{company.ownerEmail || 'Unknown'}</td>
-                        <td className="px-4 py-3 text-slate-900">{trialLabel}</td>
-                        <td className="px-4 py-3 text-slate-900 capitalize">{company.subscriptionStatus}</td>
-                        <td className="px-4 py-3 text-slate-900">{formatMoney(company.totalRevenue)}</td>
-                        <td className="px-4 py-3 text-slate-900">{company.totalJobs}</td>
-                        <td className="px-4 py-3 space-y-2">
-                          <Link
-                            href={`/admin/company/${company.id}`}
-                            className="inline-flex rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                          >
-                            View
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => handleAction(company.id, 'extendTrial', {
-                              newTrialEndsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-                            })}
-                            className="inline-flex w-full items-center justify-center rounded-full bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600"
-                          >
-                            Extend trial
-                          </button>
-                          {company.subscriptionStatus !== 'active' ? (
-                            <button
-                              type="button"
-                              onClick={() => handleAction(company.id, 'activateSubscription')}
-                              className="inline-flex w-full items-center justify-center rounded-full bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-700"
-                            >
-                              Activate
-                            </button>
-                          ) : null}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (window.confirm(`Delete ${company.name}? This removes company data permanently.`)) {
-                                handleAction(company.id, 'deleteCompany')
-                              }
-                            }}
-                            className="inline-flex w-full items-center justify-center rounded-full bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
-                          >
-                            Delete
-                          </button>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <p className="mt-3 text-sm text-slate-500">
+              Pro count includes businesses that still have Pro access. Monthly revenue counts only paid Pro subscriptions.
+            </p>
           </div>
         </section>
 
-        <aside className="space-y-6">
-          <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-semibold text-slate-900">User management</h2>
-            <p className="mt-2 text-sm text-slate-500">All Supabase auth users in the project.</p>
-            <div className="mt-6 overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead className="bg-slate-50">
-                  <tr>
-                    <th className="px-4 py-3 font-medium text-slate-600">Email</th>
-                    <th className="px-4 py-3 font-medium text-slate-600">Created</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {users.slice(0, 8).map((user) => (
-                    <tr key={user.id}>
-                      <td className="px-4 py-3 text-slate-900 break-all">{user.email}</td>
-                      <td className="px-4 py-3 text-slate-900">{formatDate(user.createdAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-semibold text-slate-900">Needs attention</h2>
+          <p className="mt-1 text-sm text-slate-500">Plain list of businesses that may need a call or a check.</p>
+          <div className="mt-4 space-y-3">
+            {data.attention.length === 0 ? (
+              <p className="text-sm text-slate-600">Nothing needs attention right now.</p>
+            ) : (
+              data.attention.map((item) => (
+                <Link
+                  key={item.id}
+                  href={`/admin/company/${item.businessId}`}
+                  className="block rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3"
+                >
+                  <p className="text-sm font-semibold text-slate-900">{item.businessName}</p>
+                  <p className="mt-1 text-sm text-slate-700">{item.message}</p>
+                </Link>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-semibold text-slate-900">Businesses</h2>
+          <p className="mt-1 text-sm text-slate-500">Search by name or owner. Filter by plan and payout setup.</p>
+
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            <label className="block text-sm text-slate-700">
+              Search
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Business, owner, email, or phone"
+                className="mt-1 w-full rounded-2xl border border-slate-300 px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="block text-sm text-slate-700">
+              Plan
+              <select
+                value={plan}
+                onChange={(event) => setPlan(event.target.value as 'all' | 'free' | 'pro')}
+                className="mt-1 w-full rounded-2xl border border-slate-300 px-3 py-2 text-sm"
+              >
+                <option value="all">All plans</option>
+                <option value="free">Free</option>
+                <option value="pro">Pro</option>
+              </select>
+            </label>
+            <label className="block text-sm text-slate-700">
+              Payout setup
+              <select
+                value={setup}
+                onChange={(event) => setSetup(event.target.value as 'all' | SetupStatus)}
+                className="mt-1 w-full rounded-2xl border border-slate-300 px-3 py-2 text-sm"
+              >
+                <option value="all">All setup statuses</option>
+                <option value="not_connected">Payouts not connected</option>
+                <option value="pending">Setup started, not finished</option>
+                <option value="restricted">Stripe needs more information</option>
+                <option value="ready">Payouts ready</option>
+              </select>
+            </label>
           </div>
 
-          <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-semibold text-slate-900">Activity feed</h2>
-            <p className="mt-2 text-sm text-slate-500">Recent signups and payments for quick review.</p>
-            <div className="mt-6 space-y-4">
-              {feedItems.length === 0 ? (
-                <p className="text-sm text-slate-500">No recent activity.</p>
-              ) : (
-                feedItems.map((item) => (
-                  <div key={item.id} className="rounded-3xl border border-slate-200 bg-slate-50 p-4">
-                    <p className="text-sm font-semibold text-slate-900">{item.title}</p>
-                    <p className="mt-1 text-sm text-slate-600">{item.subtitle}</p>
-                    <p className="mt-2 text-xs uppercase tracking-wide text-slate-500">{item.timestamp ? new Date(item.timestamp).toLocaleString() : 'Unknown'}</p>
+          <div className="mt-5 space-y-3 md:hidden">
+            {businesses.map((business) => (
+              <Link
+                key={business.id}
+                href={`/admin/company/${business.id}`}
+                className="block rounded-2xl border border-slate-200 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-slate-900">{business.name}</p>
+                    <p className="mt-1 text-sm text-slate-600">{business.ownerName || 'No owner name'} · {business.ownerEmail || 'No email'}</p>
                   </div>
-                ))
-              )}
-            </div>
+                  <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">{planLabel(business.plan)}</span>
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-2 text-sm text-slate-700">
+                  <div>
+                    <dt className="text-slate-500">Customers</dt>
+                    <dd>{business.customerLabel}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">Payouts</dt>
+                    <dd>{business.setupLabel}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">Last charge</dt>
+                    <dd>{formatDate(business.lastSuccessfulChargeAt)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-500">Signed up</dt>
+                    <dd>{formatDate(business.signupAt)}</dd>
+                  </div>
+                </dl>
+                {business.ownerPhone ? <p className="mt-2 text-sm text-slate-600">{business.ownerPhone}</p> : null}
+              </Link>
+            ))}
           </div>
-        </aside>
+
+          <div className="mt-5 hidden overflow-x-auto md:block">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+              <thead className="bg-slate-50">
+                <tr>
+                  <th className="px-3 py-3 font-medium text-slate-600">Business</th>
+                  <th className="px-3 py-3 font-medium text-slate-600">Plan</th>
+                  <th className="px-3 py-3 font-medium text-slate-600">Customers</th>
+                  <th className="px-3 py-3 font-medium text-slate-600">Payouts</th>
+                  <th className="px-3 py-3 font-medium text-slate-600">Last charge</th>
+                  <th className="px-3 py-3 font-medium text-slate-600">Signed up</th>
+                  <th className="px-3 py-3 font-medium text-slate-600">Owner</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {businesses.map((business) => (
+                  <tr key={business.id}>
+                    <td className="px-3 py-3">
+                      <Link href={`/admin/company/${business.id}`} className="font-medium text-slate-900 hover:underline">
+                        {business.name}
+                      </Link>
+                    </td>
+                    <td className="px-3 py-3 text-slate-900">{planLabel(business.plan)}</td>
+                    <td className="px-3 py-3 text-slate-900">{business.customerLabel}</td>
+                    <td className="px-3 py-3 text-slate-900">{business.setupLabel}</td>
+                    <td className="px-3 py-3 text-slate-900">{formatDate(business.lastSuccessfulChargeAt)}</td>
+                    <td className="px-3 py-3 text-slate-900">{formatDate(business.signupAt)}</td>
+                    <td className="px-3 py-3 text-slate-900">
+                      <div>{business.ownerName || 'No owner name'}</div>
+                      <div className="text-slate-500">{business.ownerEmail || 'No email'}</div>
+                      <div className="text-slate-500">{business.ownerPhone || 'No phone'}</div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {businesses.length === 0 ? (
+            <p className="mt-4 text-sm text-slate-600">No businesses match that search or filter.</p>
+          ) : null}
+        </section>
       </div>
+    </div>
+  )
+}
+
+function MetricCard({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p className="text-sm font-medium text-slate-500">{label}</p>
+      <p className="mt-3 text-3xl font-semibold text-slate-900">{value}</p>
+      <p className="mt-2 text-sm text-slate-500">{hint}</p>
     </div>
   )
 }

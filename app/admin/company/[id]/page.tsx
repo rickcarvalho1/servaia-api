@@ -1,122 +1,205 @@
-import { createClient, createAdminClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import { isAdminEmail } from '@/lib/admin'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { DollarSign, Users, Briefcase, TrendingUp, ArrowUpRight, Clock, CheckCircle2, AlertCircle } from 'lucide-react'
+import { loadAdminBusinessDetail } from '@/lib/admin-data'
+import { adminFakeDataEnabled, loadFakeAdminBusinessDetail } from '@/lib/admin-preview'
+import {
+  billingStatusLabel,
+  businessDisplayName,
+  customerCountLabel,
+  paymentMethodLabel,
+  paymentStatusLabel,
+} from '@/lib/admin-metrics'
+import DeleteBusinessForm from './DeleteBusinessForm'
 
-interface PageProps {
-  params: { id: string }
+function formatDate(date?: string | null) {
+  if (!date) return 'None yet'
+  return new Date(date).toLocaleString()
 }
 
-export default async function CompanyDashboardPage({ params }: PageProps) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+function money(amount: number) {
+  return `$${Number(amount || 0).toFixed(2)}`
+}
 
-  if (!user || !isAdminEmail(user.email)) {
-    redirect('/login')
+export default async function CompanyDashboardPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  const fake = adminFakeDataEnabled()
+
+  if (!fake) {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (!user || !isAdminEmail(user.email)) {
+      redirect('/login')
+    }
   }
 
-  const businessId = params.id
-  const admin = createAdminClient()
-
-  // Verify the company exists
-  const { data: company } = await admin
-    .from('service_companies')
-    .select('*')
-    .eq('id', businessId)
-    .single()
-
-  if (!company) {
+  const detail = fake ? loadFakeAdminBusinessDetail(id) : await loadAdminBusinessDetail(id)
+  if (!detail) {
     redirect('/admin')
   }
 
-  const [
-    { data: customers },
-    { data: jobs },
-    { data: todayJobs },
-    { data: pendingCards },
-  ] = await Promise.all([
-    admin.from('customers').select('id, card_status').eq('business_id', businessId),
-    admin.from('payments').select('id, amount, payment_status, completed_at, customers(full_name), job_services(name, price_charged)')
-      .eq('business_id', businessId).order('completed_at', { ascending: false }).limit(10),
-    admin.from('payments').select('id, amount').eq('business_id', businessId)
-      .gte('completed_at', new Date().toISOString().slice(0, 10))
-      .eq('payment_status', 'charged'),
-    admin.from('customers').select('id').eq('business_id', businessId).eq('card_status', 'pending'),
-  ])
-
-  const totalCustomers   = customers?.length || 0
-  const authorizedCards  = customers?.filter((c: any) => c.card_status === 'authorized').length || 0
-  const pendingCardCount = pendingCards?.length || 0
-  const todayRevenue     = todayJobs?.reduce((s: number, j: any) => s + Number(j.amount), 0) || 0
-  const totalRevenue     = jobs?.filter((j: any) => j.payment_status === 'charged').reduce((s: number, j: any) => s + Number(j.amount), 0) || 0
-  const totalJobs        = jobs?.length || 0
-
-  const stats = [
-    { label: "Today's Revenue", value: `$${todayRevenue.toFixed(2)}`, icon: DollarSign, color: '#3DBF7F', bg: 'rgba(61,191,127,0.1)', change: 'Today' },
-    { label: 'Total Revenue',   value: `$${totalRevenue.toFixed(2)}`, icon: TrendingUp,  color: '#4F8EF7', bg: 'rgba(79,142,247,0.1)', change: 'All time' },
-    { label: 'Active Customers',value: `${authorizedCards} / ${totalCustomers}`, icon: Users, color: '#E8B84B', bg: 'rgba(232,184,75,0.1)', change: 'Cards on file' },
-    { label: 'Jobs Completed',  value: String(totalJobs), icon: Briefcase, color: '#4F8EF7', bg: 'rgba(79,142,247,0.1)', change: 'Total' },
-  ]
+  const company = detail.company
+  const name = businessDisplayName(company)
+  const plan = company.planLabel
 
   return (
-    <div className="p-4 lg:p-8 max-w-6xl mx-auto">
-      <div className="mb-8">
-        <Link href="/admin" className="text-blue-600 hover:text-blue-800 flex items-center gap-2 mb-4">
-          ← Back to Admin
-        </Link>
-        <h1 className="text-3xl font-bold">{company.company_name || company.name} Dashboard</h1>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        {stats.map((stat) => (
-          <div key={stat.label} className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">{stat.label}</p>
-                <p className="text-2xl font-bold text-gray-900 mt-1">{stat.value}</p>
-                <p className="text-xs text-gray-500 mt-1">{stat.change}</p>
-              </div>
-              <div
-                className="p-3 rounded-full"
-                style={{ backgroundColor: stat.bg }}
-              >
-                <stat.icon size={24} style={{ color: stat.color }} />
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Recent Jobs */}
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900">Recent Jobs</h2>
+    <div className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+        <div>
+          <Link href="/admin" className="text-sm font-medium text-slate-600 hover:text-slate-900">
+            Back to owner admin
+          </Link>
+          <h1 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">{name}</h1>
+          <p className="mt-2 text-sm text-slate-600">
+            {plan === 'pro' ? 'Pro' : 'Free'} · {customerCountLabel(plan, detail.customerCount)} customers
+          </p>
+          {fake ? (
+            <p className="mt-3 rounded-2xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              Showing clearly fake local data for screen checks. This is not a real business.
+            </p>
+          ) : null}
         </div>
-        <div className="divide-y divide-gray-200">
-          {jobs?.map((job: any) => (
-            <div key={job.id} className="px-6 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="p-2 bg-green-100 rounded-full">
-                  <CheckCircle2 size={16} className="text-green-600" />
-                </div>
-                <div>
-                  <p className="font-medium text-gray-900">{(job as any).customers?.full_name}</p>
-                  <p className="text-sm text-gray-600">
-                    {job.job_services?.map((s: any) => s.name).join(', ')}
+
+        <section className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold text-slate-900">Owner contact</h2>
+            <p className="mt-3 text-sm text-slate-700">{company.owner_name || 'No owner name'}</p>
+            <p className="text-sm text-slate-700">{company.owner_email || 'No email'}</p>
+            <p className="text-sm text-slate-700">{company.owner_phone || 'No phone'}</p>
+            <p className="mt-3 text-sm text-slate-500">Signed up {formatDate(company.created_at)}</p>
+          </div>
+          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold text-slate-900">Pro status</h2>
+            <p className="mt-3 text-sm text-slate-700">Current plan: {plan === 'pro' ? 'Pro' : 'Free'}</p>
+            <p className="text-sm text-slate-700">Pro billing: {billingStatusLabel(company)}</p>
+            <p className="text-sm text-slate-700">
+              Paid period ends:{' '}
+              {company.pro_current_period_end
+                ? formatDate(company.pro_current_period_end)
+                : plan === 'pro'
+                  ? 'Stripe has not sent a period end yet'
+                  : 'No paid Pro period'}
+            </p>
+            <p className="mt-3 text-sm text-slate-500">
+              Pro access follows Stripe Billing. This page cannot mark a business as paid.
+            </p>
+          </div>
+        </section>
+
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-semibold text-slate-900">Setup steps</h2>
+          <ul className="mt-4 space-y-2">
+            {detail.setupSteps.map((step) => (
+              <li key={step.id} className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm">
+                <span className="text-slate-800">{step.label}</span>
+                <span className={step.done ? 'font-medium text-emerald-700' : 'font-medium text-amber-700'}>
+                  {step.done ? 'Done' : 'Not done'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-semibold text-slate-900">Quotes by status</h2>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+            {detail.quotesByStatus.map((quote) => (
+              <div key={quote.status} className="rounded-2xl bg-slate-50 p-3">
+                <p className="text-xs uppercase tracking-wide text-slate-500">{quote.status}</p>
+                <p className="mt-1 text-xl font-semibold text-slate-900">{quote.count}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-semibold text-slate-900">Jobs</h2>
+          <div className="mt-4 space-y-3">
+            {detail.jobs.length === 0 ? (
+              <p className="text-sm text-slate-600">No jobs yet.</p>
+            ) : (
+              detail.jobs.map((job) => (
+                <div key={job.id} className="rounded-2xl border border-slate-200 px-4 py-3">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="font-medium text-slate-900">{job.customerName}</p>
+                    <p className="text-sm text-slate-700">{money(job.amount)}</p>
+                  </div>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Job {job.jobStatus || 'unknown'} · {paymentStatusLabel(job.paymentStatus)} · {formatDate(job.when)}
                   </p>
                 </div>
-              </div>
-              <div className="text-right">
-                <p className="font-semibold text-gray-900">${Number(job.amount).toFixed(2)}</p>
-                <p className="text-sm text-gray-500">
-                  {new Date(job.completed_at).toLocaleDateString()}
-                </p>
-              </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold text-slate-900">Payments</h2>
+            <div className="mt-4 space-y-3">
+              {detail.payments.length === 0 ? (
+                <p className="text-sm text-slate-600">No payments yet.</p>
+              ) : (
+                detail.payments.map((payment) => (
+                  <div key={payment.id} className="rounded-2xl bg-slate-50 px-4 py-3 text-sm">
+                    <p className="font-medium text-slate-900">{payment.customerName} · {money(payment.amount)}</p>
+                    <p className="mt-1 text-slate-500">
+                      {paymentStatusLabel(payment.status)} · {paymentMethodLabel(payment.method)} · {formatDate(payment.when)}
+                    </p>
+                  </div>
+                ))
+              )}
             </div>
-          )) || <div className="px-6 py-4 text-gray-500">No jobs yet</div>}
-        </div>
+          </div>
+          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold text-slate-900">Refunds</h2>
+            <div className="mt-4 space-y-3">
+              {detail.refunds.length === 0 ? (
+                <p className="text-sm text-slate-600">No refunds.</p>
+              ) : (
+                detail.refunds.map((refund) => (
+                  <div key={refund.id} className="rounded-2xl bg-slate-50 px-4 py-3 text-sm">
+                    <p className="font-medium text-slate-900">{refund.label}</p>
+                    <p className="mt-1 text-slate-500">
+                      ${(refund.amountCents / 100).toFixed(2)} · {formatDate(refund.when)}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-semibold text-slate-900">Team</h2>
+          <div className="mt-4 space-y-3">
+            {detail.team.length === 0 ? (
+              <p className="text-sm text-slate-600">No team members are linked.</p>
+            ) : (
+              detail.team.map((member) => (
+                <div key={member.id} className="rounded-2xl bg-slate-50 px-4 py-3 text-sm">
+                  <p className="font-medium text-slate-900">{member.name}</p>
+                  <p className="mt-1 text-slate-500">
+                    {member.role} · {member.email || 'No email'} · {member.active ? 'Active' : 'Inactive'}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        <DeleteBusinessForm
+          companyId={company.id}
+          companyName={name}
+          blockers={detail.deleteBlockers}
+          fakeData={fake}
+        />
       </div>
     </div>
   )

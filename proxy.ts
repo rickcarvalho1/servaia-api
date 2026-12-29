@@ -2,6 +2,15 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
+  const previewPath = request.nextUrl.pathname
+  const fakeAdminPreview =
+    process.env.NODE_ENV !== 'production' &&
+    process.env.ADMIN_FAKE_DATA === '1' &&
+    (previewPath === '/admin' || previewPath.startsWith('/admin/company/'))
+  if (fakeAdminPreview) {
+    return NextResponse.next({ request })
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
