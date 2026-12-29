@@ -17,8 +17,11 @@ import {
   quoteExpiryDate,
   quoteLinkState,
   remainingForQuote,
+  quoteStripeCustomerMatches,
+  quoteStripeMetadataMatches,
   shouldCreateJobFromQuote,
   stripeDepositVerified,
+  stripeSetupVerified,
   QUOTE_TOKEN_BYTES,
   type QuoteRecord,
 } from '@/lib/quotes'
@@ -293,14 +296,25 @@ export async function applyVerifiedQuoteDeposit(admin: Admin, paymentIntent: Str
 
   const { data: quote } = await admin.from('quotes').select('*').eq('id', quoteId).maybeSingle()
   if (!quote) return { ok: false as const, error: 'Quote not found' }
+  if (!quote.token || (token && token !== quote.token)) {
+    return { ok: false as const, error: 'Deposit does not match this quote' }
+  }
+
+  const { data: customer } = await admin
+    .from('customers')
+    .select('id, stripe_customer_id')
+    .eq('id', quote.customer_id)
+    .maybeSingle()
 
   const verified = stripeDepositVerified({
     status: paymentIntent.status,
     amount: paymentIntent.amount,
     metadata: paymentIntent.metadata as Record<string, string>,
+    paymentCustomer: paymentIntent.customer,
     quoteId: quote.id,
     depositCents: quote.deposit_cents,
     token: token || quote.token,
+    stripeCustomerId: customer?.stripe_customer_id,
   })
 
   if (!verified) {
@@ -362,17 +376,32 @@ export async function approveQuoteWithSavedCard(admin: Admin, params: {
 
   if (params.setupIntentId) {
     const setupIntent = await retrieveVerifiedSetupIntent(params.setupIntentId)
-    if (setupIntent.metadata?.quoteId && setupIntent.metadata.quoteId !== loaded.raw.id) {
+    if (!quoteStripeMetadataMatches({
+      metadata: setupIntent.metadata as Record<string, string>,
+      quoteId: loaded.raw.id,
+      token: params.token,
+      kind: 'quote_setup',
+    })) {
       return { ok: false as const, status: 403, error: 'Card setup does not match this quote.' }
     }
-    if (setupIntent.metadata?.token && setupIntent.metadata.token !== params.token) {
-      return { ok: false as const, status: 403, error: 'Card setup does not match this link.' }
+    if (!quoteStripeCustomerMatches(setupIntent.customer, loaded.customer.stripe_customer_id)) {
+      return { ok: false as const, status: 403, error: 'Card setup does not match this customer.' }
     }
     if (setupIntent.status !== 'succeeded') {
       if (setupIntent.status === 'requires_action') {
         return { ok: false as const, status: 402, needsAction: true, error: 'This card needs authentication before it can be saved.' }
       }
       return { ok: false as const, status: 402, error: 'The card could not be saved. Try another card.' }
+    }
+    if (!stripeSetupVerified({
+      status: setupIntent.status,
+      metadata: setupIntent.metadata as Record<string, string>,
+      setupCustomer: setupIntent.customer,
+      quoteId: loaded.raw.id,
+      token: params.token,
+      stripeCustomerId: loaded.customer.stripe_customer_id,
+    })) {
+      return { ok: false as const, status: 403, error: 'Card setup does not match this quote.' }
     }
     const paymentMethodId =
       typeof setupIntent.payment_method === 'string'
@@ -825,11 +854,25 @@ export async function confirmQuoteDepositFromClient(admin: Admin, token: string,
   }
 
   const paymentIntent = await retrieveVerifiedPaymentIntent(paymentIntentId)
-  if (paymentIntent.metadata?.token && paymentIntent.metadata.token !== token) {
-    return { ok: false as const, status: 403, error: 'Deposit does not match this link.' }
+  const quote = loaded.ok ? loaded.raw : await loadQuoteByToken(admin, token)
+  const customer = loaded.ok
+    ? loaded.customer
+    : quote
+      ? (Array.isArray(quote.customers) ? quote.customers[0] : quote.customers)
+      : null
+  if (!quote || !customer) {
+    return { ok: false as const, status: 404, error: 'This quote link is invalid.' }
   }
-  if (loaded.ok && paymentIntent.metadata?.quoteId && paymentIntent.metadata.quoteId !== loaded.raw.id) {
+  if (!quoteStripeMetadataMatches({
+    metadata: paymentIntent.metadata as Record<string, string>,
+    quoteId: quote.id,
+    token,
+    kind: 'quote_deposit',
+  })) {
     return { ok: false as const, status: 403, error: 'Deposit does not match this quote.' }
+  }
+  if (!quoteStripeCustomerMatches(paymentIntent.customer, customer.stripe_customer_id)) {
+    return { ok: false as const, status: 403, error: 'Deposit does not match this customer.' }
   }
 
   const applied = await applyVerifiedQuoteDeposit(admin, paymentIntent, token)

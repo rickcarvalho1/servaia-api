@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  calculateAchApplicationFeeCents,
   calculateAchCharge,
   calculateApplicationFeeCents,
   calculateCardCharge,
@@ -54,7 +55,7 @@ describe('fee math', () => {
     expect(FEE_CONFIG.processingFixedCents).toBe(30)
     expect(FEE_CONFIG.platformNetPercent).toBe(0.6)
     expect(FEE_CONFIG.achPercent).toBe(1)
-    expect(FEE_CONFIG.achFixedCents).toBe(0)
+    expect(FEE_CONFIG.achFixedCents).toBe(50)
   })
 })
 
@@ -64,19 +65,22 @@ describe('ACH fee math', () => {
     expect(estimateStripeAchFeeCents(100000)).toBe(500)
   })
 
-  it('collects a flat 1% with no fixed add-on and no platform cap', () => {
+  it('collects 1% + $0.50 with no platform cap', () => {
     const small = calculateAchCharge(5000)
     const typical = calculateAchCharge(20000)
+    const fiveHundred = calculateAchCharge(50000)
     const large = calculateAchCharge(100000)
 
-    expect(small.applicationFeeCents).toBe(50)
-    expect(typical.applicationFeeCents).toBe(200)
-    expect(large.applicationFeeCents).toBe(1000)
+    expect(small.applicationFeeCents).toBe(100)
+    expect(typical.applicationFeeCents).toBe(250)
+    expect(fiveHundred.applicationFeeCents).toBe(550)
+    expect(fiveHundred.businessReceivesCents).toBe(49450)
+    expect(large.applicationFeeCents).toBe(1050)
     expect(typical.estimatedStripeFeeCents).toBe(160)
   })
 
-  it('records that a flat 1% can be net-negative after Connect payout fees', () => {
-    const charge = calculateAchCharge(20000)
-    expect(charge.estimatedPlatformNetCents).toBeLessThan(0)
+  it('never takes an ACH application fee larger than the charge', () => {
+    expect(calculateAchApplicationFeeCents(50)).toBeLessThan(50)
+    expect(calculateAchApplicationFeeCents(0)).toBe(0)
   })
 })

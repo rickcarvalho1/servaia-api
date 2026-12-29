@@ -260,21 +260,78 @@ export function canDeclineQuote(state: ReturnType<typeof quoteLinkState>): boole
   return state === 'ready'
 }
 
+export function stripeObjectId(
+  value: string | { id?: string | null } | null | undefined,
+): string | null {
+  if (!value) return null
+  if (typeof value === 'string') return value || null
+  return value.id || null
+}
+
+export function quoteStripeMetadataMatches(params: {
+  metadata?: Record<string, string> | null
+  quoteId: string
+  token: string
+  kind: string
+}): boolean {
+  const metadata = params.metadata || {}
+  if (!params.quoteId || !params.token) return false
+  if (metadata.kind !== params.kind) return false
+  if (!metadata.quoteId || metadata.quoteId !== params.quoteId) return false
+  if (!metadata.token || metadata.token !== params.token) return false
+  return true
+}
+
+export function quoteStripeCustomerMatches(
+  stripeCustomer: string | { id?: string | null } | null | undefined,
+  expectedCustomerId: string | null | undefined,
+): boolean {
+  const actual = stripeObjectId(stripeCustomer)
+  return Boolean(expectedCustomerId && actual && actual === expectedCustomerId)
+}
+
+export function stripeSetupVerified(params: {
+  status?: string | null
+  metadata?: Record<string, string> | null
+  setupCustomer?: string | { id?: string | null } | null
+  quoteId: string
+  token: string
+  stripeCustomerId?: string | null
+}): boolean {
+  if (params.status !== 'succeeded') return false
+  if (!quoteStripeMetadataMatches({
+    metadata: params.metadata,
+    quoteId: params.quoteId,
+    token: params.token,
+    kind: 'quote_setup',
+  })) {
+    return false
+  }
+  return quoteStripeCustomerMatches(params.setupCustomer, params.stripeCustomerId)
+}
+
 export function stripeDepositVerified(params: {
   status?: string | null
   amount?: number | null
   metadata?: Record<string, string> | null
+  paymentCustomer?: string | { id?: string | null } | null
   quoteId: string
   depositCents: number
   token?: string | null
+  stripeCustomerId?: string | null
 }): boolean {
   if (params.status !== 'succeeded') return false
   if (Math.round(Number(params.amount || 0)) !== Math.round(params.depositCents)) return false
-  const metadata = params.metadata || {}
-  if (metadata.kind !== 'quote_deposit') return false
-  if (metadata.quoteId !== params.quoteId) return false
-  if (params.token && metadata.token && metadata.token !== params.token) return false
-  return true
+  if (!params.token) return false
+  if (!quoteStripeMetadataMatches({
+    metadata: params.metadata,
+    quoteId: params.quoteId,
+    token: params.token,
+    kind: 'quote_deposit',
+  })) {
+    return false
+  }
+  return quoteStripeCustomerMatches(params.paymentCustomer, params.stripeCustomerId)
 }
 
 export function canMarkDepositPaid(params: {

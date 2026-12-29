@@ -157,7 +157,7 @@ function BillingPageInner() {
               </div>
               <div className="flex justify-between">
                 <span>ACH fee (Pro):</span>
-                <span className="font-semibold">1%</span>
+                <span className="font-semibold">1% + $0.50</span>
               </div>
               <div className="text-sm text-mist mt-3 pt-3 border-t border-slate">
                 <p>Your business absorbs the processing fee. Customers are charged the job total.</p>

@@ -7,6 +7,7 @@ import { centsToDollars } from "@/lib/fees";
 import { configuredWebhookSecrets, constructStripeEvent } from "@/lib/stripe-webhook";
 import { connectStatusFromAccount, connectedAccountIdForUpdate } from "@/lib/stripe-connect";
 import { applyVerifiedQuoteDeposit, retrieveVerifiedPaymentIntent } from "@/lib/quote-payments";
+import { quoteStripeMetadataMatches } from "@/lib/quotes";
 
 function getStripe() {
   return new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -126,7 +127,7 @@ export async function POST(req: NextRequest) {
       const pi = event.data.object as Stripe.PaymentIntent;
       if (pi.metadata?.kind === "quote_deposit" && pi.metadata?.quoteId) {
         const verified = await retrieveVerifiedPaymentIntent(pi.id);
-        await applyVerifiedQuoteDeposit(supabase, verified, verified.metadata?.token);
+        await applyVerifiedQuoteDeposit(supabase, verified, verified.metadata?.token || null);
         break;
       }
 
@@ -177,12 +178,28 @@ export async function POST(req: NextRequest) {
 
     case "payment_intent.payment_failed": {
       const pi = event.data.object as Stripe.PaymentIntent;
-      if (pi.metadata?.kind === "quote_deposit" && pi.metadata?.quoteId) {
-        await supabase
+      if (pi.metadata?.kind === "quote_deposit" && pi.metadata?.quoteId && pi.metadata?.token) {
+        const verified = await retrieveVerifiedPaymentIntent(pi.id);
+        const { data: quote } = await supabase
           .from("quotes")
-          .update({ deposit_status: "failed" })
-          .eq("id", pi.metadata.quoteId)
-          .neq("deposit_status", "paid");
+          .select("id, customer_id, token")
+          .eq("id", verified.metadata?.quoteId)
+          .maybeSingle();
+        if (
+          quote?.token &&
+          quoteStripeMetadataMatches({
+            metadata: verified.metadata as Record<string, string>,
+            quoteId: quote.id,
+            token: quote.token,
+            kind: "quote_deposit",
+          })
+        ) {
+          await supabase
+            .from("quotes")
+            .update({ deposit_status: "failed" })
+            .eq("id", quote.id)
+            .neq("deposit_status", "paid");
+        }
         break;
       }
       await markPaymentByIntent(supabase, pi.id, "failed");

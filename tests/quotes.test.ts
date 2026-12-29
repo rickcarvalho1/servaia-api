@@ -21,7 +21,10 @@ import {
   remainingBalanceCents,
   remainingForQuote,
   shouldCreateJobFromQuote,
+  quoteStripeCustomerMatches,
+  quoteStripeMetadataMatches,
   stripeDepositVerified,
+  stripeSetupVerified,
 } from '../lib/quotes'
 
 describe('quote money', () => {
@@ -166,9 +169,11 @@ describe('quote idempotency and verified deposits', () => {
       status: 'succeeded',
       amount: 3000,
       metadata: { kind: 'quote_deposit', quoteId: 'quote-1', token: 'abc' },
+      paymentCustomer: 'cus_quote',
       quoteId: 'quote-1',
       depositCents: 3000,
       token: 'abc',
+      stripeCustomerId: 'cus_quote',
     })
     expect(verified).toBe(true)
     expect(canMarkDepositPaid({ currentStatus: 'pending', verified })).toBe(true)
@@ -177,26 +182,129 @@ describe('quote idempotency and verified deposits', () => {
     expect(stripeDepositVerified({
       status: 'processing',
       amount: 3000,
-      metadata: { kind: 'quote_deposit', quoteId: 'quote-1' },
+      metadata: { kind: 'quote_deposit', quoteId: 'quote-1', token: 'abc' },
+      paymentCustomer: 'cus_quote',
       quoteId: 'quote-1',
       depositCents: 3000,
+      token: 'abc',
+      stripeCustomerId: 'cus_quote',
     })).toBe(false)
 
     expect(stripeDepositVerified({
       status: 'succeeded',
       amount: 2999,
-      metadata: { kind: 'quote_deposit', quoteId: 'quote-1' },
+      metadata: { kind: 'quote_deposit', quoteId: 'quote-1', token: 'abc' },
+      paymentCustomer: 'cus_quote',
       quoteId: 'quote-1',
       depositCents: 3000,
+      token: 'abc',
+      stripeCustomerId: 'cus_quote',
     })).toBe(false)
 
     expect(stripeDepositVerified({
       status: 'requires_action',
       amount: 3000,
-      metadata: { kind: 'quote_deposit', quoteId: 'quote-1' },
+      metadata: { kind: 'quote_deposit', quoteId: 'quote-1', token: 'abc' },
+      paymentCustomer: 'cus_quote',
       quoteId: 'quote-1',
       depositCents: 3000,
+      token: 'abc',
+      stripeCustomerId: 'cus_quote',
     })).toBe(false)
+  })
+
+  it('rejects a deposit PaymentIntent that is missing quote, token, or customer metadata', () => {
+    const base = {
+      status: 'succeeded',
+      amount: 3000,
+      quoteId: 'quote-1',
+      depositCents: 3000,
+      token: 'abc',
+      stripeCustomerId: 'cus_quote',
+      paymentCustomer: 'cus_quote',
+    }
+
+    expect(stripeDepositVerified({
+      ...base,
+      metadata: { kind: 'quote_deposit', quoteId: 'quote-1' },
+    })).toBe(false)
+    expect(stripeDepositVerified({
+      ...base,
+      metadata: { kind: 'quote_deposit', token: 'abc' },
+    })).toBe(false)
+    expect(stripeDepositVerified({
+      ...base,
+      metadata: { kind: 'quote_deposit', quoteId: 'quote-1', token: 'abc' },
+      paymentCustomer: 'cus_other',
+    })).toBe(false)
+    expect(stripeDepositVerified({
+      ...base,
+      metadata: { kind: 'quote_deposit', quoteId: 'quote-1', token: 'abc' },
+      stripeCustomerId: null,
+    })).toBe(false)
+  })
+
+  it('requires SetupIntent quote, token, and Stripe customer to match', () => {
+    expect(stripeSetupVerified({
+      status: 'succeeded',
+      metadata: { kind: 'quote_setup', quoteId: 'quote-1', token: 'abc' },
+      setupCustomer: 'cus_quote',
+      quoteId: 'quote-1',
+      token: 'abc',
+      stripeCustomerId: 'cus_quote',
+    })).toBe(true)
+
+    expect(stripeSetupVerified({
+      status: 'succeeded',
+      metadata: { kind: 'quote_setup', quoteId: 'quote-1' },
+      setupCustomer: 'cus_quote',
+      quoteId: 'quote-1',
+      token: 'abc',
+      stripeCustomerId: 'cus_quote',
+    })).toBe(false)
+
+    expect(stripeSetupVerified({
+      status: 'succeeded',
+      metadata: { kind: 'quote_setup', token: 'abc' },
+      setupCustomer: 'cus_quote',
+      quoteId: 'quote-1',
+      token: 'abc',
+      stripeCustomerId: 'cus_quote',
+    })).toBe(false)
+
+    expect(stripeSetupVerified({
+      status: 'succeeded',
+      metadata: { kind: 'quote_setup', quoteId: 'quote-1', token: 'abc' },
+      setupCustomer: 'cus_other',
+      quoteId: 'quote-1',
+      token: 'abc',
+      stripeCustomerId: 'cus_quote',
+    })).toBe(false)
+
+    expect(quoteStripeMetadataMatches({
+      metadata: { kind: 'quote_setup', quoteId: 'quote-1', token: 'abc' },
+      quoteId: 'quote-1',
+      token: 'abc',
+      kind: 'quote_setup',
+    })).toBe(true)
+    expect(quoteStripeCustomerMatches('cus_quote', 'cus_quote')).toBe(true)
+    expect(quoteStripeCustomerMatches('cus_other', 'cus_quote')).toBe(false)
+  })
+})
+
+describe('quote Stripe intent creation', () => {
+  const source = readFileSync('lib/quote-payments.ts', 'utf8')
+
+  it('always sets quote, token, and customer on SetupIntents and deposit PaymentIntents', () => {
+    expect(source).toContain("kind: 'quote_setup'")
+    expect(source).toContain("kind: 'quote_deposit'")
+    expect(source).toContain('customer: stripeCustomerId')
+    expect(source).toContain('quoteId: loaded.raw.id')
+    expect(source).toContain('customer_id: loaded.customer.id')
+    expect(source).toContain('customerId: loaded.customer.id')
+    expect(source).toContain('token,')
+    expect(source).toContain('stripeSetupVerified')
+    expect(source).toContain('quoteStripeCustomerMatches(setupIntent.customer, loaded.customer.stripe_customer_id)')
   })
 })
 

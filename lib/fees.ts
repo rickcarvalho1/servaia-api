@@ -7,12 +7,11 @@
  * - Servaia keeps that amount as the Connect application fee so that after
  *   Stripe's 2.9% + $0.30 the platform nets about 0.6%
  *
- * ACH (Rick's pricing decision, pending confirmation):
+ * ACH (Pro only, confirmed):
  * - Stripe ACH Direct Debit is 0.8% capped at $5.00 (checked Dec 29, 2026)
  * - Connect still charges 0.25% + $0.25 per payout
- * - Business-facing ACH platform fee is a flat 1% with no fixed add-on
- *   and no cap. A flat 1% can be net-negative on typical jobs after
- *   Connect payout fees; that tradeoff is flagged for confirmation.
+ * - Business-facing ACH platform fee is 1% + $0.50 per ACH payment,
+ *   absorbed by the business, with no cap.
  *
  * Card surcharge is disabled for relaunch. Visa/Mastercard caps, debit/prepaid
  * bans, and state rules are not enforced yet, so the business absorbs
@@ -36,11 +35,11 @@ export const FEE_CONFIG = {
   /** Unused while SURCHARGE_AVAILABLE is false. Kept for a later compliant rollout. */
   defaultSurchargePercent: 3.5,
   /**
-   * ACH application fee: flat 1% of the charged amount.
-   * No fixed add-on and no cap. Pending Rick's confirmation.
+   * ACH application fee: 1% + $0.50 of the charged amount.
+   * Pro only. No cap. Absorbed by the business.
    */
   achPercent: 1,
-  achFixedCents: 0,
+  achFixedCents: 50,
   /** Stripe ACH Direct Debit percent, standard settlement. */
   stripeAchPercent: 0.8,
   /** Stripe ACH Direct Debit cap in cents. */
@@ -152,7 +151,9 @@ export function sumServiceCents(
 
 export function calculateAchApplicationFeeCents(chargeAmountCents: number): number {
   if (chargeAmountCents <= 0) return 0
-  const fee = Math.round(chargeAmountCents * (FEE_CONFIG.achPercent / 100))
+  const fee =
+    Math.round(chargeAmountCents * (FEE_CONFIG.achPercent / 100)) +
+    FEE_CONFIG.achFixedCents
   if (fee >= chargeAmountCents) {
     return Math.max(0, chargeAmountCents - 1)
   }
