@@ -68,6 +68,9 @@ function store(): Record<string, Row[]> {
   if (!(db.quotes || []).some((row) => row.id === 'quote-approved')) {
     db.quotes = [...(db.quotes || []), ...(fresh.quotes || [])]
   }
+  if (!(db.owner_activity || []).some((row) => row.id === 'act-paid')) {
+    db.owner_activity = [...(db.owner_activity || []), ...(fresh.owner_activity || [])]
+  }
   if (!(db.payments || []).some((row) => row.id === 'job-tip-demo')) {
     const demo = fresh.payments.find((row) => row.id === 'job-tip-demo')
     if (demo) db.payments = [...(db.payments || []), demo]
@@ -446,7 +449,10 @@ function seed(): Record<string, Row[]> {
     job_tips: [],
     tip_tokens: [],
     receipt_deliveries: [],
-    owner_activity: [],
+    owner_activity: [
+      { id: 'act-paid', business_id: PREVIEW_BUSINESS_ID, kind: 'paid', label: 'Payment received', amount: 50, created_at: '2026-12-15T16:00:00.000Z' },
+      { id: 'act-payouts', business_id: PREVIEW_BUSINESS_ID, kind: 'payouts_needed', label: 'A crew member finished a job, but payouts are not ready. The job is saved and unpaid.', amount: 0, created_at: '2026-12-30T16:00:00.000Z' },
+    ],
     owner_notice_log: [],
   }
 }

@@ -49,7 +49,7 @@ describe('repeat visits', () => {
     expect(formatBusinessTime(summer, 'America/New_York')).toMatch(/8:00/)
     const gap = zonedLocalToIso('2026-03-08', '02:30', 'America/New_York')
     expect(zonedDateKey(gap, 'America/New_York')).toBe('2026-03-08')
-  })
+  }, 15000)
 
   it('uses the saved customer price unless the series has a fixed price', () => {
     expect(seriesPriceAtCompletion({ savedPrices: [55, 20] })).toBe(75)

@@ -231,8 +231,13 @@
     .brand{display:inline-flex;align-items:center;min-width:36px;padding-left:8px;}
     .nav .container{padding-left:20px;padding-right:16px;}
     .brand-full{height:32px;width:auto;display:block;}
-    .brand-icon{height:32px;width:32px;display:none;overflow:visible;}
-    @media (max-width:520px){.brand-full{display:none;}.brand-icon{display:block;margin-left:2px;}}
+    .brand-icon{display:none;}
+    .nav-cta-short{display:none;}
+    @media (max-width:520px){
+      .brand-full{width:140px;height:auto;}
+      .nav-cta-full{display:none;}
+      .nav-cta-short{display:inline;}
+    }
 
   </style>
 </head>
@@ -265,7 +270,7 @@
       </div>
       <div class="nav-right">
         <a class="nav-login" href="https://app.servaiapay.com/login">Login</a>
-        <a class="btn btn-gold" href="https://app.servaiapay.com/get-started">Get Started Free</a>
+        <a class="btn btn-gold" href="https://app.servaiapay.com/get-started"><span class="nav-cta-full">Get Started Free</span><span class="nav-cta-short">Start free</span></a>
         <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Menu"><span></span><span></span><span></span></button>
       </div>
     </div>

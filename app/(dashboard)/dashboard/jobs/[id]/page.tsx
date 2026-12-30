@@ -39,7 +39,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
   const services = (job.job_services as any[]) ?? []
   const total = services.reduce((sum: number, line: any) => sum + Number(line.price_charged || 0), 0) || Number(job.amount || 0)
   const { data: series } = job.series_id
-    ? await supabase.from('visit_series').select('frequency, custom_interval_days').eq('id', job.series_id).maybeSingle()
+    ? await supabase.from('visit_series').select('frequency, custom_interval_days, status').eq('id', job.series_id).maybeSingle()
     : { data: null }
   const repeatLabel = repeatPatternLabel(series?.frequency, series?.custom_interval_days)
 
@@ -65,7 +65,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         ))}
       </div>
       {job.job_status === 'scheduled' && <JobDoneButton jobId={job.id} />}
-      {job.job_status === 'scheduled' && <VisitActions jobId={job.id} seriesId={job.series_id} assignedTo={job.assigned_to} />}
+      {job.job_status === 'scheduled' && <VisitActions jobId={job.id} seriesId={job.series_id} seriesStatus={series?.status} assignedTo={job.assigned_to} />}
       {job.job_status === 'scheduled' && <CancelJobButton jobId={job.id} />}
       {job.payment_status === 'needs_review' && <NeedsReviewCard jobId={job.id} />}
       {['unpaid', 'partial'].includes(job.payment_status) && (

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { collectedAmount } from '@/lib/offline-payments'
 import ReferralCard from '@/components/ui/ReferralCard'
+import { formatBusinessTime } from '@/lib/timezone'
 
 type CheckItem = { id: string; title: string; href: string; done: boolean }
 
@@ -18,6 +19,7 @@ export default function HomePage() {
   const [showChecklist, setShowChecklist] = useState(false)
   const [businessId, setBusinessId] = useState('')
   const [activity, setActivity] = useState<any[]>([])
+  const [timeZone, setTimeZone] = useState('America/New_York')
 
   useEffect(() => {
     async function load() {
@@ -29,6 +31,7 @@ export default function HomePage() {
       setBusinessId(company.id)
       const { resolveTimeZone, todayKey, monthKey, zonedDateKey, zonedDayRange } = await import('@/lib/timezone')
       const timeZone = resolveTimeZone(company.timezone, Intl.DateTimeFormat().resolvedOptions().timeZone)
+      setTimeZone(timeZone)
       const today = todayKey(timeZone)
       const todayRange = zonedDayRange(today, timeZone)
       const [{ data: jobs }, { data: customers }, { data: scheduled }, { data: done }, { data: notes }] = await Promise.all([
@@ -36,7 +39,7 @@ export default function HomePage() {
         supabase.from('customers').select('id, card_status, payment_method').eq('business_id', company.id),
         supabase.from('payments').select('id').eq('business_id', company.id).eq('job_status', 'scheduled').limit(1),
         supabase.from('payments').select('id, amount, amount_received, payment_status, completed_at').eq('business_id', company.id).eq('job_status', 'completed'),
-        supabase.from('owner_activity').select('id, label, amount, created_at').eq('business_id', company.id).order('created_at', { ascending: false }).limit(8),
+        supabase.from('owner_activity').select('id, kind, label, amount, created_at').eq('business_id', company.id).eq('kind', 'paid').order('created_at', { ascending: false }).limit(8),
       ])
       setActivity(notes || [])
       setTodayJobs(jobs || [])
@@ -77,10 +80,7 @@ export default function HomePage() {
 
   return (
     <div className="sv-page space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="sv-title">Home</h1>
-        <Link href="/dashboard/settings" className="lg:hidden sv-btn sv-btn-secondary" aria-label="Settings">Settings</Link>
-      </div>
+      <h1 className="sv-title">Home</h1>
       {showChecklist && (
         <div className="sv-card space-y-3">
           <div className="flex items-center justify-between gap-3">
@@ -107,7 +107,7 @@ export default function HomePage() {
         </div>
         {todayJobs.length === 0 ? <p className="sv-empty">No jobs today.</p> : todayJobs.map((job) => (
           <Link key={job.id} href={`/dashboard/jobs/${job.id}`} className="flex justify-between py-3 border-t border-[var(--line)]">
-            <span>{job.customers?.full_name || 'Customer'}</span>
+            <span>{job.scheduled_for ? `${formatBusinessTime(job.scheduled_for, timeZone)} · ` : ''}{job.customers?.full_name || 'Customer'}</span>
             <span className="font-semibold">${Number(job.amount || 0).toFixed(2)}</span>
           </Link>
         ))}

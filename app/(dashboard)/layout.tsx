@@ -5,6 +5,7 @@ import ConnectBanner from '@/components/ui/ConnectBanner'
 import InstallPrompt from '@/components/InstallPrompt'
 import TimezoneSync from '@/components/ui/TimezoneSync'
 import { localPreviewEnabled } from '@/lib/local-preview'
+import Link from 'next/link'
 import ServaiaLogo from '@/components/ui/ServaiaLogo'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -42,7 +43,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <TimezoneSync />
       <Sidebar user={appUser} />
       <main className="flex-1 overflow-y-auto pb-20 lg:pb-0">
-        <div className="lg:hidden px-4 pt-4"><ServaiaLogo /></div>
+        <div className="lg:hidden px-4 pt-4 flex items-center justify-between gap-3">
+          <ServaiaLogo />
+          <Link href="/dashboard/settings" className="sv-btn sv-btn-secondary" aria-label="Settings">Settings</Link>
+        </div>
         {preview && (
           <div className="bg-[#fff8e8] text-[#6b4f1d] px-4 py-2 text-sm">Local preview with fake data. No live payments.</div>
         )}

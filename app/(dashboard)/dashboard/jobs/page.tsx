@@ -62,7 +62,7 @@ export default function JobsPage() {
       <Link href="/dashboard/jobs/new" className="text-sm underline">Mark a job done now</Link>
 
       {review.length > 0 && (
-        <section className="space-y-2">
+        <section className="space-y-2 pt-2">
           <h2 className="font-semibold">Needs review</h2>
           {review.map((job) => (
             <Link key={job.id} href={`/dashboard/jobs/${job.id}`} className="sv-card flex justify-between">
@@ -103,9 +103,9 @@ export default function JobsPage() {
             </section>
           )}
           <div className="flex items-center justify-between">
-            <button className="sv-btn sv-btn-secondary" aria-label="Previous week" onClick={() => loadWeek(addDaysKey(weekStart, -7))}>‹</button>
+            <button className="sv-btn sv-btn-secondary text-3xl leading-none px-4" aria-label="Previous week" onClick={() => loadWeek(addDaysKey(weekStart, -7))}>‹</button>
             <p className="text-sm font-semibold">{weekRangeLabel(weekStart, addDaysKey(weekStart, 6))}</p>
-            <button className="sv-btn sv-btn-secondary" aria-label="Next week" onClick={() => loadWeek(addDaysKey(weekStart, 7))}>›</button>
+            <button className="sv-btn sv-btn-secondary text-3xl leading-none px-4" aria-label="Next week" onClick={() => loadWeek(addDaysKey(weekStart, 7))}>›</button>
           </div>
           {days.map((day) => {
             const rows = groups.dated.filter((job) => job.scheduled_for && zonedDateKey(job.scheduled_for, timeZone) === day)
