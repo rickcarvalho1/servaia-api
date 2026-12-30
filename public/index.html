@@ -20,7 +20,8 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/marketing.css" />
 
   <!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-P8R0RMWNW3"></script>
@@ -38,208 +39,6 @@
   </script>
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Servaia","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"Software for field-service businesses. Customers approve a quote or save a card once. When the crew marks the job done, the card is charged. Free plan for up to 10 customers. Servaia Pro is $99 per month.","url":"https://servaiapay.com","offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD","description":"$0 per month, up to 10 customers"},{"@type":"Offer","name":"Servaia Pro","price":"99","priceCurrency":"USD","description":"$99 per month, unlimited customers"}]}</script>
-
-  <style>
-    :root {
-      --bg:#0A0C10;--bg2:#0F1219;--bg3:#141820;
-      --gold:#C9A84C;--gold2:#E8C96A;--gold-dim:rgba(201,168,76,0.1);
-      --red:#E05252;--green:#3DBF7F;
-      --text:#F0F2F5;--muted:#7A8499;--border:rgba(255,255,255,0.07);
-      --radius:20px;
-    }
-    *{box-sizing:border-box;margin:0;padding:0;}
-    html{scroll-behavior:smooth;}
-    body{background:var(--bg);color:var(--text);font-family:'DM Sans',-apple-system,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
-    a{color:inherit;text-decoration:none;}
-    .container{max-width:1080px;margin:0 auto;padding:0 24px;}
-
-    .nav{position:sticky;top:0;z-index:100;background:rgba(10,12,16,0.96);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
-    .nav-inner{display:flex;align-items:center;justify-content:space-between;padding:16px 0;gap:16px;}
-    .brand{font-family:'Bebas Neue',sans-serif;font-size:1.75rem;letter-spacing:0.05em;}
-    .brand span{color:var(--gold);}
-    .nav-links{display:none;gap:28px;align-items:center;}
-    .nav-links a{color:var(--muted);font-size:0.9rem;font-weight:500;transition:color 0.15s;}
-    .nav-links a:hover{color:var(--text);}
-    .nav-right{display:flex;align-items:center;gap:10px;}
-    .nav-login{display:none;color:var(--muted);font-size:0.9rem;font-weight:500;transition:color 0.15s;}
-    .nav-login:hover{color:var(--text);}
-    .btn{display:inline-flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;font-weight:700;border-radius:999px;transition:all 0.15s;cursor:pointer;border:none;white-space:nowrap;}
-    .btn-gold{background:var(--gold);color:#0A0C10;padding:12px 22px;font-size:0.9rem;}
-    .btn-gold:hover{background:var(--gold2);transform:translateY(-1px);}
-    .btn-outline{background:transparent;color:var(--gold);border:2px solid var(--gold);padding:10px 22px;font-size:0.9rem;}
-    .btn-outline:hover{background:var(--gold);color:#0A0C10;}
-    .btn-lg{padding:17px 36px;font-size:1.05rem;}
-    .hamburger{display:flex;flex-direction:column;justify-content:center;gap:5px;width:36px;height:36px;background:none;border:none;cursor:pointer;padding:4px;}
-    .hamburger span{display:block;height:2px;background:var(--muted);border-radius:2px;transition:all 0.2s;}
-    .hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
-    .hamburger.open span:nth-child(2){opacity:0;}
-    .hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
-    .mobile-menu{display:none;flex-direction:column;background:rgba(10,12,16,0.98);border-top:1px solid var(--border);padding:12px 24px 24px;gap:2px;}
-    .mobile-menu.open{display:flex;}
-    .mobile-menu a{color:var(--muted);font-weight:500;font-size:0.975rem;padding:13px 0;border-bottom:1px solid rgba(255,255,255,0.05);transition:color 0.15s;}
-    .mobile-menu a:last-child{border-bottom:none;}
-    .mobile-menu a:hover{color:var(--text);}
-    .mobile-cta{margin-top:10px;text-align:center;background:var(--gold)!important;color:#0A0C10!important;padding:14px!important;border-radius:999px;font-weight:700!important;border-bottom:none!important;}
-
-    .hero{padding:80px 0 0;text-align:center;position:relative;overflow:hidden;}
-    .hero::before{content:'';position:absolute;top:-200px;left:50%;transform:translateX(-50%);width:900px;height:900px;background:radial-gradient(circle,rgba(201,168,76,0.07) 0%,transparent 65%);pointer-events:none;}
-    .hero-eyebrow{display:inline-block;background:var(--gold-dim);color:var(--gold);border:1px solid rgba(201,168,76,0.2);padding:6px 16px;border-radius:999px;font-size:0.75rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:32px;}
-    .hero h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(3.5rem,9vw,7.5rem);line-height:0.92;letter-spacing:0.02em;max-width:900px;margin:0 auto;}
-    .hero h1 .gold{color:var(--gold);}
-    .hero-tagline{font-size:clamp(1.1rem,2.5vw,1.35rem);color:var(--text);font-weight:700;margin:28px auto 0;max-width:680px;line-height:1.4;}
-    .hero-tagline .gold{color:var(--gold);}
-    .hero-sub{max-width:560px;margin:16px auto 0;color:var(--muted);font-size:1rem;line-height:1.7;}
-    .hero-actions{margin-top:40px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;}
-    .hero-fine{color:var(--muted);font-size:0.82rem;width:100%;margin-top:10px;}
-
-    .hero-mockup-wrap{margin-top:64px;position:relative;padding-bottom:0;}
-    .hero-mockup-inner{display:flex;justify-content:center;align-items:flex-end;gap:24px;flex-wrap:nowrap;overflow:hidden;}
-    .hero-phone{flex-shrink:0;position:relative;}
-    .hero-phone-center{z-index:3;transform:translateY(0);}
-    .hero-phone-left,.hero-phone-right{opacity:0.5;transform:translateY(48px) scale(0.88);z-index:1;}
-    .hero-phone-left{transform:translateY(48px) scale(0.88) rotate(-4deg);}
-    .hero-phone-right{transform:translateY(48px) scale(0.88) rotate(4deg);}
-    .sample-note{color:var(--muted);font-size:0.78rem;margin-top:16px;}
-
-    .stat-ticker{background:var(--gold);color:#0A0C10;padding:12px 0;overflow:hidden;white-space:nowrap;}
-    .ticker-inner{display:inline-flex;animation:ticker 28s linear infinite;gap:0;}
-    .ticker-item{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:0.85rem;padding:0 40px;letter-spacing:0.03em;text-transform:uppercase;}
-    .ticker-dot{width:4px;height:4px;border-radius:50%;background:#0A0C10;opacity:0.5;}
-    @keyframes ticker{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
-
-    .proof-bar{border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:18px 0;background:var(--bg2);}
-    .proof-bar-inner{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;}
-    .proof-item{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:0.85rem;font-weight:500;}
-    .proof-dot{width:5px;height:5px;border-radius:50%;background:var(--gold);flex-shrink:0;}
-
-    .section{padding:96px 0;}
-    .section-alt{background:var(--bg2);}
-    .section-label{text-align:center;color:var(--gold);font-size:0.72rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:12px;}
-    .section-title{text-align:center;font-family:'Bebas Neue',sans-serif;font-size:clamp(2.2rem,5vw,3.8rem);line-height:1;letter-spacing:0.02em;margin-bottom:16px;}
-    .section-title .gold{color:var(--gold);}
-    .section-sub{text-align:center;color:var(--muted);font-size:1rem;max-width:560px;margin:0 auto 56px;line-height:1.65;}
-
-    .app-screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:32px;align-items:start;}
-    .app-screen{text-align:center;}
-    .app-screen-label{font-size:0.72rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:12px;}
-    .app-screen-title{font-size:1.1rem;font-weight:700;margin-bottom:8px;}
-    .app-screen-desc{font-size:0.875rem;color:var(--muted);line-height:1.6;}
-
-    .pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:0;}
-    .pillar-card{background:var(--bg3);border:1px solid rgba(201,168,76,0.15);border-radius:var(--radius);padding:36px 32px;text-align:center;}
-    .pillar-icon{font-size:2.5rem;margin-bottom:16px;}
-    .pillar-card h3{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:0.02em;color:var(--gold);margin-bottom:10px;}
-    .pillar-card p{color:var(--muted);font-size:0.925rem;line-height:1.6;}
-
-    .pain-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:48px;}
-    .pain-card{background:rgba(224,82,82,0.04);border:1px solid rgba(224,82,82,0.12);border-radius:var(--radius);padding:28px;}
-    .pain-card .pain-icon{font-size:1.8rem;margin-bottom:14px;}
-    .pain-card h3{font-size:1rem;font-weight:700;margin-bottom:8px;}
-    .pain-card p{font-size:0.9rem;color:var(--muted);line-height:1.6;}
-    .pain-stat-row{background:var(--bg3);border:1px solid var(--border);border-radius:24px;padding:44px 48px;text-align:center;}
-    .pain-stat{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.4rem,6vw,4.2rem);color:var(--gold);line-height:1;margin-bottom:12px;}
-    .pain-stat-sub{color:var(--muted);font-size:1.05rem;line-height:1.7;max-width:640px;margin:0 auto;}
-    .pain-stat-sub strong{color:var(--text);}
-
-    .how-steps{display:grid;gap:32px;}
-    .how-step{display:grid;grid-template-columns:1fr;gap:24px;align-items:center;}
-    .how-step-text{flex:1;}
-    .how-step-num{width:44px;height:44px;border-radius:12px;background:var(--gold);color:#0A0C10;font-family:'DM Mono',monospace;font-weight:700;font-size:1.1rem;display:flex;align-items:center;justify-content:center;margin-bottom:16px;}
-    .how-step h3{font-size:1.15rem;font-weight:700;margin-bottom:10px;}
-    .how-step p{color:var(--muted);font-size:0.925rem;line-height:1.65;}
-    .how-step-result{margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:0.85rem;color:var(--green);font-weight:600;}
-
-    .calc-wrap{max-width:700px;margin:0 auto;background:var(--bg3);border:1px solid rgba(201,168,76,0.2);border-radius:28px;padding:48px;}
-    .calc-headline{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:0.02em;margin-bottom:6px;}
-    .calc-desc{color:var(--muted);font-size:0.9rem;margin-bottom:28px;}
-    .calc-row{margin-bottom:32px;}
-    .calc-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:0.9rem;font-weight:600;gap:12px;}
-    .calc-label span{font-family:'DM Mono',monospace;color:var(--gold);font-size:1rem;}
-    input[type=range]{width:100%;height:4px;border-radius:2px;background:var(--border);outline:none;cursor:pointer;-webkit-appearance:none;appearance:none;}
-    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--gold);cursor:pointer;box-shadow:0 0 0 4px rgba(201,168,76,0.15);}
-    .calc-plan{display:flex;gap:8px;margin-bottom:28px;flex-wrap:wrap;}
-    .calc-plan button{flex:1;min-width:140px;padding:12px 16px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--muted);font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;}
-    .calc-plan button.active{border-color:var(--gold);color:#0A0C10;background:var(--gold);}
-    .calc-result{background:rgba(201,168,76,0.05);border:1px solid rgba(201,168,76,0.15);border-radius:18px;padding:32px 36px;}
-    .calc-numbers{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;}
-    .calc-num{text-align:center;}
-    .calc-num .val{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;line-height:1;letter-spacing:0.02em;}
-    .calc-num .val.red{color:var(--red);}
-    .calc-num .val.green{color:var(--green);}
-    .calc-num .val.gold{color:var(--gold);}
-    .calc-num .lbl{font-size:0.78rem;color:var(--muted);margin-top:5px;font-weight:500;text-transform:uppercase;letter-spacing:0.05em;}
-    .calc-close{padding-top:24px;border-top:1px solid var(--border);text-align:center;}
-    .calc-close p{color:var(--muted);font-size:0.92rem;line-height:1.65;}
-    .calc-close strong{color:var(--text);}
-
-    .industry-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;}
-    .industry-item{padding:12px 10px;border-radius:12px;background:var(--bg3);border:1px solid var(--border);text-align:center;font-size:0.85rem;font-weight:600;color:var(--muted);transition:all 0.15s;}
-    .industry-item:hover{border-color:var(--gold);color:var(--text);}
-    a.industry-item{display:block;}
-
-    .pricing-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:stretch;}
-    .pricing-card{background:var(--bg3);border:1px solid rgba(201,168,76,0.2);border-radius:28px;padding:40px 32px;text-align:center;position:relative;overflow:hidden;}
-    .pricing-card.featured{border-color:rgba(201,168,76,0.45);}
-    .pricing-card::before{content:'';position:absolute;top:-120px;left:50%;transform:translateX(-50%);width:500px;height:500px;background:radial-gradient(circle,rgba(201,168,76,0.05) 0%,transparent 70%);pointer-events:none;}
-    .price-tag{display:inline-block;background:var(--gold-dim);color:var(--gold);border:1px solid rgba(201,168,76,0.2);padding:5px 14px;border-radius:999px;font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:20px;}
-    .price-amount{font-family:'Bebas Neue',sans-serif;font-size:clamp(3.2rem,8vw,5.2rem);color:var(--gold);line-height:1;letter-spacing:0.02em;}
-    .price-period{font-size:1rem;color:var(--muted);display:block;margin-top:4px;}
-    .price-one-job{font-size:0.9rem;color:var(--muted);margin:10px 0 28px;display:block;line-height:1.5;}
-    .pricing-features{list-style:none;text-align:left;display:flex;flex-direction:column;gap:12px;margin-bottom:32px;}
-    .pricing-features li{display:flex;align-items:flex-start;gap:12px;font-size:0.95rem;color:var(--text);}
-    .pricing-features li::before{content:'✓';color:var(--gold);font-weight:800;flex-shrink:0;margin-top:1px;}
-    .price-fine{color:var(--muted);font-size:0.82rem;margin-top:18px;line-height:1.6;text-align:center;}
-
-    .cta-section{padding:104px 0;text-align:center;background:linear-gradient(to bottom,var(--bg2),var(--bg));}
-    .cta-section h2{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.8rem,7vw,5.5rem);line-height:0.95;letter-spacing:0.02em;margin-bottom:20px;}
-    .cta-section h2 .gold{color:var(--gold);}
-    .cta-section p{color:var(--muted);font-size:1.05rem;max-width:540px;margin:0 auto 40px;line-height:1.7;}
-
-    .footer{padding:40px 0;border-top:1px solid var(--border);}
-    .footer-inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;}
-    .footer-links{display:flex;flex-wrap:wrap;gap:20px;}
-    .footer-links a{color:var(--muted);font-size:0.875rem;transition:color 0.15s;}
-    .footer-links a:hover{color:var(--text);}
-    .footer-copy{color:var(--muted);font-size:0.875rem;}
-
-    .phone-frame{filter:drop-shadow(0 24px 48px rgba(0,0,0,0.5));}
-
-    @keyframes float-phone{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
-    @keyframes pulse-success{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.85;transform:scale(0.97);}}
-    .float-anim{animation:float-phone 4s ease-in-out infinite;}
-
-    @media(min-width:768px){
-      .nav-links{display:flex;}.nav-login{display:inline;}.hamburger{display:none;}.mobile-menu{display:none!important;}
-      .how-steps{grid-template-columns:1fr 1fr;gap:24px;}
-      .how-step{grid-template-columns:1fr;}
-    }
-    @media(min-width:900px){
-      .hero-phone-left,.hero-phone-right{display:block;}
-    }
-    @media(max-width:899px){
-      .hero-phone-left,.hero-phone-right{display:none;}
-    }
-    @media(max-width:767px){
-      .hero{padding:60px 0 0;}.section{padding:64px 0;}.pricing-card{padding:32px 22px;}.calc-wrap{padding:32px 20px;}.pain-stat-row{padding:32px 24px;}
-      .hero-mockup-wrap{margin-top:48px;}
-      .pricing-grid{grid-template-columns:1fr;}
-      .calc-numbers{grid-template-columns:1fr;}
-      .btn-lg{padding:15px 24px;font-size:1rem;}
-      .nav-right .btn-gold{padding:10px 14px;font-size:0.82rem;}
-    }
-  
-    .brand{display:inline-flex;align-items:center;min-width:36px;padding-left:8px;}
-    .nav .container{padding-left:20px;padding-right:16px;}
-    .brand-full{height:32px;width:auto;display:block;}
-    .brand-icon{display:none;}
-    .nav-cta-short{display:none;}
-    @media (max-width:520px){
-      .brand-full{width:140px;height:auto;}
-      .nav-cta-full{display:none;}
-      .nav-cta-short{display:inline;}
-    }
-
-  </style>
 </head>
 <body>
 
@@ -248,15 +47,15 @@
       <a class="brand" href="/" aria-label="Servaia"><svg class="brand-full" xmlns="http://www.w3.org/2000/svg" width="1149.52" height="216.4" viewBox="0 0 1149.52 216.4" role="img" aria-label="Servaia"><title>Servaia</title>
 <g transform="translate(4 12.40)">
 <path d="M26 5H168.775A100 100 0 0 0 168.775 195H26A26 26 0 0 1 0 169V31A26 26 0 0 1 26 5Z" fill="#1DB954"/>
-<rect x="23" y="33" width="62" height="24" rx="12" fill="#FFFFFF"/>
-<circle cx="200" cy="100" r="88" fill="none" stroke="#FFFFFF" stroke-width="24"/>
+<rect x="23" y="33" width="62" height="24" rx="12" fill="#111111"/>
+<circle cx="200" cy="100" r="88" fill="none" stroke="#111111" stroke-width="24"/>
 <path d="M160 102L184 126L240 70" fill="none" stroke="#1DB954" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
-<path transform="translate(356.000 -8.400) scale(0.207664) translate(-36.324 801.000)" fill="#FFFFFF" d="M64 -183L169 -183Q201 -183 205.7 -164.1Q212.4 -147.7 228 -136Q252 -118 287 -118Q319 -118 336.5 -130.5Q354 -143 354 -163Q354 -187 329 -198.5Q304 -210 248 -224Q188 -238 148 -253.5Q108 -269 79 -302.5Q50 -336 50 -393Q50 -441 76.5 -480.5Q103 -520 154.5 -543Q206 -566 277 -566Q382 -566 442.5 -514Q491.5 -471.9 506.7 -407.5Q512 -376 480 -376L386 -376Q354 -376 349.3 -394.2Q342.7 -410.8 328.5 -422Q307 -439 272 -439Q242 -439 226 -427.5Q210 -416 210 -396Q210 -372 235.5 -360Q261 -348 315 -336Q377 -320 416 -304.5Q455 -289 484.5 -254.5Q514 -220 515 -162Q515 -113 487.5 -74.5Q460 -36 408.5 -14Q357 8 289 8Q216 8 159 -17Q102 -42 69 -85.5Q45.9 -115.9 37 -151.4Q32 -183 64 -183ZM1111 -238L788 -238Q756 -238 761.1 -207.5Q769.3 -177.3 789.5 -158.5Q819 -131 862 -131Q907.6 -131 933.4 -158.4Q951 -185 983 -185L1101 -185Q1133 -185 1123.2 -154.6Q1108.6 -117.5 1082.5 -86Q1046 -42 991 -17Q936 8 868 8Q786 8 722 -27Q658 -62 622 -127Q586 -192 586 -279Q586 -366 621.5 -431Q657 -496 721 -531Q785 -566 868 -566Q949 -566 1012 -532Q1075 -498 1110.5 -435Q1146 -372 1146 -288Q1146 -272.2 1144.7 -255.5Q1143 -238 1111 -238ZM967.7 -360.3Q961 -385.6 941 -403Q911 -429 866 -429Q823 -429 793.5 -404Q773.6 -387.1 763.9 -360.7Q757 -333 789 -333L939 -333Q971 -333 967.7 -360.3ZM1582 -532L1582 -415Q1582 -383 1565.5 -383L1535 -383Q1471 -383 1439 -355.5Q1407 -328 1407 -259L1407 -32Q1407 0 1375 0L1268 0Q1236 0 1236 -32L1236 -526Q1236 -558 1268 -558L1375 -558Q1407 -558 1407 -526L1407 -497Q1407 -465 1426.1 -490.6Q1450.4 -518.9 1482 -537.5Q1513.6 -556.1 1550.1 -561.6Q1582 -564 1582 -532ZM1924.3 -190.6L2026.7 -527.4Q2036 -558 2068 -558L2186 -558Q2218 -558 2207.3 -527.8L2030.7 -30.2Q2020 0 1988 0L1841 0Q1809 0 1798.3 -30.2L1621.7 -527.8Q1611 -558 1643 -558L1762 -558Q1794 -558 1803.3 -527.4L1905.7 -190.6Q1915 -160 1924.3 -190.6ZM2502 -566Q2561 -566 2605.5 -542Q2634.4 -526.4 2654.7 -504.5Q2674 -479 2674 -506.7L2674 -530.4Q2674 -558 2706 -558L2813 -558Q2845 -558 2845 -526L2845 -32Q2845 0 2813 0L2706 0Q2674 0 2674 -27.6L2674 -51.4Q2674 -79 2654.4 -53.8Q2633.6 -31.7 2604.5 -16Q2560 8 2501 8Q2433 8 2377 -27.5Q2321 -63 2288.5 -128.5Q2256 -194 2256 -280Q2256 -366 2288.5 -431Q2321 -496 2377 -531Q2433 -566 2502 -566ZM2552 -417Q2501 -417 2465.5 -380.5Q2430 -344 2430 -280Q2430 -216 2465.5 -178.5Q2501 -141 2552 -141Q2603 -141 2638.5 -178Q2674 -215 2674 -279Q2674 -343 2638.5 -380Q2603 -417 2552 -417ZM2953 -708Q2953 -748 2981.5 -774.5Q3010 -801 3055 -801Q3099 -801 3127.5 -774.5Q3156 -748 3156 -708Q3156 -669 3127.5 -642.5Q3099 -616 3055 -616Q3010 -616 2981.5 -642.5Q2953 -669 2953 -708ZM3140 -526L3140 -32Q3140 0 3108 0L3001 0Q2969 0 2969 -32L2969 -526Q2969 -558 3001 -558L3108 -558Q3140 -558 3140 -526ZM3476 -566Q3535 -566 3579.5 -542Q3608.4 -526.4 3628.7 -504.5Q3648 -479 3648 -506.7L3648 -530.4Q3648 -558 3680 -558L3787 -558Q3819 -558 3819 -526L3819 -32Q3819 0 3787 0L3680 0Q3648 0 3648 -27.6L3648 -51.4Q3648 -79 3628.4 -53.8Q3607.6 -31.7 3578.5 -16Q3534 8 3475 8Q3407 8 3351 -27.5Q3295 -63 3262.5 -128.5Q3230 -194 3230 -280Q3230 -366 3262.5 -431Q3295 -496 3351 -531Q3407 -566 3476 -566ZM3526 -417Q3475 -417 3439.5 -380.5Q3404 -344 3404 -280Q3404 -216 3439.5 -178.5Q3475 -141 3526 -141Q3577 -141 3612.5 -178Q3648 -215 3648 -279Q3648 -343 3612.5 -380Q3577 -417 3526 -417Z"/>
+<path transform="translate(356.000 -8.400) scale(0.207664) translate(-36.324 801.000)" fill="#111111" d="M64 -183L169 -183Q201 -183 205.7 -164.1Q212.4 -147.7 228 -136Q252 -118 287 -118Q319 -118 336.5 -130.5Q354 -143 354 -163Q354 -187 329 -198.5Q304 -210 248 -224Q188 -238 148 -253.5Q108 -269 79 -302.5Q50 -336 50 -393Q50 -441 76.5 -480.5Q103 -520 154.5 -543Q206 -566 277 -566Q382 -566 442.5 -514Q491.5 -471.9 506.7 -407.5Q512 -376 480 -376L386 -376Q354 -376 349.3 -394.2Q342.7 -410.8 328.5 -422Q307 -439 272 -439Q242 -439 226 -427.5Q210 -416 210 -396Q210 -372 235.5 -360Q261 -348 315 -336Q377 -320 416 -304.5Q455 -289 484.5 -254.5Q514 -220 515 -162Q515 -113 487.5 -74.5Q460 -36 408.5 -14Q357 8 289 8Q216 8 159 -17Q102 -42 69 -85.5Q45.9 -115.9 37 -151.4Q32 -183 64 -183ZM1111 -238L788 -238Q756 -238 761.1 -207.5Q769.3 -177.3 789.5 -158.5Q819 -131 862 -131Q907.6 -131 933.4 -158.4Q951 -185 983 -185L1101 -185Q1133 -185 1123.2 -154.6Q1108.6 -117.5 1082.5 -86Q1046 -42 991 -17Q936 8 868 8Q786 8 722 -27Q658 -62 622 -127Q586 -192 586 -279Q586 -366 621.5 -431Q657 -496 721 -531Q785 -566 868 -566Q949 -566 1012 -532Q1075 -498 1110.5 -435Q1146 -372 1146 -288Q1146 -272.2 1144.7 -255.5Q1143 -238 1111 -238ZM967.7 -360.3Q961 -385.6 941 -403Q911 -429 866 -429Q823 -429 793.5 -404Q773.6 -387.1 763.9 -360.7Q757 -333 789 -333L939 -333Q971 -333 967.7 -360.3ZM1582 -532L1582 -415Q1582 -383 1565.5 -383L1535 -383Q1471 -383 1439 -355.5Q1407 -328 1407 -259L1407 -32Q1407 0 1375 0L1268 0Q1236 0 1236 -32L1236 -526Q1236 -558 1268 -558L1375 -558Q1407 -558 1407 -526L1407 -497Q1407 -465 1426.1 -490.6Q1450.4 -518.9 1482 -537.5Q1513.6 -556.1 1550.1 -561.6Q1582 -564 1582 -532ZM1924.3 -190.6L2026.7 -527.4Q2036 -558 2068 -558L2186 -558Q2218 -558 2207.3 -527.8L2030.7 -30.2Q2020 0 1988 0L1841 0Q1809 0 1798.3 -30.2L1621.7 -527.8Q1611 -558 1643 -558L1762 -558Q1794 -558 1803.3 -527.4L1905.7 -190.6Q1915 -160 1924.3 -190.6ZM2502 -566Q2561 -566 2605.5 -542Q2634.4 -526.4 2654.7 -504.5Q2674 -479 2674 -506.7L2674 -530.4Q2674 -558 2706 -558L2813 -558Q2845 -558 2845 -526L2845 -32Q2845 0 2813 0L2706 0Q2674 0 2674 -27.6L2674 -51.4Q2674 -79 2654.4 -53.8Q2633.6 -31.7 2604.5 -16Q2560 8 2501 8Q2433 8 2377 -27.5Q2321 -63 2288.5 -128.5Q2256 -194 2256 -280Q2256 -366 2288.5 -431Q2321 -496 2377 -531Q2433 -566 2502 -566ZM2552 -417Q2501 -417 2465.5 -380.5Q2430 -344 2430 -280Q2430 -216 2465.5 -178.5Q2501 -141 2552 -141Q2603 -141 2638.5 -178Q2674 -215 2674 -279Q2674 -343 2638.5 -380Q2603 -417 2552 -417ZM2953 -708Q2953 -748 2981.5 -774.5Q3010 -801 3055 -801Q3099 -801 3127.5 -774.5Q3156 -748 3156 -708Q3156 -669 3127.5 -642.5Q3099 -616 3055 -616Q3010 -616 2981.5 -642.5Q2953 -669 2953 -708ZM3140 -526L3140 -32Q3140 0 3108 0L3001 0Q2969 0 2969 -32L2969 -526Q2969 -558 3001 -558L3108 -558Q3140 -558 3140 -526ZM3476 -566Q3535 -566 3579.5 -542Q3608.4 -526.4 3628.7 -504.5Q3648 -479 3648 -506.7L3648 -530.4Q3648 -558 3680 -558L3787 -558Q3819 -558 3819 -526L3819 -32Q3819 0 3787 0L3680 0Q3648 0 3648 -27.6L3648 -51.4Q3648 -79 3628.4 -53.8Q3607.6 -31.7 3578.5 -16Q3534 8 3475 8Q3407 8 3351 -27.5Q3295 -63 3262.5 -128.5Q3230 -194 3230 -280Q3230 -366 3262.5 -431Q3295 -496 3351 -531Q3407 -566 3476 -566ZM3526 -417Q3475 -417 3439.5 -380.5Q3404 -344 3404 -280Q3404 -216 3439.5 -178.5Q3475 -141 3526 -141Q3577 -141 3612.5 -178Q3648 -215 3648 -279Q3648 -343 3612.5 -380Q3577 -417 3526 -417Z"/>
 </g>
 </svg>
 <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="-7.89 -57.89 315.79 315.79" role="img" aria-label="Servaia"><title>Servaia</title>
 <path d="M18 15H118A110 110 0 0 0 118 185H18Q0 185 0 167V33Q0 15 18 15Z" fill="#1DB954"/>
-<circle cx="200" cy="100" r="85" fill="none" stroke="#FFFFFF" stroke-width="30"/>
+<circle cx="200" cy="100" r="85" fill="none" stroke="#111111" stroke-width="30"/>
 <path d="M160 101L184 127L239 71" fill="none" stroke="#1DB954" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 
@@ -312,41 +111,41 @@
             <div class="hero-phone hero-phone-left">
               <svg width="200" height="400" viewBox="0 0 200 400" class="phone-frame" xmlns="http://www.w3.org/2000/svg">
                 <!-- Phone body -->
-                <rect x="4" y="4" width="192" height="392" rx="28" fill="#0F1219" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+                <rect x="4" y="4" width="192" height="392" rx="28" fill="#111111" stroke="#111111" stroke-width="1.5"/>
                 <!-- Notch -->
-                <rect x="70" y="12" width="60" height="10" rx="5" fill="#0A0C10"/>
+                <rect x="70" y="12" width="60" height="10" rx="5" fill="#111111"/>
                 <!-- Screen content: crew job list -->
-                <rect x="12" y="32" width="176" height="360" rx="20" fill="#0A0C10"/>
+                <rect x="12" y="32" width="176" height="360" rx="20" fill="#FFFFFF"/>
                 <!-- Header -->
-                <text x="24" y="62" fill="white" font-family="sans-serif" font-size="11" font-weight="700">My Jobs</text>
-                <text x="24" y="76" fill="#7A8499" font-family="sans-serif" font-size="8">Mike Rodriguez</text>
+                <text x="24" y="62" fill="#111111" font-family="sans-serif" font-size="11" font-weight="700">My Jobs</text>
+                <text x="24" y="76" fill="#3F3F46" font-family="sans-serif" font-size="8">Mike Rodriguez</text>
                 <!-- Date nav -->
-                <rect x="24" y="85" width="152" height="28" rx="10" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
-                <text x="100" y="102" fill="white" font-family="sans-serif" font-size="9" font-weight="700" text-anchor="middle">Today</text>
-                <text x="34" y="102" fill="#7A8499" font-family="sans-serif" font-size="10" text-anchor="middle">‹</text>
-                <text x="166" y="102" fill="#7A8499" font-family="sans-serif" font-size="10" text-anchor="middle">›</text>
+                <rect x="24" y="85" width="152" height="28" rx="10" fill="#FFFFFF" stroke="#E6E6E6" stroke-width="1"/>
+                <text x="100" y="102" fill="#111111" font-family="sans-serif" font-size="9" font-weight="700" text-anchor="middle">Today</text>
+                <text x="34" y="102" fill="#3F3F46" font-family="sans-serif" font-size="10" text-anchor="middle">‹</text>
+                <text x="166" y="102" fill="#3F3F46" font-family="sans-serif" font-size="10" text-anchor="middle">›</text>
                 <!-- Job card 1 -->
-                <rect x="24" y="122" width="152" height="70" rx="14" fill="#141920" stroke="rgba(201,168,76,0.3)" stroke-width="1"/>
-                <text x="36" y="140" fill="white" font-family="sans-serif" font-size="10" font-weight="700">Johnson Residence</text>
-                <text x="36" y="153" fill="#7A8499" font-family="sans-serif" font-size="7">📍 1842 Oak Ln</text>
-                <text x="36" y="164" fill="#C9A84C" font-family="sans-serif" font-size="8" font-weight="600">✓ Card on file</text>
-                <text x="155" y="140" fill="#C9A84C" font-family="sans-serif" font-size="12" font-weight="800" text-anchor="end">$185</text>
-                <text x="155" y="152" fill="#7A8499" font-family="sans-serif" font-size="7" text-anchor="end">9:00 AM</text>
-                <text x="155" y="183" fill="#C9A84C" font-family="sans-serif" font-size="7" font-weight="700" text-anchor="end">Tap to complete →</text>
+                <rect x="24" y="122" width="152" height="70" rx="14" fill="#FFFFFF" stroke="#1DB954" stroke-width="1"/>
+                <text x="36" y="140" fill="#111111" font-family="sans-serif" font-size="10" font-weight="700">Johnson Residence</text>
+                <text x="36" y="153" fill="#3F3F46" font-family="sans-serif" font-size="7">📍 1842 Oak Ln</text>
+                <text x="36" y="164" fill="#15803D" font-family="sans-serif" font-size="8" font-weight="600">✓ Card on file</text>
+                <text x="155" y="140" fill="#15803D" font-family="sans-serif" font-size="12" font-weight="800" text-anchor="end">$185</text>
+                <text x="155" y="152" fill="#3F3F46" font-family="sans-serif" font-size="7" text-anchor="end">9:00 AM</text>
+                <text x="155" y="183" fill="#15803D" font-family="sans-serif" font-size="7" font-weight="700" text-anchor="end">Tap to complete →</text>
                 <!-- Job card 2 -->
-                <rect x="24" y="200" width="152" height="70" rx="14" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
-                <text x="36" y="218" fill="white" font-family="sans-serif" font-size="10" font-weight="700">Martinez Lawn</text>
-                <text x="36" y="231" fill="#7A8499" font-family="sans-serif" font-size="7">📍 350 Pine St</text>
-                <text x="36" y="242" fill="#3DBF7F" font-family="sans-serif" font-size="8" font-weight="600">✓ Card on file</text>
-                <text x="155" y="218" fill="#C9A84C" font-family="sans-serif" font-size="12" font-weight="800" text-anchor="end">$240</text>
-                <text x="155" y="230" fill="#7A8499" font-family="sans-serif" font-size="7" text-anchor="end">11:00 AM</text>
-                <text x="155" y="261" fill="#C9A84C" font-family="sans-serif" font-size="7" font-weight="700" text-anchor="end">Tap to complete →</text>
+                <rect x="24" y="200" width="152" height="70" rx="14" fill="#FFFFFF" stroke="#E6E6E6" stroke-width="1"/>
+                <text x="36" y="218" fill="#111111" font-family="sans-serif" font-size="10" font-weight="700">Martinez Lawn</text>
+                <text x="36" y="231" fill="#3F3F46" font-family="sans-serif" font-size="7">📍 350 Pine St</text>
+                <text x="36" y="242" fill="#15803D" font-family="sans-serif" font-size="8" font-weight="600">✓ Card on file</text>
+                <text x="155" y="218" fill="#15803D" font-family="sans-serif" font-size="12" font-weight="800" text-anchor="end">$240</text>
+                <text x="155" y="230" fill="#3F3F46" font-family="sans-serif" font-size="7" text-anchor="end">11:00 AM</text>
+                <text x="155" y="261" fill="#15803D" font-family="sans-serif" font-size="7" font-weight="700" text-anchor="end">Tap to complete →</text>
                 <!-- Job card 3 -->
-                <rect x="24" y="278" width="152" height="60" rx="14" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
-                <text x="36" y="296" fill="white" font-family="sans-serif" font-size="10" font-weight="700">Kim Property</text>
-                <text x="36" y="309" fill="#7A8499" font-family="sans-serif" font-size="7">📍 88 Willow Ave</text>
-                <text x="155" y="296" fill="#C9A84C" font-family="sans-serif" font-size="12" font-weight="800" text-anchor="end">$320</text>
-                <text x="155" y="328" fill="#C9A84C" font-family="sans-serif" font-size="7" font-weight="700" text-anchor="end">Tap to complete →</text>
+                <rect x="24" y="278" width="152" height="60" rx="14" fill="#FFFFFF" stroke="#E6E6E6" stroke-width="1"/>
+                <text x="36" y="296" fill="#111111" font-family="sans-serif" font-size="10" font-weight="700">Kim Property</text>
+                <text x="36" y="309" fill="#3F3F46" font-family="sans-serif" font-size="7">📍 88 Willow Ave</text>
+                <text x="155" y="296" fill="#15803D" font-family="sans-serif" font-size="12" font-weight="800" text-anchor="end">$320</text>
+                <text x="155" y="328" fill="#15803D" font-family="sans-serif" font-size="7" font-weight="700" text-anchor="end">Tap to complete →</text>
               </svg>
             </div>
 
@@ -354,31 +153,31 @@
             <div class="hero-phone hero-phone-center float-anim">
               <svg width="240" height="480" viewBox="0 0 240 480" class="phone-frame" xmlns="http://www.w3.org/2000/svg">
                 <!-- Phone body -->
-                <rect x="4" y="4" width="232" height="472" rx="34" fill="#0A0C10" stroke="rgba(201,168,76,0.3)" stroke-width="2"/>
+                <rect x="4" y="4" width="232" height="472" rx="34" fill="#111111" stroke="#1DB954" stroke-width="2"/>
                 <!-- Dynamic island -->
                 <rect x="88" y="14" width="64" height="13" rx="6.5" fill="#000"/>
                 <!-- Screen -->
-                <rect x="12" y="36" width="216" height="432" rx="26" fill="#0A0C10"/>
+                <rect x="12" y="36" width="216" height="432" rx="26" fill="#1DB954"/>
                 <!-- Success screen content -->
                 <!-- Gold checkmark circle -->
-                <circle cx="120" cy="160" r="52" fill="rgba(61,191,127,0.12)" stroke="#3DBF7F" stroke-width="2"/>
+                <circle cx="120" cy="160" r="52" fill="#FFFFFF" stroke="#111111" stroke-width="3"/>
                 <!-- Checkmark path -->
-                <path d="M96 160 L113 177 L146 144" stroke="#3DBF7F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <path d="M96 160 L113 177 L146 144" stroke="#1DB954" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
                 <!-- PAID text -->
-                <text x="120" y="236" fill="#3DBF7F" font-family="sans-serif" font-size="11" font-weight="800" letter-spacing="3" text-anchor="middle">CHARGED</text>
+                <text x="120" y="236" fill="#111111" font-family="sans-serif" font-size="18" font-weight="800" text-anchor="middle">Paid</text>
                 <!-- Amount -->
-                <text x="120" y="270" fill="white" font-family="monospace" font-size="40" font-weight="900" text-anchor="middle">$185</text>
+                <text x="120" y="270" fill="#111111" font-family="monospace" font-size="40" font-weight="900" text-anchor="middle">$185</text>
                 <!-- Customer name -->
-                <text x="120" y="296" fill="#7A8499" font-family="sans-serif" font-size="12" text-anchor="middle">Charged to Johnson</text>
+                <text x="120" y="296" fill="#111111" font-family="sans-serif" font-size="12" text-anchor="middle">Charged to Johnson</text>
                 <!-- Payment sent indicator -->
-                <circle cx="104" cy="320" r="4" fill="#3DBF7F"/>
-                <text x="112" y="325" fill="#3DBF7F" font-family="sans-serif" font-size="10" font-weight="700">Card charged</text>
+                <circle cx="104" cy="320" r="4" fill="#111111"/>
+                <text x="112" y="325" fill="#111111" font-family="sans-serif" font-size="10" font-weight="700">Card charged</text>
                 <!-- Back button -->
-                <rect x="44" y="380" width="152" height="44" rx="14" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
-                <text x="120" y="407" fill="#7A8499" font-family="sans-serif" font-size="11" font-weight="600" text-anchor="middle">Back to jobs</text>
+                <rect x="44" y="380" width="152" height="44" rx="14" fill="#FFFFFF" stroke="#111111" stroke-width="1"/>
+                <text x="120" y="407" fill="#111111" font-family="sans-serif" font-size="11" font-weight="600" text-anchor="middle">Back to jobs</text>
                 <!-- Countdown bar -->
-                <rect x="44" y="436" width="152" height="3" rx="1.5" fill="rgba(255,255,255,0.07)"/>
-                <rect x="44" y="436" width="90" height="3" rx="1.5" fill="#3DBF7F"/>
+                <rect x="44" y="436" width="152" height="3" rx="1.5" fill="#E6E6E6"/>
+                <rect x="44" y="436" width="90" height="3" rx="1.5" fill="#15803D"/>
               </svg>
             </div>
 
@@ -386,45 +185,45 @@
             <div class="hero-phone hero-phone-right">
               <svg width="200" height="400" viewBox="0 0 200 400" class="phone-frame" xmlns="http://www.w3.org/2000/svg">
                 <!-- Phone body -->
-                <rect x="4" y="4" width="192" height="392" rx="28" fill="#0F1219" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+                <rect x="4" y="4" width="192" height="392" rx="28" fill="#111111" stroke="#111111" stroke-width="1.5"/>
                 <!-- Notch -->
-                <rect x="70" y="12" width="60" height="10" rx="5" fill="#0A0C10"/>
+                <rect x="70" y="12" width="60" height="10" rx="5" fill="#111111"/>
                 <!-- Screen -->
-                <rect x="12" y="32" width="176" height="360" rx="20" fill="#0A0C10"/>
+                <rect x="12" y="32" width="176" height="360" rx="20" fill="#FFFFFF"/>
                 <!-- Dark hero area -->
-                <rect x="12" y="32" width="176" height="110" rx="20" fill="#0F1219"/>
-                <text x="24" y="58" fill="#7A8499" font-family="sans-serif" font-size="8">Good morning, Rick</text>
-                <text x="24" y="72" fill="#4A5268" font-family="sans-serif" font-size="7">Collected This Month</text>
-                <text x="24" y="93" fill="white" font-family="monospace" font-size="22" font-weight="900">$8,420</text>
-                <text x="24" y="107" fill="#7A8499" font-family="sans-serif" font-size="8">47 payments received</text>
+                <rect x="12" y="32" width="176" height="110" rx="20" fill="#F6F7F6"/>
+                <text x="24" y="58" fill="#3F3F46" font-family="sans-serif" font-size="8">Good morning, Rick</text>
+                <text x="24" y="72" fill="#3F3F46" font-family="sans-serif" font-size="7">Collected This Month</text>
+                <text x="24" y="93" fill="#111111" font-family="monospace" font-size="22" font-weight="900">$8,420</text>
+                <text x="24" y="107" fill="#3F3F46" font-family="sans-serif" font-size="8">47 payments received</text>
                 <!-- Quick actions -->
-                <rect x="24" y="120" width="64" height="28" rx="8" fill="#C9A84C"/>
-                <text x="56" y="138" fill="#0A0C10" font-family="sans-serif" font-size="8" font-weight="800" text-anchor="middle">+ New Job</text>
-                <rect x="96" y="120" width="80" height="28" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
-                <text x="136" y="138" fill="white" font-family="sans-serif" font-size="8" font-weight="600" text-anchor="middle">Today's Jobs</text>
+                <rect x="24" y="120" width="64" height="28" rx="8" fill="#1DB954"/>
+                <text x="56" y="138" fill="#111111" font-family="sans-serif" font-size="8" font-weight="800" text-anchor="middle">+ New Job</text>
+                <rect x="96" y="120" width="80" height="28" rx="8" fill="#FFFFFF" stroke="#111111" stroke-width="1"/>
+                <text x="136" y="138" fill="#111111" font-family="sans-serif" font-size="8" font-weight="600" text-anchor="middle">Today's Jobs</text>
                 <!-- Stat cards -->
-                <rect x="24" y="158" width="68" height="54" rx="12" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
-                <text x="36" y="176" fill="#C9A84C" font-family="sans-serif" font-size="7" font-weight="600">Revenue</text>
-                <text x="36" y="192" fill="white" font-family="monospace" font-size="13" font-weight="800">$8,420</text>
-                <text x="36" y="204" fill="#3DBF7F" font-family="sans-serif" font-size="7">+12.4% ↑</text>
-                <rect x="104" y="158" width="68" height="54" rx="12" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
-                <text x="116" y="176" fill="#4F8EF7" font-family="sans-serif" font-size="7" font-weight="600">Jobs Done</text>
-                <text x="116" y="192" fill="white" font-family="monospace" font-size="13" font-weight="800">47</text>
-                <text x="116" y="204" fill="#3DBF7F" font-family="sans-serif" font-size="7">+8 this week</text>
+                <rect x="24" y="158" width="68" height="54" rx="12" fill="#FFFFFF" stroke="#E6E6E6" stroke-width="1"/>
+                <text x="36" y="176" fill="#15803D" font-family="sans-serif" font-size="7" font-weight="600">Revenue</text>
+                <text x="36" y="192" fill="#111111" font-family="monospace" font-size="13" font-weight="800">$8,420</text>
+                <text x="36" y="204" fill="#15803D" font-family="sans-serif" font-size="7">+12.4% ↑</text>
+                <rect x="104" y="158" width="68" height="54" rx="12" fill="#FFFFFF" stroke="#E6E6E6" stroke-width="1"/>
+                <text x="116" y="176" fill="#15803D" font-family="sans-serif" font-size="7" font-weight="600">Jobs Done</text>
+                <text x="116" y="192" fill="#111111" font-family="monospace" font-size="13" font-weight="800">47</text>
+                <text x="116" y="204" fill="#15803D" font-family="sans-serif" font-size="7">+8 this week</text>
                 <!-- Recent payments -->
-                <text x="24" y="230" fill="#4A5268" font-family="sans-serif" font-size="7" font-weight="700" letter-spacing="1">RECENT PAYMENTS</text>
-                <rect x="24" y="238" width="152" height="32" rx="8" fill="#141920"/>
-                <circle cx="38" cy="254" r="8" fill="rgba(61,191,127,0.15)"/>
-                <text x="38" y="258" fill="#3DBF7F" font-family="sans-serif" font-size="8" text-anchor="middle">✓</text>
-                <text x="52" y="251" fill="white" font-family="sans-serif" font-size="8" font-weight="700">Johnson Residence</text>
-                <text x="52" y="262" fill="#7A8499" font-family="sans-serif" font-size="7">just now</text>
-                <text x="168" y="258" fill="#C9A84C" font-family="monospace" font-size="9" font-weight="700" text-anchor="end">$185</text>
-                <rect x="24" y="276" width="152" height="32" rx="8" fill="#141920"/>
-                <circle cx="38" cy="292" r="8" fill="rgba(61,191,127,0.15)"/>
-                <text x="38" y="296" fill="#3DBF7F" font-family="sans-serif" font-size="8" text-anchor="middle">✓</text>
-                <text x="52" y="289" fill="white" font-family="sans-serif" font-size="8" font-weight="700">Martinez Lawn</text>
-                <text x="52" y="300" fill="#7A8499" font-family="sans-serif" font-size="7">2m ago</text>
-                <text x="168" y="296" fill="#C9A84C" font-family="monospace" font-size="9" font-weight="700" text-anchor="end">$240</text>
+                <text x="24" y="230" fill="#3F3F46" font-family="sans-serif" font-size="7" font-weight="700" letter-spacing="1">RECENT PAYMENTS</text>
+                <rect x="24" y="238" width="152" height="32" rx="8" fill="#FFFFFF"/>
+                <circle cx="38" cy="254" r="8" fill="#E8F8EE"/>
+                <text x="38" y="258" fill="#15803D" font-family="sans-serif" font-size="8" text-anchor="middle">✓</text>
+                <text x="52" y="251" fill="#111111" font-family="sans-serif" font-size="8" font-weight="700">Johnson Residence</text>
+                <text x="52" y="262" fill="#3F3F46" font-family="sans-serif" font-size="7">just now</text>
+                <text x="168" y="258" fill="#15803D" font-family="monospace" font-size="9" font-weight="700" text-anchor="end">$185</text>
+                <rect x="24" y="276" width="152" height="32" rx="8" fill="#FFFFFF"/>
+                <circle cx="38" cy="292" r="8" fill="#E8F8EE"/>
+                <text x="38" y="296" fill="#15803D" font-family="sans-serif" font-size="8" text-anchor="middle">✓</text>
+                <text x="52" y="289" fill="#111111" font-family="sans-serif" font-size="8" font-weight="700">Martinez Lawn</text>
+                <text x="52" y="300" fill="#3F3F46" font-family="sans-serif" font-size="7">2m ago</text>
+                <text x="168" y="296" fill="#15803D" font-family="monospace" font-size="9" font-weight="700" text-anchor="end">$240</text>
               </svg>
             </div>
 
@@ -480,35 +279,35 @@
           <div class="app-screen">
             <div style="display:flex;justify-content:center;margin-bottom:20px;">
               <svg width="220" height="440" viewBox="0 0 220 440" class="phone-frame" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="3" width="214" height="434" rx="32" fill="#0F1219" stroke="rgba(201,168,76,0.2)" stroke-width="1.5"/>
-                <rect x="78" y="11" width="64" height="12" rx="6" fill="#0A0C10"/>
-                <rect x="12" y="34" width="196" height="396" rx="24" fill="#0A0C10"/>
+                <rect x="3" y="3" width="214" height="434" rx="32" fill="#111111" stroke="#111111" stroke-width="1.5"/>
+                <rect x="78" y="11" width="64" height="12" rx="6" fill="#111111"/>
+                <rect x="12" y="34" width="196" height="396" rx="24" fill="#FFFFFF"/>
                 <!-- Header -->
-                <text x="26" y="66" fill="white" font-family="sans-serif" font-size="13" font-weight="800">My Jobs</text>
-                <text x="26" y="82" fill="#7A8499" font-family="sans-serif" font-size="9">Mike Rodriguez · 3 jobs</text>
+                <text x="26" y="66" fill="#111111" font-family="sans-serif" font-size="13" font-weight="800">My Jobs</text>
+                <text x="26" y="82" fill="#3F3F46" font-family="sans-serif" font-size="9">Mike Rodriguez · 3 jobs</text>
                 <!-- Date nav -->
-                <rect x="26" y="93" width="168" height="32" rx="12" fill="#141920" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
-                <text x="110" y="113" fill="white" font-family="sans-serif" font-size="10" font-weight="800" text-anchor="middle">Today</text>
-                <text x="38" y="113" fill="#7A8499" font-family="sans-serif" font-size="12" text-anchor="middle">‹</text>
-                <text x="182" y="113" fill="#7A8499" font-family="sans-serif" font-size="12" text-anchor="middle">›</text>
+                <rect x="26" y="93" width="168" height="32" rx="12" fill="#FFFFFF" stroke="#E6E6E6" stroke-width="1"/>
+                <text x="110" y="113" fill="#111111" font-family="sans-serif" font-size="10" font-weight="800" text-anchor="middle">Today</text>
+                <text x="38" y="113" fill="#3F3F46" font-family="sans-serif" font-size="12" text-anchor="middle">‹</text>
+                <text x="182" y="113" fill="#3F3F46" font-family="sans-serif" font-size="12" text-anchor="middle">›</text>
                 <!-- Job card -->
-                <rect x="26" y="136" width="168" height="80" rx="16" fill="#141920" stroke="rgba(201,168,76,0.35)" stroke-width="1.5"/>
-                <text x="40" y="158" fill="white" font-family="sans-serif" font-size="11" font-weight="700">Johnson Residence</text>
-                <text x="40" y="172" fill="#7A8499" font-family="sans-serif" font-size="8">📍 1842 Oak Lane</text>
-                <text x="40" y="185" fill="#3DBF7F" font-family="sans-serif" font-size="8" font-weight="600">✓ Card on file</text>
-                <text x="186" y="158" fill="#C9A84C" font-family="sans-serif" font-size="14" font-weight="900" text-anchor="end">$185</text>
-                <text x="186" y="170" fill="#7A8499" font-family="sans-serif" font-size="8" text-anchor="end">9:00 AM</text>
-                <text x="186" y="206" fill="#C9A84C" font-family="sans-serif" font-size="8" font-weight="700" text-anchor="end">Tap to complete →</text>
+                <rect x="26" y="136" width="168" height="80" rx="16" fill="#FFFFFF" stroke="#1DB954" stroke-width="1.5"/>
+                <text x="40" y="158" fill="#111111" font-family="sans-serif" font-size="11" font-weight="700">Johnson Residence</text>
+                <text x="40" y="172" fill="#3F3F46" font-family="sans-serif" font-size="8">📍 1842 Oak Lane</text>
+                <text x="40" y="185" fill="#15803D" font-family="sans-serif" font-size="8" font-weight="600">✓ Card on file</text>
+                <text x="186" y="158" fill="#15803D" font-family="sans-serif" font-size="14" font-weight="900" text-anchor="end">$185</text>
+                <text x="186" y="170" fill="#3F3F46" font-family="sans-serif" font-size="8" text-anchor="end">9:00 AM</text>
+                <text x="186" y="206" fill="#15803D" font-family="sans-serif" font-size="8" font-weight="700" text-anchor="end">Tap to complete →</text>
                 <!-- Job card 2 -->
-                <rect x="26" y="226" width="168" height="72" rx="16" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
-                <text x="40" y="247" fill="white" font-family="sans-serif" font-size="11" font-weight="700">Martinez Lawn</text>
-                <text x="40" y="261" fill="#7A8499" font-family="sans-serif" font-size="8">📍 350 Pine Street</text>
-                <text x="40" y="275" fill="#3DBF7F" font-family="sans-serif" font-size="8" font-weight="600">✓ Card on file</text>
-                <text x="186" y="247" fill="#C9A84C" font-family="sans-serif" font-size="14" font-weight="900" text-anchor="end">$240</text>
-                <text x="186" y="290" fill="#C9A84C" font-family="sans-serif" font-size="8" font-weight="700" text-anchor="end">Tap to complete →</text>
+                <rect x="26" y="226" width="168" height="72" rx="16" fill="#FFFFFF" stroke="#E6E6E6" stroke-width="1"/>
+                <text x="40" y="247" fill="#111111" font-family="sans-serif" font-size="11" font-weight="700">Martinez Lawn</text>
+                <text x="40" y="261" fill="#3F3F46" font-family="sans-serif" font-size="8">📍 350 Pine Street</text>
+                <text x="40" y="275" fill="#15803D" font-family="sans-serif" font-size="8" font-weight="600">✓ Card on file</text>
+                <text x="186" y="247" fill="#15803D" font-family="sans-serif" font-size="14" font-weight="900" text-anchor="end">$240</text>
+                <text x="186" y="290" fill="#15803D" font-family="sans-serif" font-size="8" font-weight="700" text-anchor="end">Tap to complete →</text>
                 <!-- Big gold button -->
-                <rect x="26" y="354" width="168" height="56" rx="16" fill="#C9A84C"/>
-                <text x="110" y="387" fill="#0A0C10" font-family="sans-serif" font-size="13" font-weight="900" text-anchor="middle">Charge $185 →</text>
+                <rect x="26" y="354" width="168" height="56" rx="16" fill="#1DB954"/>
+                <text x="110" y="387" fill="#111111" font-family="sans-serif" font-size="13" font-weight="900" text-anchor="middle">Charge $185 →</text>
               </svg>
             </div>
             <div class="app-screen-label">Crew View</div>
@@ -520,27 +319,27 @@
           <div class="app-screen">
             <div style="display:flex;justify-content:center;margin-bottom:20px;">
               <svg width="220" height="440" viewBox="0 0 220 440" class="phone-frame" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="3" width="214" height="434" rx="32" fill="#0A0C10" stroke="rgba(61,191,127,0.3)" stroke-width="1.5"/>
+                <rect x="3" y="3" width="214" height="434" rx="32" fill="#111111" stroke="#1DB954" stroke-width="1.5"/>
                 <rect x="78" y="11" width="64" height="12" rx="6" fill="#000"/>
-                <rect x="12" y="34" width="196" height="396" rx="24" fill="#0A0C10"/>
+                <rect x="12" y="34" width="196" height="396" rx="24" fill="#1DB954"/>
                 <!-- checkmark circle -->
-                <circle cx="110" cy="155" r="58" fill="rgba(61,191,127,0.1)" stroke="#3DBF7F" stroke-width="2"/>
-                <path d="M84 155 L102 173 L138 137" stroke="#3DBF7F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <circle cx="110" cy="155" r="58" fill="#FFFFFF" stroke="#111111" stroke-width="3"/>
+                <path d="M84 155 L102 173 L138 137" stroke="#1DB954" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
                 <!-- PAID -->
-                <text x="110" y="232" fill="#3DBF7F" font-family="sans-serif" font-size="11" font-weight="800" letter-spacing="4" text-anchor="middle">CHARGED</text>
+                <text x="110" y="232" fill="#111111" font-family="sans-serif" font-size="22" font-weight="800" text-anchor="middle">Paid</text>
                 <!-- Amount -->
-                <text x="110" y="270" fill="white" font-family="monospace" font-size="46" font-weight="900" text-anchor="middle">$185</text>
+                <text x="110" y="270" fill="#111111" font-family="monospace" font-size="46" font-weight="900" text-anchor="middle">$185</text>
                 <!-- detail -->
-                <text x="110" y="296" fill="#7A8499" font-family="sans-serif" font-size="12" text-anchor="middle">Charged to Johnson Residence</text>
+                <text x="110" y="296" fill="#111111" font-family="sans-serif" font-size="12" text-anchor="middle">Charged to Johnson Residence</text>
                 <!-- payment sent -->
-                <circle cx="90" cy="322" r="5" fill="#3DBF7F"/>
-                <text x="100" y="326" fill="#3DBF7F" font-family="sans-serif" font-size="10" font-weight="700">Card charged</text>
+                <circle cx="90" cy="322" r="5" fill="#15803D"/>
+                <text x="100" y="326" fill="#111111" font-family="sans-serif" font-size="10" font-weight="700">Card charged</text>
                 <!-- back button -->
-                <rect x="36" y="370" width="148" height="44" rx="14" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
-                <text x="110" y="397" fill="#7A8499" font-family="sans-serif" font-size="11" font-weight="600" text-anchor="middle">Back to jobs</text>
+                <rect x="36" y="370" width="148" height="44" rx="14" fill="#FFFFFF" stroke="#111111" stroke-width="1"/>
+                <text x="110" y="397" fill="#3F3F46" font-family="sans-serif" font-size="11" font-weight="600" text-anchor="middle">Back to jobs</text>
                 <!-- countdown bar -->
-                <rect x="36" y="424" width="148" height="3" rx="1.5" fill="rgba(255,255,255,0.07)"/>
-                <rect x="36" y="424" width="80" height="3" rx="1.5" fill="#3DBF7F"/>
+                <rect x="36" y="424" width="148" height="3" rx="1.5" fill="#E6E6E6"/>
+                <rect x="36" y="424" width="80" height="3" rx="1.5" fill="#15803D"/>
               </svg>
             </div>
             <div class="app-screen-label">Payment Confirmation</div>
@@ -552,50 +351,50 @@
           <div class="app-screen">
             <div style="display:flex;justify-content:center;margin-bottom:20px;">
               <svg width="220" height="440" viewBox="0 0 220 440" class="phone-frame" xmlns="http://www.w3.org/2000/svg">
-                <rect x="3" y="3" width="214" height="434" rx="32" fill="#0F1219" stroke="rgba(255,255,255,0.1)" stroke-width="1.5"/>
-                <rect x="78" y="11" width="64" height="12" rx="6" fill="#0A0C10"/>
-                <rect x="12" y="34" width="196" height="396" rx="24" fill="#0A0C10"/>
+                <rect x="3" y="3" width="214" height="434" rx="32" fill="#111111" stroke="#111111" stroke-width="1.5"/>
+                <rect x="78" y="11" width="64" height="12" rx="6" fill="#111111"/>
+                <rect x="12" y="34" width="196" height="396" rx="24" fill="#FFFFFF"/>
                 <!-- Dark hero -->
-                <rect x="12" y="34" width="196" height="116" rx="24" fill="#0F1219"/>
-                <text x="26" y="60" fill="#7A8499" font-family="sans-serif" font-size="9">Good morning, Rick</text>
-                <text x="26" y="76" fill="#4A5268" font-family="sans-serif" font-size="8" font-weight="700" letter-spacing="1">COLLECTED THIS MONTH</text>
-                <text x="26" y="108" fill="white" font-family="monospace" font-size="30" font-weight="900">$8,420</text>
-                <text x="26" y="124" fill="#7A8499" font-family="sans-serif" font-size="9">47 payments received</text>
+                <rect x="12" y="34" width="196" height="116" rx="24" fill="#F6F7F6"/>
+                <text x="26" y="60" fill="#3F3F46" font-family="sans-serif" font-size="9">Good morning, Rick</text>
+                <text x="26" y="76" fill="#3F3F46" font-family="sans-serif" font-size="8" font-weight="700" letter-spacing="1">COLLECTED THIS MONTH</text>
+                <text x="26" y="108" fill="#111111" font-family="monospace" font-size="30" font-weight="900">$8,420</text>
+                <text x="26" y="124" fill="#3F3F46" font-family="sans-serif" font-size="9">47 payments received</text>
                 <!-- Quick actions -->
-                <rect x="26" y="144" width="76" height="32" rx="10" fill="#C9A84C"/>
-                <text x="64" y="164" fill="#0A0C10" font-family="sans-serif" font-size="9" font-weight="800" text-anchor="middle">+ New Job</text>
-                <rect x="112" y="144" width="90" height="32" rx="10" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
-                <text x="157" y="164" fill="white" font-family="sans-serif" font-size="9" font-weight="600" text-anchor="middle">Today's Jobs</text>
+                <rect x="26" y="144" width="76" height="32" rx="10" fill="#1DB954"/>
+                <text x="64" y="164" fill="#111111" font-family="sans-serif" font-size="9" font-weight="800" text-anchor="middle">+ New Job</text>
+                <rect x="112" y="144" width="90" height="32" rx="10" fill="#FFFFFF" stroke="#111111" stroke-width="1"/>
+                <text x="157" y="164" fill="#111111" font-family="sans-serif" font-size="9" font-weight="600" text-anchor="middle">Today's Jobs</text>
                 <!-- Stats -->
-                <rect x="26" y="188" width="80" height="58" rx="14" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
-                <text x="40" y="208" fill="#C9A84C" font-family="sans-serif" font-size="8">Revenue</text>
-                <text x="40" y="226" fill="white" font-family="monospace" font-size="14" font-weight="800">$8,420</text>
-                <text x="40" y="239" fill="#3DBF7F" font-family="sans-serif" font-size="8">+12.4% ↑</text>
-                <rect x="118" y="188" width="84" height="58" rx="14" fill="#141920" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
-                <text x="132" y="208" fill="#4F8EF7" font-family="sans-serif" font-size="8">Jobs Done</text>
-                <text x="132" y="226" fill="white" font-family="monospace" font-size="14" font-weight="800">47</text>
-                <text x="132" y="239" fill="#3DBF7F" font-family="sans-serif" font-size="8">this month</text>
+                <rect x="26" y="188" width="80" height="58" rx="14" fill="#FFFFFF" stroke="#E6E6E6" stroke-width="1"/>
+                <text x="40" y="208" fill="#15803D" font-family="sans-serif" font-size="8">Revenue</text>
+                <text x="40" y="226" fill="#111111" font-family="monospace" font-size="14" font-weight="800">$8,420</text>
+                <text x="40" y="239" fill="#15803D" font-family="sans-serif" font-size="8">+12.4% ↑</text>
+                <rect x="118" y="188" width="84" height="58" rx="14" fill="#FFFFFF" stroke="#E6E6E6" stroke-width="1"/>
+                <text x="132" y="208" fill="#15803D" font-family="sans-serif" font-size="8">Jobs Done</text>
+                <text x="132" y="226" fill="#111111" font-family="monospace" font-size="14" font-weight="800">47</text>
+                <text x="132" y="239" fill="#15803D" font-family="sans-serif" font-size="8">this month</text>
                 <!-- Recent activity header -->
-                <text x="26" y="266" fill="#4A5268" font-family="sans-serif" font-size="8" font-weight="700" letter-spacing="1">RECENT PAYMENTS</text>
+                <text x="26" y="266" fill="#3F3F46" font-family="sans-serif" font-size="8" font-weight="700" letter-spacing="1">RECENT PAYMENTS</text>
                 <!-- Activity items -->
-                <rect x="26" y="274" width="168" height="36" rx="10" fill="#141920"/>
-                <circle cx="42" cy="292" r="9" fill="rgba(61,191,127,0.15)"/>
-                <text x="42" y="296" fill="#3DBF7F" font-family="sans-serif" font-size="9" text-anchor="middle">✓</text>
-                <text x="58" y="289" fill="white" font-family="sans-serif" font-size="9" font-weight="700">Johnson Residence</text>
-                <text x="58" y="302" fill="#7A8499" font-family="sans-serif" font-size="8">just now</text>
-                <text x="186" y="296" fill="#C9A84C" font-family="monospace" font-size="10" font-weight="800" text-anchor="end">$185</text>
-                <rect x="26" y="316" width="168" height="36" rx="10" fill="#141920"/>
-                <circle cx="42" cy="334" r="9" fill="rgba(61,191,127,0.15)"/>
-                <text x="42" y="338" fill="#3DBF7F" font-family="sans-serif" font-size="9" text-anchor="middle">✓</text>
-                <text x="58" y="331" fill="white" font-family="sans-serif" font-size="9" font-weight="700">Martinez Lawn</text>
-                <text x="58" y="344" fill="#7A8499" font-family="sans-serif" font-size="8">2m ago</text>
-                <text x="186" y="338" fill="#C9A84C" font-family="monospace" font-size="10" font-weight="800" text-anchor="end">$240</text>
-                <rect x="26" y="358" width="168" height="36" rx="10" fill="#141920"/>
-                <circle cx="42" cy="376" r="9" fill="rgba(61,191,127,0.15)"/>
-                <text x="42" y="380" fill="#3DBF7F" font-family="sans-serif" font-size="9" text-anchor="middle">✓</text>
-                <text x="58" y="373" fill="white" font-family="sans-serif" font-size="9" font-weight="700">Kim Property</text>
-                <text x="58" y="386" fill="#7A8499" font-family="sans-serif" font-size="8">18m ago</text>
-                <text x="186" y="380" fill="#C9A84C" font-family="monospace" font-size="10" font-weight="800" text-anchor="end">$320</text>
+                <rect x="26" y="274" width="168" height="36" rx="10" fill="#FFFFFF"/>
+                <circle cx="42" cy="292" r="9" fill="#E8F8EE"/>
+                <text x="42" y="296" fill="#15803D" font-family="sans-serif" font-size="9" text-anchor="middle">✓</text>
+                <text x="58" y="289" fill="#111111" font-family="sans-serif" font-size="9" font-weight="700">Johnson Residence</text>
+                <text x="58" y="302" fill="#3F3F46" font-family="sans-serif" font-size="8">just now</text>
+                <text x="186" y="296" fill="#15803D" font-family="monospace" font-size="10" font-weight="800" text-anchor="end">$185</text>
+                <rect x="26" y="316" width="168" height="36" rx="10" fill="#FFFFFF"/>
+                <circle cx="42" cy="334" r="9" fill="#E8F8EE"/>
+                <text x="42" y="338" fill="#15803D" font-family="sans-serif" font-size="9" text-anchor="middle">✓</text>
+                <text x="58" y="331" fill="#111111" font-family="sans-serif" font-size="9" font-weight="700">Martinez Lawn</text>
+                <text x="58" y="344" fill="#3F3F46" font-family="sans-serif" font-size="8">2m ago</text>
+                <text x="186" y="338" fill="#15803D" font-family="monospace" font-size="10" font-weight="800" text-anchor="end">$240</text>
+                <rect x="26" y="358" width="168" height="36" rx="10" fill="#FFFFFF"/>
+                <circle cx="42" cy="376" r="9" fill="#E8F8EE"/>
+                <text x="42" y="380" fill="#15803D" font-family="sans-serif" font-size="9" text-anchor="middle">✓</text>
+                <text x="58" y="373" fill="#111111" font-family="sans-serif" font-size="9" font-weight="700">Kim Property</text>
+                <text x="58" y="386" fill="#3F3F46" font-family="sans-serif" font-size="8">18m ago</text>
+                <text x="186" y="380" fill="#15803D" font-family="monospace" font-size="10" font-weight="800" text-anchor="end">$320</text>
               </svg>
             </div>
             <div class="app-screen-label">Owner Dashboard</div>
@@ -828,7 +627,7 @@
         <p class="price-fine">
           Fees come out of the business payout. They are not added to the customer total. If a job is paid in more than one charge, such as a deposit and a remaining balance, the fee applies to each charge. Processing fees are not returned when you refund a payment.<br>
           Money usually reaches the bank about 2 business days after the charge. A first payout can take longer.<br>
-          Already have an account? <a href="https://app.servaiapay.com/login" style="color:var(--gold);">Log in</a>
+          Already have an account? <a href="https://app.servaiapay.com/login" style="color:#15803D;">Log in</a>
         </p>
       </div>
     </section>
@@ -852,15 +651,15 @@
       <a class="brand" href="/" aria-label="Servaia"><svg class="brand-full" xmlns="http://www.w3.org/2000/svg" width="1149.52" height="216.4" viewBox="0 0 1149.52 216.4" role="img" aria-label="Servaia"><title>Servaia</title>
 <g transform="translate(4 12.40)">
 <path d="M26 5H168.775A100 100 0 0 0 168.775 195H26A26 26 0 0 1 0 169V31A26 26 0 0 1 26 5Z" fill="#1DB954"/>
-<rect x="23" y="33" width="62" height="24" rx="12" fill="#FFFFFF"/>
-<circle cx="200" cy="100" r="88" fill="none" stroke="#FFFFFF" stroke-width="24"/>
+<rect x="23" y="33" width="62" height="24" rx="12" fill="#111111"/>
+<circle cx="200" cy="100" r="88" fill="none" stroke="#111111" stroke-width="24"/>
 <path d="M160 102L184 126L240 70" fill="none" stroke="#1DB954" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
-<path transform="translate(356.000 -8.400) scale(0.207664) translate(-36.324 801.000)" fill="#FFFFFF" d="M64 -183L169 -183Q201 -183 205.7 -164.1Q212.4 -147.7 228 -136Q252 -118 287 -118Q319 -118 336.5 -130.5Q354 -143 354 -163Q354 -187 329 -198.5Q304 -210 248 -224Q188 -238 148 -253.5Q108 -269 79 -302.5Q50 -336 50 -393Q50 -441 76.5 -480.5Q103 -520 154.5 -543Q206 -566 277 -566Q382 -566 442.5 -514Q491.5 -471.9 506.7 -407.5Q512 -376 480 -376L386 -376Q354 -376 349.3 -394.2Q342.7 -410.8 328.5 -422Q307 -439 272 -439Q242 -439 226 -427.5Q210 -416 210 -396Q210 -372 235.5 -360Q261 -348 315 -336Q377 -320 416 -304.5Q455 -289 484.5 -254.5Q514 -220 515 -162Q515 -113 487.5 -74.5Q460 -36 408.5 -14Q357 8 289 8Q216 8 159 -17Q102 -42 69 -85.5Q45.9 -115.9 37 -151.4Q32 -183 64 -183ZM1111 -238L788 -238Q756 -238 761.1 -207.5Q769.3 -177.3 789.5 -158.5Q819 -131 862 -131Q907.6 -131 933.4 -158.4Q951 -185 983 -185L1101 -185Q1133 -185 1123.2 -154.6Q1108.6 -117.5 1082.5 -86Q1046 -42 991 -17Q936 8 868 8Q786 8 722 -27Q658 -62 622 -127Q586 -192 586 -279Q586 -366 621.5 -431Q657 -496 721 -531Q785 -566 868 -566Q949 -566 1012 -532Q1075 -498 1110.5 -435Q1146 -372 1146 -288Q1146 -272.2 1144.7 -255.5Q1143 -238 1111 -238ZM967.7 -360.3Q961 -385.6 941 -403Q911 -429 866 -429Q823 -429 793.5 -404Q773.6 -387.1 763.9 -360.7Q757 -333 789 -333L939 -333Q971 -333 967.7 -360.3ZM1582 -532L1582 -415Q1582 -383 1565.5 -383L1535 -383Q1471 -383 1439 -355.5Q1407 -328 1407 -259L1407 -32Q1407 0 1375 0L1268 0Q1236 0 1236 -32L1236 -526Q1236 -558 1268 -558L1375 -558Q1407 -558 1407 -526L1407 -497Q1407 -465 1426.1 -490.6Q1450.4 -518.9 1482 -537.5Q1513.6 -556.1 1550.1 -561.6Q1582 -564 1582 -532ZM1924.3 -190.6L2026.7 -527.4Q2036 -558 2068 -558L2186 -558Q2218 -558 2207.3 -527.8L2030.7 -30.2Q2020 0 1988 0L1841 0Q1809 0 1798.3 -30.2L1621.7 -527.8Q1611 -558 1643 -558L1762 -558Q1794 -558 1803.3 -527.4L1905.7 -190.6Q1915 -160 1924.3 -190.6ZM2502 -566Q2561 -566 2605.5 -542Q2634.4 -526.4 2654.7 -504.5Q2674 -479 2674 -506.7L2674 -530.4Q2674 -558 2706 -558L2813 -558Q2845 -558 2845 -526L2845 -32Q2845 0 2813 0L2706 0Q2674 0 2674 -27.6L2674 -51.4Q2674 -79 2654.4 -53.8Q2633.6 -31.7 2604.5 -16Q2560 8 2501 8Q2433 8 2377 -27.5Q2321 -63 2288.5 -128.5Q2256 -194 2256 -280Q2256 -366 2288.5 -431Q2321 -496 2377 -531Q2433 -566 2502 -566ZM2552 -417Q2501 -417 2465.5 -380.5Q2430 -344 2430 -280Q2430 -216 2465.5 -178.5Q2501 -141 2552 -141Q2603 -141 2638.5 -178Q2674 -215 2674 -279Q2674 -343 2638.5 -380Q2603 -417 2552 -417ZM2953 -708Q2953 -748 2981.5 -774.5Q3010 -801 3055 -801Q3099 -801 3127.5 -774.5Q3156 -748 3156 -708Q3156 -669 3127.5 -642.5Q3099 -616 3055 -616Q3010 -616 2981.5 -642.5Q2953 -669 2953 -708ZM3140 -526L3140 -32Q3140 0 3108 0L3001 0Q2969 0 2969 -32L2969 -526Q2969 -558 3001 -558L3108 -558Q3140 -558 3140 -526ZM3476 -566Q3535 -566 3579.5 -542Q3608.4 -526.4 3628.7 -504.5Q3648 -479 3648 -506.7L3648 -530.4Q3648 -558 3680 -558L3787 -558Q3819 -558 3819 -526L3819 -32Q3819 0 3787 0L3680 0Q3648 0 3648 -27.6L3648 -51.4Q3648 -79 3628.4 -53.8Q3607.6 -31.7 3578.5 -16Q3534 8 3475 8Q3407 8 3351 -27.5Q3295 -63 3262.5 -128.5Q3230 -194 3230 -280Q3230 -366 3262.5 -431Q3295 -496 3351 -531Q3407 -566 3476 -566ZM3526 -417Q3475 -417 3439.5 -380.5Q3404 -344 3404 -280Q3404 -216 3439.5 -178.5Q3475 -141 3526 -141Q3577 -141 3612.5 -178Q3648 -215 3648 -279Q3648 -343 3612.5 -380Q3577 -417 3526 -417Z"/>
+<path transform="translate(356.000 -8.400) scale(0.207664) translate(-36.324 801.000)" fill="#111111" d="M64 -183L169 -183Q201 -183 205.7 -164.1Q212.4 -147.7 228 -136Q252 -118 287 -118Q319 -118 336.5 -130.5Q354 -143 354 -163Q354 -187 329 -198.5Q304 -210 248 -224Q188 -238 148 -253.5Q108 -269 79 -302.5Q50 -336 50 -393Q50 -441 76.5 -480.5Q103 -520 154.5 -543Q206 -566 277 -566Q382 -566 442.5 -514Q491.5 -471.9 506.7 -407.5Q512 -376 480 -376L386 -376Q354 -376 349.3 -394.2Q342.7 -410.8 328.5 -422Q307 -439 272 -439Q242 -439 226 -427.5Q210 -416 210 -396Q210 -372 235.5 -360Q261 -348 315 -336Q377 -320 416 -304.5Q455 -289 484.5 -254.5Q514 -220 515 -162Q515 -113 487.5 -74.5Q460 -36 408.5 -14Q357 8 289 8Q216 8 159 -17Q102 -42 69 -85.5Q45.9 -115.9 37 -151.4Q32 -183 64 -183ZM1111 -238L788 -238Q756 -238 761.1 -207.5Q769.3 -177.3 789.5 -158.5Q819 -131 862 -131Q907.6 -131 933.4 -158.4Q951 -185 983 -185L1101 -185Q1133 -185 1123.2 -154.6Q1108.6 -117.5 1082.5 -86Q1046 -42 991 -17Q936 8 868 8Q786 8 722 -27Q658 -62 622 -127Q586 -192 586 -279Q586 -366 621.5 -431Q657 -496 721 -531Q785 -566 868 -566Q949 -566 1012 -532Q1075 -498 1110.5 -435Q1146 -372 1146 -288Q1146 -272.2 1144.7 -255.5Q1143 -238 1111 -238ZM967.7 -360.3Q961 -385.6 941 -403Q911 -429 866 -429Q823 -429 793.5 -404Q773.6 -387.1 763.9 -360.7Q757 -333 789 -333L939 -333Q971 -333 967.7 -360.3ZM1582 -532L1582 -415Q1582 -383 1565.5 -383L1535 -383Q1471 -383 1439 -355.5Q1407 -328 1407 -259L1407 -32Q1407 0 1375 0L1268 0Q1236 0 1236 -32L1236 -526Q1236 -558 1268 -558L1375 -558Q1407 -558 1407 -526L1407 -497Q1407 -465 1426.1 -490.6Q1450.4 -518.9 1482 -537.5Q1513.6 -556.1 1550.1 -561.6Q1582 -564 1582 -532ZM1924.3 -190.6L2026.7 -527.4Q2036 -558 2068 -558L2186 -558Q2218 -558 2207.3 -527.8L2030.7 -30.2Q2020 0 1988 0L1841 0Q1809 0 1798.3 -30.2L1621.7 -527.8Q1611 -558 1643 -558L1762 -558Q1794 -558 1803.3 -527.4L1905.7 -190.6Q1915 -160 1924.3 -190.6ZM2502 -566Q2561 -566 2605.5 -542Q2634.4 -526.4 2654.7 -504.5Q2674 -479 2674 -506.7L2674 -530.4Q2674 -558 2706 -558L2813 -558Q2845 -558 2845 -526L2845 -32Q2845 0 2813 0L2706 0Q2674 0 2674 -27.6L2674 -51.4Q2674 -79 2654.4 -53.8Q2633.6 -31.7 2604.5 -16Q2560 8 2501 8Q2433 8 2377 -27.5Q2321 -63 2288.5 -128.5Q2256 -194 2256 -280Q2256 -366 2288.5 -431Q2321 -496 2377 -531Q2433 -566 2502 -566ZM2552 -417Q2501 -417 2465.5 -380.5Q2430 -344 2430 -280Q2430 -216 2465.5 -178.5Q2501 -141 2552 -141Q2603 -141 2638.5 -178Q2674 -215 2674 -279Q2674 -343 2638.5 -380Q2603 -417 2552 -417ZM2953 -708Q2953 -748 2981.5 -774.5Q3010 -801 3055 -801Q3099 -801 3127.5 -774.5Q3156 -748 3156 -708Q3156 -669 3127.5 -642.5Q3099 -616 3055 -616Q3010 -616 2981.5 -642.5Q2953 -669 2953 -708ZM3140 -526L3140 -32Q3140 0 3108 0L3001 0Q2969 0 2969 -32L2969 -526Q2969 -558 3001 -558L3108 -558Q3140 -558 3140 -526ZM3476 -566Q3535 -566 3579.5 -542Q3608.4 -526.4 3628.7 -504.5Q3648 -479 3648 -506.7L3648 -530.4Q3648 -558 3680 -558L3787 -558Q3819 -558 3819 -526L3819 -32Q3819 0 3787 0L3680 0Q3648 0 3648 -27.6L3648 -51.4Q3648 -79 3628.4 -53.8Q3607.6 -31.7 3578.5 -16Q3534 8 3475 8Q3407 8 3351 -27.5Q3295 -63 3262.5 -128.5Q3230 -194 3230 -280Q3230 -366 3262.5 -431Q3295 -496 3351 -531Q3407 -566 3476 -566ZM3526 -417Q3475 -417 3439.5 -380.5Q3404 -344 3404 -280Q3404 -216 3439.5 -178.5Q3475 -141 3526 -141Q3577 -141 3612.5 -178Q3648 -215 3648 -279Q3648 -343 3612.5 -380Q3577 -417 3526 -417Z"/>
 </g>
 </svg>
 <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="-7.89 -57.89 315.79 315.79" role="img" aria-label="Servaia"><title>Servaia</title>
 <path d="M18 15H118A110 110 0 0 0 118 185H18Q0 185 0 167V33Q0 15 18 15Z" fill="#1DB954"/>
-<circle cx="200" cy="100" r="85" fill="none" stroke="#FFFFFF" stroke-width="30"/>
+<circle cx="200" cy="100" r="85" fill="none" stroke="#111111" stroke-width="30"/>
 <path d="M160 101L184 127L239 71" fill="none" stroke="#1DB954" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 
