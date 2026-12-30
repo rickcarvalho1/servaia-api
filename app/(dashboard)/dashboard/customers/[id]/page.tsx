@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import MarkPaidForm from '@/components/ui/MarkPaidForm'
+import NeedsReviewCard from '@/components/ui/NeedsReviewCard'
 import { collectionLabel, remainingBalance } from '@/lib/offline-payments'
 
 export default function CustomerDetailPage() {
@@ -118,7 +119,12 @@ export default function CustomerDetailPage() {
               <span>{job.job_services?.map((s: any) => s.name).join(', ') || 'Job'}</span>
               <span>{collectionLabel(job)}</span>
             </Link>
-            {['unpaid', 'partial', 'needs_review'].includes(job.payment_status) && (
+            {job.payment_status === 'needs_review' && (
+              <div className="mt-3">
+                <NeedsReviewCard jobId={job.id} onDone={load} />
+              </div>
+            )}
+            {['unpaid', 'partial'].includes(job.payment_status) && (
               <div className="mt-3">
                 <MarkPaidForm jobId={job.id} remaining={remainingBalance(job)} onDone={load} />
               </div>

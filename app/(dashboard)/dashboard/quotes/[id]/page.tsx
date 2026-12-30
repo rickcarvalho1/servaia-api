@@ -63,65 +63,63 @@ export default function QuoteDetailPage() {
     }
   }
 
-  if (!quote && !error) return <div className="p-8 text-sm text-[#6B7490]">Loading quote...</div>
-  if (!quote) return <div className="p-8 text-sm text-red-700">{error}</div>
+  if (!quote && !error) return <div className="sv-page sv-muted">Loading quote…</div>
+  if (!quote) return <div className="sv-page sv-error">{error}</div>
 
   const locked = quote.status !== 'draft'
   const lines = quote.quote_line_items || []
   const customer = quote.customers || {}
 
   return (
-    <div className="p-4 lg:p-8 max-w-3xl mx-auto space-y-6">
-      <Link href="/dashboard/quotes" className="text-sm text-[#6B7490]">← Quotes</Link>
+    <div className="sv-page space-y-4">
+      <Link href="/dashboard/quotes" className="text-sm sv-muted">Quotes</Link>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-[var(--foreground)]" >
-            {customer.full_name || customer.name || 'Quote'}
-          </h1>
-          <p className="text-sm text-[#6B7490] capitalize mt-1">{quote.status}{locked ? ' · locked' : ''}</p>
+          <h1 className="sv-title">{customer.full_name || customer.name || 'Quote'}</h1>
+          <p className="sv-muted text-sm capitalize mt-1">{quote.status}{locked ? ' · locked' : ''}</p>
         </div>
-        <div className="text-2xl font-bold font-mono">{money(quote.total_cents)}</div>
+        <div className="text-2xl font-bold">{money(quote.total_cents)}</div>
       </div>
 
-      {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
-      {message && <div className="p-3 rounded-lg bg-green-50 text-green-800 text-sm break-all">{message}</div>}
+      {error && <p className="sv-error">{error}</p>}
+      {message && <p className="sv-card text-sm break-all">{message}</p>}
 
-      <div className="bg-white rounded-xl border border-[var(--line)] p-5 space-y-3">
+      <div className="sv-card space-y-3">
         {lines.map((line: any) => (
           <div key={line.id} className="flex justify-between text-sm">
             <span>{line.description}{Number(line.quantity) !== 1 ? ` × ${line.quantity}` : ''}</span>
-            <span className="font-mono">{money(Math.round(Number(line.quantity) * line.unit_price_cents))}</span>
+            <span>{money(Math.round(Number(line.quantity) * line.unit_price_cents))}</span>
           </div>
         ))}
         <div className="border-t border-[var(--line)] pt-3 flex justify-between text-sm">
           <span>Deposit</span>
-          <span className="font-mono">{money(quote.deposit_cents)} · {quote.deposit_status}</span>
+          <span>{money(quote.deposit_cents)} · {quote.deposit_status}</span>
         </div>
         <div className="flex justify-between text-sm font-semibold">
           <span>Remaining after deposit</span>
-          <span className="font-mono">{money(Math.max(0, quote.total_cents - (quote.deposit_status === 'paid' ? quote.deposit_cents : 0)))}</span>
+          <span>{money(Math.max(0, quote.total_cents - (quote.deposit_status === 'paid' ? quote.deposit_cents : 0)))}</span>
         </div>
-        {quote.notes && <p className="text-sm text-[#6B7490] pt-2">{quote.notes}</p>}
+        {quote.notes && <p className="sv-muted text-sm pt-2">{quote.notes}</p>}
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="sv-action space-y-2">
         {(quote.status === 'draft' || quote.status === 'sent') && (
-          <button onClick={send} disabled={busy} className="px-4 py-2.5 bg-[var(--foreground)] text-white rounded-lg text-sm font-semibold disabled:opacity-50">
+          <button onClick={send} disabled={busy} className="sv-btn sv-btn-primary w-full">
             {quote.status === 'sent' ? 'Resend link' : 'Send quote'}
           </button>
         )}
         {quote.deposit_status === 'paid' && (
-          <button onClick={refundDeposit} disabled={busy} className="px-4 py-2.5 border border-[var(--line)] rounded-lg text-sm font-semibold disabled:opacity-50">
+          <button onClick={refundDeposit} disabled={busy} className="sv-btn sv-btn-secondary w-full">
             Refund deposit
           </button>
         )}
         {quote.job_id && (
-          <Link href={`/dashboard/jobs/${quote.job_id}`} className="px-4 py-2.5 border border-[var(--line)] rounded-lg text-sm font-semibold">
+          <Link href={`/dashboard/jobs/${quote.job_id}`} className="sv-btn sv-btn-secondary w-full">
             View job
           </Link>
         )}
       </div>
-      <p className="text-xs text-[#6B7490]">Approved quotes cannot be edited. When the job is marked done, only the remaining balance is charged. Payouts take about 2 business days.</p>
+      <p className="sv-muted text-sm">Approved quotes cannot be edited. When the job is marked done, only the remaining balance is charged. Payouts take about 2 business days.</p>
     </div>
   )
 }

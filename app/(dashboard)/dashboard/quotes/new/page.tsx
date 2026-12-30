@@ -4,20 +4,23 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import CustomerPick, { ServicePick } from '@/components/ui/CustomerPick'
 
-type Line = { description: string; quantity: string; price: string }
+type Line = { serviceId: string; description: string; quantity: string; price: string }
 
 export default function NewQuotePage() {
   const router = useRouter()
   const supabase = createClient()
   const [customers, setCustomers] = useState<any[]>([])
-  const [customerId, setCustomerId] = useState('')
-  const [lines, setLines] = useState<Line[]>([{ description: '', quantity: '1', price: '' }])
+  const [customer, setCustomer] = useState<any>(null)
+  const [catalog, setCatalog] = useState<any[]>([])
+  const [picked, setPicked] = useState<Record<string, boolean>>({})
+  const [prices, setPrices] = useState<Record<string, number>>({})
+  const [quantities, setQuantities] = useState<Record<string, string>>({})
   const [deposit, setDeposit] = useState('')
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [catalog, setCatalog] = useState<any[]>([])
 
   useEffect(() => {
     async function load() {
@@ -31,27 +34,36 @@ export default function NewQuotePage() {
     load()
   }, [])
 
-  useEffect(() => {
-    if (!customerId) return
-    fetch(`/api/pricing?customerId=${customerId}`)
-      .then(res => res.json())
-      .then(data => {
-        const prices = data.prices || []
-        setCatalog(prices)
-        if (prices[0]) setLines([{ description: prices[0].name, quantity: '1', price: String(prices[0].price) }])
-      })
-      .catch(() => setCatalog([]))
-  }, [customerId])
+  async function chooseCustomer(next: any) {
+    setCustomer(next)
+    setPicked({})
+    const res = await fetch(`/api/pricing?customerId=${next.id}`)
+    const data = await res.json()
+    const rows = data.prices || []
+    setCatalog(rows)
+    const map: Record<string, number> = {}
+    const qty: Record<string, string> = {}
+    for (const row of rows) {
+      map[row.serviceId] = Number(row.price)
+      qty[row.serviceId] = '1'
+    }
+    setPrices(map)
+    setQuantities(qty)
+  }
+
+  const lines: Line[] = catalog.filter((item) => picked[item.serviceId]).map((item) => ({
+    serviceId: item.serviceId,
+    description: item.name,
+    quantity: quantities[item.serviceId] || '1',
+    price: String(prices[item.serviceId] ?? item.price ?? 0),
+  }))
 
   const total = useMemo(() => {
     return lines.reduce((sum, line) => sum + (parseFloat(line.quantity) || 0) * (parseFloat(line.price) || 0), 0)
   }, [lines])
 
-  function updateLine(index: number, field: keyof Line, value: string) {
-    setLines((prev) => prev.map((line, i) => (i === index ? { ...line, [field]: value } : line)))
-  }
-
   async function save(send: boolean) {
+    if (!customer) return
     setBusy(true)
     setError('')
     try {
@@ -59,7 +71,7 @@ export default function NewQuotePage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customerId,
+          customerId: customer.id,
           notes,
           deposit: deposit || 0,
           lineItems: lines.map((line) => ({
@@ -71,13 +83,11 @@ export default function NewQuotePage() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Could not save quote')
-
       if (send) {
         const sendRes = await fetch(`/api/quotes/${data.quote.id}/send`, { method: 'POST' })
         const sent = await sendRes.json()
         if (!sendRes.ok) throw new Error(sent.error || 'Quote saved, but the link could not be sent')
       }
-
       router.push(`/dashboard/quotes/${data.quote.id}`)
     } catch (err: any) {
       setError(err.message)
@@ -87,87 +97,59 @@ export default function NewQuotePage() {
   }
 
   return (
-    <div className="p-4 lg:p-8 max-w-3xl mx-auto space-y-6">
-      <Link href="/dashboard/quotes" className="text-sm text-[#6B7490]">← Quotes</Link>
-      <div>
-        <h1 className="text-3xl font-bold text-[var(--foreground)]" >New quote</h1>
-        <p className="text-sm sv-muted mt-1">Choose a customer, then tap their services.</p>
-      </div>
-
-      {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
-
-      <div className="bg-white rounded-xl border border-[var(--line)] p-5 space-y-4">
-        <label className="block text-sm font-semibold">Customer</label>
-        <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="w-full px-3 py-2 border border-[var(--line)] rounded-lg">
-          <option value="">Select customer</option>
-          {customers.map((customer) => (
-            <option key={customer.id} value={customer.id}>{customer.full_name || customer.name}</option>
-          ))}
-        </select>
-        {customers.length === 0 && (
-          <p className="text-sm text-[#6B7490]">Add a customer first. The Free plan still uses the 10-customer cap.</p>
-        )}
-      </div>
-
-      <div className="bg-white rounded-xl border border-[var(--line)] p-5 space-y-3">
-        <h2 className="font-semibold text-[var(--foreground)]">Line items</h2>
-        {catalog.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {catalog.map((item) => (
-              <button key={item.serviceId} type="button" className="px-3 py-2 border rounded-lg text-sm" onClick={() => setLines((prev) => [...prev.filter(line => line.description || line.price), { description: item.name, quantity: '1', price: String(item.price) }])}>
-                {item.name} ${Number(item.price).toFixed(2)}
-              </button>
+    <div className="sv-page space-y-4">
+      <Link href="/dashboard/quotes" className="text-sm sv-muted">Quotes</Link>
+      <h1 className="sv-title">New quote</h1>
+      {error && <p className="sv-error">{error}</p>}
+      {customers.length === 0 ? (
+        <div className="sv-card space-y-3">
+          <p>Add a customer first.</p>
+          <Link href="/dashboard/customers/new" className="sv-btn sv-btn-primary">Add customer</Link>
+        </div>
+      ) : (
+        <CustomerPick customers={customers} selectedId={customer?.id} onPick={chooseCustomer} />
+      )}
+      {customer && (
+        <ServicePick
+          services={catalog.map((item) => ({ id: item.serviceId, name: item.name, default_price: item.price }))}
+          prices={prices}
+          picked={picked}
+          onToggle={(service) => setPicked((prev) => ({ ...prev, [service.id]: !prev[service.id] }))}
+        />
+      )}
+      {customer && (
+        <details className="sv-card">
+          <summary className="font-semibold">Quantity, deposit, and notes</summary>
+          <div className="space-y-3 mt-3">
+            {lines.map((line) => (
+              <label key={line.serviceId} className="block text-sm">Quantity for {line.description}
+                <input className="sv-input mt-1" value={line.quantity} onChange={(e) => setQuantities((prev) => ({ ...prev, [line.serviceId]: e.target.value }))} />
+              </label>
             ))}
-          </div>
-        )}
-        {lines.filter((line) => line.description || line.price).map((line, index) => (
-          <div key={index} className="flex justify-between text-sm">
-            <span>{line.description}</span>
-            <span>${Number(line.price || 0).toFixed(2)}</span>
-          </div>
-        ))}
-        <details>
-          <summary className="text-sm font-semibold">Quantity, deposit, and notes</summary>
-          {lines.map((line, index) => (
-            <label key={index} className="block text-sm mt-2">Quantity for {line.description || 'line'}
-              <input className="sv-input mt-1" value={line.quantity} onChange={(e) => updateLine(index, 'quantity', e.target.value)} />
+            <label className="block text-sm">Deposit
+              <input className="sv-input mt-1" value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="0.00" />
             </label>
-          ))}
+            <p className="sv-muted text-sm">If you set a deposit, the customer pays it when they approve. The remaining balance is charged when the job is marked done.</p>
+            <label className="block text-sm">Notes
+              <textarea className="sv-input mt-1 py-3" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </label>
+          </div>
         </details>
-        <button type="button" onClick={() => setLines((prev) => [...prev, { description: '', quantity: '1', price: '' }])} className="text-sm font-semibold text-[#4F8EF7]">
-          + Add line item
-        </button>
-      </div>
-
-      <div className="bg-white rounded-xl border border-[var(--line)] p-5 space-y-4">
-        <div>
-          <label className="block text-sm font-semibold">Deposit</label>
-          <input value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="0.00"
-            className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" />
-          <p className="text-xs text-[#6B7490] mt-2">If you set a deposit, the customer pays it when they approve. The remaining balance is charged when the job is marked done.</p>
-        </div>
-        <div>
-          <label className="block text-sm font-semibold">Notes</label>
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3}
-            className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" />
-        </div>
-        <div className="flex items-center justify-between border-t border-[var(--line)] pt-4">
-          <div>
-            <div className="text-xs text-[#6B7490]">Preview total</div>
-            <div className="text-2xl font-bold font-mono">${total.toFixed(2)}</div>
+      )}
+      {customer && (
+        <div className="sv-action space-y-2">
+          <div className="flex justify-between font-semibold">
+            <span>Total</span>
+            <span>${total.toFixed(2)}</span>
           </div>
-          <div className="flex gap-2">
-            <button onClick={() => save(false)} disabled={busy || !customerId || total <= 0}
-              className="text-sm underline disabled:opacity-50">
-              Save draft
-            </button>
-            <button onClick={() => save(true)} disabled={busy || !customerId || total <= 0}
-              className="sv-btn sv-btn-primary">
-              {busy ? 'Saving…' : 'Save and send'}
-            </button>
-          </div>
+          <button onClick={() => save(true)} disabled={busy || total <= 0} className="sv-btn sv-btn-primary w-full">
+            {busy ? 'Saving…' : 'Save and send'}
+          </button>
+          <button onClick={() => save(false)} disabled={busy || total <= 0} className="text-sm underline disabled:opacity-50">
+            Save draft
+          </button>
         </div>
-      </div>
+      )}
     </div>
   )
 }

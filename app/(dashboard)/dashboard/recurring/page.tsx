@@ -80,81 +80,84 @@ export default function RecurringPage() {
 
   if (upgrade) {
     return (
-      <div className="p-8 max-w-2xl">
-        <h1 className="text-3xl font-bold mb-3">Recurring billing</h1>
-        <p className="text-[#6B7490] mb-4">{error}</p>
-        <Link href="/dashboard/billing" className="inline-block px-4 py-2 bg-[var(--foreground)] text-white rounded-lg">Upgrade to Pro</Link>
+      <div className="sv-page space-y-4">
+        <h1 className="sv-title">Repeat billing</h1>
+        <p>{error}</p>
+        <Link href="/dashboard/billing" className="sv-btn sv-btn-primary">Upgrade to Pro</Link>
       </div>
     )
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-[var(--foreground)]">Recurring billing</h1>
-        <p className="text-sm text-[#6B7490] mt-1">Charge a saved card or bank account on a schedule. Servaia runs the charge; Stripe Billing is not used for customer jobs.</p>
-      </div>
+    <div className="sv-page space-y-4">
+      <Link href="/dashboard/money" className="text-sm sv-muted">Money</Link>
+      <h1 className="sv-title">Repeat billing</h1>
+      <p className="sv-muted text-sm">Charge a saved card or bank account on a schedule.</p>
+      {error && <p className="sv-error">{error}</p>}
 
-      {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
-
-      <form onSubmit={createPlan} className="bg-white border border-[var(--line)] rounded-xl p-6 space-y-4">
-        <h2 className="font-semibold">New recurring plan</h2>
-        <select required value={form.customerId} onChange={e => {
-          const customerId = e.target.value
-          setForm({ ...form, customerId })
-          if (!customerId) return
-          fetch(`/api/pricing?customerId=${customerId}`).then(res => res.json()).then(data => {
-            const first = (data.prices || [])[0]
-            if (first) setForm(prev => ({ ...prev, customerId, amount: String(first.price), description: first.name }))
-          }).catch(() => {})
-        }}
-          className="w-full px-3 py-2 border border-[var(--line)] rounded-lg">
-          <option value="">Select customer</option>
-          {customers.map(c => (
-            <option key={c.id} value={c.id}>{c.full_name}{c.stripe_payment_method ? '' : ' (no payment method)'}</option>
-          ))}
-        </select>
-        <input required value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}
-          className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" placeholder="Description" />
-        <input required type="number" min="0.50" step="0.01" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })}
-          className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" placeholder="Amount" />
-        <select value={form.frequency} onChange={e => setForm({ ...form, frequency: e.target.value })}
-          className="w-full px-3 py-2 border border-[var(--line)] rounded-lg">
-          <option value="weekly">Weekly</option>
-          <option value="biweekly">Biweekly</option>
-          <option value="monthly">Monthly</option>
-          <option value="custom">Custom</option>
-        </select>
+      <form onSubmit={createPlan} className="sv-card space-y-3">
+        <h2 className="font-semibold">New plan</h2>
+        <label className="block text-sm">Customer
+          <select required className="sv-input mt-1" value={form.customerId} onChange={e => {
+            const customerId = e.target.value
+            setForm({ ...form, customerId })
+            if (!customerId) return
+            fetch(`/api/pricing?customerId=${customerId}`).then(res => res.json()).then(data => {
+              const first = (data.prices || [])[0]
+              if (first) setForm(prev => ({ ...prev, customerId, amount: String(first.price), description: first.name }))
+            }).catch(() => {})
+          }}>
+            <option value="">Select customer</option>
+            {customers.map(c => (
+              <option key={c.id} value={c.id}>{c.full_name}{c.stripe_payment_method ? '' : ' (no payment method)'}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm">Description
+          <input required className="sv-input mt-1" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+        </label>
+        <label className="block text-sm">Amount
+          <input required className="sv-input mt-1" type="number" min="0.50" step="0.01" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} />
+        </label>
+        <label className="block text-sm">How often
+          <select className="sv-input mt-1" value={form.frequency} onChange={e => setForm({ ...form, frequency: e.target.value })}>
+            <option value="weekly">Weekly</option>
+            <option value="biweekly">Biweekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="custom">Custom</option>
+          </select>
+        </label>
         {form.frequency === 'custom' && (
-          <input type="number" min="1" max="365" value={form.customIntervalDays} onChange={e => setForm({ ...form, customIntervalDays: e.target.value })}
-            className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" placeholder="Interval in days" />
+          <label className="block text-sm">Days between charges
+            <input className="sv-input mt-1" type="number" min="1" max="365" value={form.customIntervalDays} onChange={e => setForm({ ...form, customIntervalDays: e.target.value })} />
+          </label>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <input required type="date" value={form.startDate} onChange={e => setForm({ ...form, startDate: e.target.value })}
-            className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" />
-          <input type="date" value={form.endDate} onChange={e => setForm({ ...form, endDate: e.target.value })}
-            className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" />
+          <label className="block text-sm">Start
+            <input required className="sv-input mt-1" type="date" value={form.startDate} onChange={e => setForm({ ...form, startDate: e.target.value })} />
+          </label>
+          <label className="block text-sm">End
+            <input className="sv-input mt-1" type="date" value={form.endDate} onChange={e => setForm({ ...form, endDate: e.target.value })} />
+          </label>
         </div>
-        <button disabled={saving} className="px-4 py-2 bg-[var(--foreground)] text-white rounded-lg disabled:opacity-50">
+        <button disabled={saving} className="sv-btn sv-btn-primary w-full">
           {saving ? 'Saving…' : 'Create plan'}
         </button>
       </form>
 
-      <div className="bg-white border border-[var(--line)] rounded-xl divide-y">
-        {plans.length === 0 && <p className="p-6 text-sm text-[#6B7490]">No recurring plans yet.</p>}
+      <div className="sv-card space-y-3">
+        {plans.length === 0 && <p className="sv-muted text-sm">No recurring plans yet.</p>}
         {plans.map(plan => (
-          <div key={plan.id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-            <div>
-              <p className="font-semibold">{plan.customers?.full_name || plan.customers?.name || 'Customer'}</p>
-              <p className="text-sm text-[#6B7490]">
-                ${(plan.amount_cents / 100).toFixed(2)} · {plan.frequency} · next {plan.next_charge_date} · {plan.status}
-              </p>
-            </div>
+          <div key={plan.id} className="border-t border-[var(--line)] pt-3 first:border-0 first:pt-0 space-y-2">
+            <p className="font-semibold">{plan.customers?.full_name || plan.customers?.name || 'Customer'}</p>
+            <p className="sv-muted text-sm">
+              ${(plan.amount_cents / 100).toFixed(2)} · {plan.frequency} · next {plan.next_charge_date} · {plan.status}
+            </p>
             <div className="flex gap-2">
-              {plan.status === 'active' && <button onClick={() => act(plan.id, 'pause')} className="px-3 py-1.5 border rounded-lg text-sm">Pause</button>}
-              {plan.status === 'paused' && <button onClick={() => act(plan.id, 'resume')} className="px-3 py-1.5 border rounded-lg text-sm">Resume</button>}
+              {plan.status === 'active' && <button onClick={() => act(plan.id, 'pause')} className="sv-btn sv-btn-secondary">Pause</button>}
+              {plan.status === 'paused' && <button onClick={() => act(plan.id, 'resume')} className="sv-btn sv-btn-secondary">Resume</button>}
               {plan.status !== 'cancelled' && plan.status !== 'completed' && (
-                <button onClick={() => act(plan.id, 'cancel')} className="px-3 py-1.5 border rounded-lg text-sm text-red-600">Cancel</button>
+                <button onClick={() => act(plan.id, 'cancel')} className="sv-btn sv-btn-secondary">Cancel</button>
               )}
             </div>
           </div>

@@ -34,7 +34,8 @@ export default function JobsPage() {
   if (loading) return <div className="sv-page sv-muted">Loading…</div>
 
   const upcoming = jobs.filter((job) => job.job_status === 'scheduled')
-  const done = jobs.filter((job) => job.job_status === 'completed')
+  const review = jobs.filter((job) => job.payment_status === 'needs_review')
+  const done = jobs.filter((job) => job.job_status === 'completed' && job.payment_status !== 'needs_review')
 
   return (
     <div className="sv-page space-y-4">
@@ -53,6 +54,17 @@ export default function JobsPage() {
           </Link>
         ))}
       </section>
+      {review.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="font-semibold">Needs review</h2>
+          {review.map((job) => (
+            <Link key={job.id} href={`/dashboard/jobs/${job.id}`} className="sv-card flex justify-between">
+              <span>{job.customers?.full_name || job.customers?.name}</span>
+              <span>Needs review · ${Number(job.amount || 0).toFixed(2)}</span>
+            </Link>
+          ))}
+        </section>
+      )}
       <section className="space-y-2">
         <h2 className="font-semibold">Done</h2>
         {done.length === 0 && <p className="sv-empty">No finished jobs yet.</p>}

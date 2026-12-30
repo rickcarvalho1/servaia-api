@@ -68,7 +68,10 @@ export default function HomePage() {
 
   return (
     <div className="sv-page space-y-6">
-      <h1 className="sv-title">Home</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="sv-title">Home</h1>
+        <Link href="/dashboard/settings" className="lg:hidden sv-btn sv-btn-secondary" aria-label="Settings">⚙</Link>
+      </div>
       {step && (
         <div className="sv-card space-y-3">
           <p className="text-lg font-semibold">{step.title}</p>

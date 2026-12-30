@@ -70,7 +70,7 @@ export default function NewCustomerPage() {
     <div className="sv-page space-y-4">
       <Link href="/dashboard/customers" className="text-sm sv-muted">Customers</Link>
       <h1 className="sv-title">Add customer</h1>
-      <p className="sv-muted text-sm">Name and phone are enough to start. That is 3 taps: name, phone, add.</p>
+      <p className="sv-muted text-sm">Name and phone are enough to start.</p>
       <form onSubmit={save} className="sv-card space-y-3">
         <label className="block text-sm">Name
           <input className="sv-input mt-1" value={name} onChange={(e) => setName(e.target.value)} required />

@@ -4,19 +4,31 @@ import { useEffect, useState } from 'react'
 import PartnerHelp from '@/components/ui/PartnerHelp'
 import MarkPaidForm from '@/components/ui/MarkPaidForm'
 import { toCsv } from '@/lib/csv'
+import { chartLabel, previousPeriodCopy } from '@/lib/reports'
 import Link from 'next/link'
+import NeedsReviewCard from '@/components/ui/NeedsReviewCard'
 
 function ReportChart({ rows }: { rows: Array<{ date?: string; month?: string; amount: number }> }) {
   const max = Math.max(1, ...rows.map((row) => row.amount))
-  const label = rows.map((row) => `${row.date || row.month}: $${row.amount.toFixed(2)}`).join(', ')
+  const label = rows.map((row) => `${chartLabel(row.date || row.month || '')}: $${row.amount.toFixed(2)}`).join(', ')
   return (
-    <div>
-      <div className="flex items-end gap-1 h-28" role="img" aria-label={label || 'No sales in this period'}>
-        {rows.map((row) => (
-          <div key={row.date || row.month} className="flex-1 bg-[var(--accent)] rounded-t" style={{ height: `${Math.max(8, (row.amount / max) * 100)}%` }} title={`${row.date || row.month} $${row.amount.toFixed(2)}`} />
-        ))}
+    <div className="overflow-x-auto">
+      <div className="flex items-end gap-1 h-28 min-w-full" style={{ minWidth: `${Math.max(rows.length * 28, 240)}px` }} role="img" aria-label={label || 'No sales in this period'}>
+        {rows.map((row) => {
+          const key = row.date || row.month || ''
+          return (
+            <div key={key} className="flex-1 flex flex-col items-center justify-end h-full">
+              <div className="w-full bg-[var(--accent)] rounded-t" style={{ height: `${Math.max(8, (row.amount / max) * 100)}%` }} title={`${chartLabel(key)} $${row.amount.toFixed(2)}`} />
+            </div>
+          )
+        })}
       </div>
-      <p className="sv-muted text-sm mt-2">{label || 'No sales in this period.'}</p>
+      <div className="flex gap-1 mt-2" style={{ minWidth: `${Math.max(rows.length * 28, 240)}px` }}>
+        {rows.map((row) => {
+          const key = row.date || row.month || ''
+          return <span key={key} className="flex-1 text-[10px] leading-tight text-center sv-muted">{chartLabel(key)}</span>
+        })}
+      </div>
     </div>
   )
 }
@@ -107,7 +119,7 @@ export default function ReportsPage() {
         <p className="sv-muted text-sm">Net</p>
         <p className="text-4xl font-bold">${data.sales.afterFees.toFixed(2)}</p>
         <p className="sv-muted text-sm">
-          {data.sales.previousAfterFees != null ? `${data.sales.afterFees >= data.sales.previousAfterFees ? 'Up' : 'Down'} from $${Number(data.sales.previousAfterFees).toFixed(2)} last period` : 'No earlier period to compare'}
+          {previousPeriodCopy(period, data.sales.previousAfterFees)}
         </p>
         <ReportChart rows={period === 'year' || period === 'last_year' ? data.sales.byMonth : data.sales.byDay} />
         <div className="space-y-2">
@@ -146,9 +158,16 @@ export default function ReportsPage() {
         <p>Failed payments: {data.unpaid.failedPayments.length}</p>
         <p>Unpaid invoices: {data.unpaid.unpaidInvoices.length}</p>
         {data.unpaid.cashToCollect.map((job: any) => (
-          <div key={job.id} className="border-t border-[var(--line)] pt-3">
-            <p>{job.customers?.full_name || 'Customer'} · {job.payment_status === 'needs_review' ? 'Needs review' : 'Unpaid'} · ${Number(job.amount || 0).toFixed(2)}</p>
-            <MarkPaidForm jobId={job.id} remaining={Number(job.amount || 0) - Number(job.amount_received || 0)} onDone={load} />
+          <div key={job.id} className="border-t border-[var(--line)] pt-3 space-y-3">
+            <Link href={`/dashboard/jobs/${job.id}`} className="flex justify-between">
+              <span>{job.customers?.full_name || 'Customer'}</span>
+              <span>{job.payment_status === 'needs_review' ? 'Needs review' : 'Unpaid'} · ${Number(job.amount || 0).toFixed(2)}</span>
+            </Link>
+            {job.payment_status === 'needs_review' ? (
+              <NeedsReviewCard jobId={job.id} onDone={load} />
+            ) : (
+              <MarkPaidForm jobId={job.id} remaining={Number(job.amount || 0) - Number(job.amount_received || 0)} onDone={load} />
+            )}
           </div>
         ))}
       </section>

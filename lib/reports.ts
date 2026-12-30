@@ -11,7 +11,7 @@ import {
   receivedAmount,
   refundedAmount,
 } from '@/lib/offline-payments'
-import { inDateRange, zonedDateKey } from '@/lib/timezone'
+import { addDaysKey, inDateRange, zonedDateKey } from '@/lib/timezone'
 
 export const REPORT_DEFINITIONS = {
   collected: 'All money received in these dates, including payments that were later refunded. Unpaid jobs and jobs that still need review are not counted.',
@@ -71,6 +71,67 @@ export type ReportInvoice = {
 }
 
 const CARD_OK = new Set(['charged', 'succeeded'])
+
+export function fillDaySeries(start: string | null, end: string | null, amounts: Record<string, number>) {
+  const keys = Object.keys(amounts).sort()
+  const from = start || keys[0]
+  const to = end || keys[keys.length - 1]
+  if (!from || !to) return []
+  const rows: Array<{ date: string; amount: number }> = []
+  let cursor = from
+  while (cursor <= to && rows.length < 400) {
+    rows.push({ date: cursor, amount: amounts[cursor] || 0 })
+    cursor = addDaysKey(cursor, 1)
+  }
+  return rows
+}
+
+export function fillMonthSeries(start: string | null, end: string | null, amounts: Record<string, number>) {
+  const keys = Object.keys(amounts).sort()
+  const from = (start || keys[0] || '').slice(0, 7)
+  const to = (end || keys[keys.length - 1] || '').slice(0, 7)
+  if (!from || !to) return []
+  const rows: Array<{ month: string; amount: number }> = []
+  let year = Number(from.slice(0, 4))
+  let month = Number(from.slice(5, 7))
+  const endYear = Number(to.slice(0, 4))
+  const endMonth = Number(to.slice(5, 7))
+  while ((year < endYear || (year === endYear && month <= endMonth)) && rows.length < 36) {
+    const key = `${year}-${String(month).padStart(2, '0')}`
+    rows.push({ month: key, amount: amounts[key] || 0 })
+    month += 1
+    if (month > 12) {
+      month = 1
+      year += 1
+    }
+  }
+  return rows
+}
+
+export function previousPeriodCopy(period: string, previous: number | null | undefined) {
+  if (previous == null) return 'No earlier period to compare'
+  if (Number(previous) === 0) {
+    if (period === 'today') return 'No sales yesterday'
+    if (period === 'week') return 'No sales last week'
+    if (period === 'month') return 'No sales last month'
+    if (period === 'year' || period === 'last_year') return 'No sales last year'
+    return 'No sales last period'
+  }
+  const word = period === 'today' ? 'yesterday' : period === 'week' ? 'last week' : period === 'month' ? 'last month' : period === 'year' || period === 'last_year' ? 'last year' : 'last period'
+  return `Last ${word.replace('last ', '')}: $${Number(previous).toFixed(2)}`
+}
+
+export function chartLabel(key: string) {
+  if (/^\d{4}-\d{2}$/.test(key)) {
+    const [year, month] = key.split('-').map(Number)
+    return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
+    const [year, month, day] = key.split('-').map(Number)
+    return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+  }
+  return key
+}
 
 export function paymentAmount(payment: ReportPayment): number {
   return receivedAmount(payment)
@@ -280,8 +341,8 @@ export function buildReports(params: {
       afterFees,
       previousCollected: prevCollectedTotal,
       previousAfterFees,
-      byDay: Object.entries(byDay).map(([date, amount]) => ({ date, amount })).sort((a, b) => a.date.localeCompare(b.date)),
-      byMonth: Object.entries(byMonth).map(([month, amount]) => ({ month, amount })).sort((a, b) => a.month.localeCompare(b.month)),
+      byDay: fillDaySeries(params.start, params.end, byDay),
+      byMonth: fillMonthSeries(params.start, params.end, byMonth),
       byService: Object.entries(byService).map(([name, data]) => ({ name, ...data })).sort((a, b) => b.revenue - a.revenue),
       byMethod: Object.entries(byMethod).map(([name, data]) => ({ name, ...data })).sort((a, b) => b.revenue - a.revenue),
     },

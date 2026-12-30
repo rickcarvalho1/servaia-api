@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import MarkPaidForm from '@/components/ui/MarkPaidForm'
+import NeedsReviewCard from '@/components/ui/NeedsReviewCard'
 import JobPaidActions from '@/components/ui/JobPaidActions'
 import JobLiveRefresh from '@/components/ui/JobLiveRefresh'
 import { collectionLabel, remainingBalance } from '@/lib/offline-payments'
@@ -51,7 +52,8 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
           </div>
         ))}
       </div>
-      {['unpaid', 'partial', 'needs_review'].includes(job.payment_status) && (
+      {job.payment_status === 'needs_review' && <NeedsReviewCard jobId={job.id} />}
+      {['unpaid', 'partial'].includes(job.payment_status) && (
         <MarkPaidForm jobId={job.id} remaining={remainingBalance(job)} />
       )}
       <JobPaidActions

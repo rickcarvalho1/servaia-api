@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import CustomerPick, { ServicePick } from '@/components/ui/CustomerPick'
 
 export default function ScheduleJobPage() {
   const router = useRouter()
@@ -77,26 +78,14 @@ export default function ScheduleJobPage() {
     <div className="sv-page space-y-4">
       <Link href="/dashboard/jobs" className="text-sm sv-muted">Jobs</Link>
       <h1 className="sv-title">Schedule a job</h1>
-      <div className="sv-card space-y-2">
-        <p className="font-semibold">Customer</p>
-        {customers.map((row) => (
-          <button key={row.id} className={`sv-btn w-full ${customer?.id === row.id ? 'sv-btn-primary' : 'sv-btn-secondary'}`} onClick={() => chooseCustomer(row)}>
-            {row.full_name || row.name}
-          </button>
-        ))}
-      </div>
+      <CustomerPick customers={customers} selectedId={customer?.id} onPick={chooseCustomer} />
       {customer && (
-        <div className="sv-card space-y-2">
-          <p className="font-semibold">Service</p>
-          {services.map((service) => {
-            const price = prices[service.id] ?? service.default_price
-            return (
-              <button key={service.id} className={`sv-btn w-full ${picked[service.id] ? 'sv-btn-primary' : 'sv-btn-secondary'}`} onClick={() => setPicked((prev) => ({ ...prev, [service.id]: !prev[service.id] }))}>
-                {service.name} · ${Number(price).toFixed(2)}
-              </button>
-            )
-          })}
-        </div>
+        <ServicePick
+          services={services}
+          prices={prices}
+          picked={picked}
+          onToggle={(service) => setPicked((prev) => ({ ...prev, [service.id]: !prev[service.id] }))}
+        />
       )}
       {customer && (
         <div className="sv-card space-y-3">
@@ -109,7 +98,9 @@ export default function ScheduleJobPage() {
         </div>
       )}
       {error && <p className="sv-error">{error}</p>}
-      <button className="sv-btn sv-btn-primary w-full" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Schedule job'}</button>
+      <div className="sv-action">
+        <button className="sv-btn sv-btn-primary w-full" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Schedule job'}</button>
+      </div>
     </div>
   )
 }

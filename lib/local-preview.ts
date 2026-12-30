@@ -120,6 +120,10 @@ function seed(): Record<string, Row[]> {
         payment_method: 'cash_check',
         created_at: '2026-11-01T12:00:00.000Z',
       },
+      { id: 'cust-alex', business_id: PREVIEW_BUSINESS_ID, full_name: 'Alex Fake', name: 'Alex Fake', phone: '555-0103', payment_method: 'cash_check', card_status: 'not_required', created_at: '2026-12-02T12:00:00.000Z' },
+      { id: 'cust-blair', business_id: PREVIEW_BUSINESS_ID, full_name: 'Blair Fake', name: 'Blair Fake', phone: '555-0104', payment_method: 'cash_check', card_status: 'not_required', created_at: '2026-12-03T12:00:00.000Z' },
+      { id: 'cust-drew', business_id: PREVIEW_BUSINESS_ID, full_name: 'Drew Fake', name: 'Drew Fake', phone: '555-0105', payment_method: 'cash_check', card_status: 'not_required', created_at: '2026-12-04T12:00:00.000Z' },
+      { id: 'cust-eden', business_id: PREVIEW_BUSINESS_ID, full_name: 'Eden Fake', name: 'Eden Fake', phone: '555-0106', payment_method: 'cash_check', card_status: 'not_required', created_at: '2026-12-05T12:00:00.000Z' },
     ],
     customer_services: [
       { id: 'cs-joe-mow', customer_id: 'cust-joe', service_id: 'svc-mow', price: 50 },

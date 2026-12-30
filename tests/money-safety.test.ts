@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cashMarkBlocked, completionDecision } from '../lib/job-claim'
 import { cardChargeBlocked } from '../lib/offline-payments'
-import { buildReports } from '../lib/reports'
+import { buildReports, chartLabel, fillDaySeries, previousPeriodCopy } from '../lib/reports'
 import { undoOfflinePayment } from '../lib/offline-payments-server'
 
 describe('report math', () => {
@@ -51,6 +51,22 @@ describe('report math', () => {
     expect(december.sales.refunds).toBe(0)
     expect(january.sales.collected).toBe(0)
     expect(january.sales.refunds).toBe(80)
+  })
+
+  it('fills every day in the range and labels dates without ISO strings', () => {
+    const report = buildReports({
+      ...base,
+      start: '2026-12-01',
+      end: '2026-12-03',
+      payments: [
+        { id: 'gap', amount: 50, amount_received: 50, payment_status: 'charged', completed_at: '2026-12-02T16:00:00.000Z', customers: { payment_method: 'card' } },
+      ],
+    })
+    expect(report.sales.byDay.map((row) => row.date)).toEqual(['2026-12-01', '2026-12-02', '2026-12-03'])
+    expect(report.sales.byDay.map((row) => row.amount)).toEqual([0, 50, 0])
+    expect(chartLabel('2026-12-10')).toBe('Dec 10')
+    expect(fillDaySeries('2026-12-10', '2026-12-10', {})).toEqual([{ date: '2026-12-10', amount: 0 }])
+    expect(previousPeriodCopy('month', 0)).toBe('No sales last month')
   })
 })
 
