@@ -102,6 +102,15 @@ export default function NewJobPage() {
     )
   }
 
+  async function saveCustomerPrice(serviceId: string, price: string) {
+    if (!selectedCustomer) return
+    await fetch(`/api/customers/${selectedCustomer.id}/prices`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ serviceId, price: Number(price) }),
+    })
+  }
+
   function addAddon() {
     setAddons(prev => [...prev, { name: '', price: '' }])
   }
@@ -312,6 +321,12 @@ export default function NewJobPage() {
                     </div>
                   ) : (
                     <span className="text-sm text-[#6B7490] font-mono">${price.toFixed(2)}</span>
+                  )}
+                  {selected && selectedCustomer && Number(selected.price) !== Number(price) && (
+                    <div className="flex flex-col gap-1">
+                      <button type="button" className="text-xs underline" onClick={() => saveCustomerPrice(svc.id, selected.price)}>Save as {selectedCustomer.full_name || 'customer'}&apos;s price</button>
+                      <span className="text-xs text-[#6B7490]">Just this job</span>
+                    </div>
                   )}
                   <button onClick={() => toggleService(svc)}
                     className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${

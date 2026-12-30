@@ -94,7 +94,15 @@ export default function RecurringPage() {
 
       <form onSubmit={createPlan} className="bg-white border border-[#DDE1EC] rounded-xl p-6 space-y-4">
         <h2 className="font-semibold">New recurring plan</h2>
-        <select required value={form.customerId} onChange={e => setForm({ ...form, customerId: e.target.value })}
+        <select required value={form.customerId} onChange={e => {
+          const customerId = e.target.value
+          setForm({ ...form, customerId })
+          if (!customerId) return
+          fetch(`/api/pricing?customerId=${customerId}`).then(res => res.json()).then(data => {
+            const first = (data.prices || [])[0]
+            if (first) setForm(prev => ({ ...prev, customerId, amount: String(first.price), description: first.name }))
+          }).catch(() => {})
+        }}
           className="w-full px-3 py-2 border border-[#DDE1EC] rounded-lg">
           <option value="">Select customer</option>
           {customers.map(c => (

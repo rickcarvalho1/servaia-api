@@ -15,6 +15,7 @@ export default function NewInvoicePage() {
   const [upgrade, setUpgrade] = useState(false)
   const [busy, setBusy] = useState(false)
   const [success, setSuccess] = useState<any>(null)
+  const [catalog, setCatalog] = useState<any[]>([])
 
   useEffect(() => {
     async function load() {
@@ -33,6 +34,18 @@ export default function NewInvoicePage() {
     }
     load()
   }, [])
+
+  useEffect(() => {
+    if (!customerId) return
+    fetch(`/api/pricing?customerId=${customerId}`)
+      .then(res => res.json())
+      .then(data => {
+        const prices = data.prices || []
+        setCatalog(prices)
+        if (prices[0]) setLines([{ description: prices[0].name, quantity: '1', price: String(prices[0].price) }])
+      })
+      .catch(() => setCatalog([]))
+  }, [customerId])
 
   const total = useMemo(() => {
     return lines.reduce((sum, line) => sum + (parseFloat(line.quantity) || 0) * (parseFloat(line.price) || 0), 0)
@@ -101,6 +114,15 @@ export default function NewInvoicePage() {
         <option value="">Select customer</option>
         {customers.map(c => <option key={c.id} value={c.id}>{c.full_name}</option>)}
       </select>
+      {catalog.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {catalog.map((item) => (
+            <button key={item.serviceId} type="button" className="px-3 py-2 border rounded-lg text-sm" onClick={() => setLines((prev) => [...prev.filter(line => line.description || line.price), { description: item.name, quantity: '1', price: String(item.price) }])}>
+              {item.name} ${Number(item.price).toFixed(2)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="space-y-3">
         {lines.map((line, index) => (
           <div key={index} className="grid grid-cols-12 gap-2">

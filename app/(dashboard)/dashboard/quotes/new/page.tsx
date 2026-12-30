@@ -17,6 +17,7 @@ export default function NewQuotePage() {
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [catalog, setCatalog] = useState<any[]>([])
 
   useEffect(() => {
     async function load() {
@@ -29,6 +30,18 @@ export default function NewQuotePage() {
     }
     load()
   }, [])
+
+  useEffect(() => {
+    if (!customerId) return
+    fetch(`/api/pricing?customerId=${customerId}`)
+      .then(res => res.json())
+      .then(data => {
+        const prices = data.prices || []
+        setCatalog(prices)
+        if (prices[0]) setLines([{ description: prices[0].name, quantity: '1', price: String(prices[0].price) }])
+      })
+      .catch(() => setCatalog([]))
+  }, [customerId])
 
   const total = useMemo(() => {
     return lines.reduce((sum, line) => sum + (parseFloat(line.quantity) || 0) * (parseFloat(line.price) || 0), 0)
@@ -98,6 +111,15 @@ export default function NewQuotePage() {
 
       <div className="bg-white rounded-xl border border-[#DDE1EC] p-5 space-y-3">
         <h2 className="font-semibold text-[#0E1117]">Line items</h2>
+        {catalog.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {catalog.map((item) => (
+              <button key={item.serviceId} type="button" className="px-3 py-2 border rounded-lg text-sm" onClick={() => setLines((prev) => [...prev.filter(line => line.description || line.price), { description: item.name, quantity: '1', price: String(item.price) }])}>
+                {item.name} ${Number(item.price).toFixed(2)}
+              </button>
+            ))}
+          </div>
+        )}
         {lines.map((line, index) => (
           <div key={index} className="grid grid-cols-12 gap-2">
             <input value={line.description} onChange={(e) => updateLine(index, 'description', e.target.value)} placeholder="Description"

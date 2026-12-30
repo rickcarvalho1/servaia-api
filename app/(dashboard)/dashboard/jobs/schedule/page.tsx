@@ -102,6 +102,7 @@ export default function ScheduleJobPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<1|2|3>(1);
+  const [customerPrices, setCustomerPrices] = useState<Record<string, number>>({});
 
   useEffect(() => {
     async function load() {
@@ -124,10 +125,26 @@ export default function ScheduleJobPage() {
     load();
   }, []);
 
+  useEffect(() => {
+    if (!selectedCustomer) {
+      setCustomerPrices({});
+      return;
+    }
+    fetch(`/api/pricing?customerId=${selectedCustomer.id}`)
+      .then(res => res.json())
+      .then(data => {
+        const map: Record<string, number> = {};
+        (data.prices || []).forEach((row: any) => { map[row.serviceId] = row.price; });
+        setCustomerPrices(map);
+        setSelectedServices([]);
+      })
+      .catch(() => setCustomerPrices({}));
+  }, [selectedCustomer]);
+
   function toggleService(svc: any) {
     const exists = selectedServices.find(s => s.serviceId === svc.id);
     if (exists) setSelectedServices(prev => prev.filter(s => s.serviceId !== svc.id));
-    else setSelectedServices(prev => [...prev, { serviceId: svc.id, name: svc.name, price: svc.default_price.toString(), isCustom: false }]);
+    else setSelectedServices(prev => [...prev, { serviceId: svc.id, name: svc.name, price: String(customerPrices[svc.id] ?? svc.default_price), isCustom: false }]);
   }
 
   function updateServicePrice(serviceId: string, price: string) {
@@ -319,7 +336,7 @@ export default function ScheduleJobPage() {
                           onClick={e => e.stopPropagation()} />
                       </div>
                     ) : (
-                      <span className="text-sm text-[#6B7490] font-mono">${svc.default_price}</span>
+                      <span className="text-sm text-[#6B7490] font-mono">${customerPrices[svc.id] ?? svc.default_price}</span>
                     )}
                     <button onClick={() => toggleService(svc)}
                       className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all shrink-0 ${selected ? 'bg-[#0E1117] border-[#0E1117] text-white' : 'border-[#DDE1EC] hover:border-[#0E1117]'}`}>

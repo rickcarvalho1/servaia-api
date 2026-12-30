@@ -50,13 +50,18 @@ export async function POST(request: Request) {
 
     const services = Array.isArray(body.services) ? body.services : []
     if (services.length > 0) {
-      await admin.from('customer_services').insert(
-        services.map((service: { serviceId: string; price: number | string }) => ({
-          customer_id: customer.id,
-          service_id: service.serviceId,
+      const { saveCustomerPrices } = await import('@/lib/pricing-server')
+      const saved = await saveCustomerPrices({
+        businessId: auth.membership.businessId,
+        customerId: customer.id,
+        prices: services.map((service: { serviceId: string; price: number | string }) => ({
+          serviceId: service.serviceId,
           price: parseFloat(String(service.price)) || 0,
         })),
-      )
+      })
+      if (!saved.ok) {
+        return NextResponse.json({ error: saved.error }, { status: saved.status })
+      }
     }
 
     return NextResponse.json({ success: true, customer })

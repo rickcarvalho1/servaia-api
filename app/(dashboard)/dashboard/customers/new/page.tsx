@@ -22,7 +22,7 @@ export default function NewCustomerPage() {
   const [newCustomer, setNewCustomer] = useState<any>(null)
   const [services, setServices] = useState<any[]>([])
   const [selectedServices, setSelectedServices] = useState<{ serviceId: string; name: string; emoji: string; price: string }[]>([])
-  const [showServices, setShowServices] = useState(false)
+  const [showServices, setShowServices] = useState(true)
   const [businessId, setBusinessId] = useState('')
 
   const [form, setForm] = useState({
