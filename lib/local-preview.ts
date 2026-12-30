@@ -35,6 +35,26 @@ function store(): Record<string, Row[]> {
       if (company[key] == null) company[key] = value
     }
   }
+  const paidCard = (db.payments || []).find((row) => row.id === 'job-paid-card')
+  if (paidCard && paidCard.tip_amount == null) {
+    paidCard.tip_amount = 10
+    paidCard.tip_crew_member = 'Casey Crew'
+  }
+  if (!(db.payments || []).some((row) => row.id === 'job-cancelled-fee')) {
+    const cancelled = fresh.payments.find((row) => row.id === 'job-cancelled-fee')
+    if (cancelled) db.payments = [...(db.payments || []), cancelled]
+  }
+  if (!(db.payments || []).some((row) => row.id === 'job-tip-demo')) {
+    const demo = fresh.payments.find((row) => row.id === 'job-tip-demo')
+    if (demo) db.payments = [...(db.payments || []), demo]
+  } else {
+    const demo = (db.payments || []).find((row) => row.id === 'job-tip-demo')
+    if (demo) {
+      demo.completed_at = '2026-11-16T16:00:00.000Z'
+      demo.created_at = '2026-11-16T16:00:00.000Z'
+      demo.tip_amount = 0
+    }
+  }
   const owner = (db.team_members || []).find((row) => row.id === 'tm-owner')
   const seededOwner = fresh.team_members.find((row) => row.id === 'tm-owner')
   if (owner?.service_companies && seededOwner?.service_companies) {
@@ -231,8 +251,40 @@ function seed(): Record<string, Row[]> {
         completed_at: '2026-12-15T16:00:00.000Z',
         created_at: '2026-12-15T16:00:00.000Z',
         payment_method_type: 'card',
+        tip_amount: 10,
+        tip_crew_member: 'Casey Crew',
         customers: { id: 'cust-joe', full_name: 'Joe Fake', payment_method: 'card' },
         job_services: [{ name: 'Mow', price_charged: 50 }],
+      },
+      {
+        id: 'job-tip-demo',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-joe',
+        amount: 50,
+        amount_received: 50,
+        payment_status: 'charged',
+        job_status: 'completed',
+        completed_at: '2026-11-16T16:00:00.000Z',
+        created_at: '2026-11-16T16:00:00.000Z',
+        payment_method_type: 'card',
+        customers: { id: 'cust-joe', full_name: 'Joe Fake', payment_method: 'card' },
+        job_services: [{ name: 'Mow', price_charged: 50 }],
+      },
+      {
+        id: 'job-cancelled-fee',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-joe',
+        amount: 80,
+        amount_received: 0,
+        payment_status: 'unpaid',
+        job_status: 'cancelled',
+        cancelled_at: '2026-12-18T16:00:00.000Z',
+        completed_at: '2026-12-18T16:00:00.000Z',
+        created_at: '2026-12-18T16:00:00.000Z',
+        cancellation_fee_amount: 40,
+        cancellation_fee_status: 'charged',
+        customers: { id: 'cust-joe', full_name: 'Joe Fake', payment_method: 'card' },
+        job_services: [{ name: 'Mow', price_charged: 80 }],
       },
       {
         id: 'job-refund',

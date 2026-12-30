@@ -33,13 +33,14 @@ export async function loadTipPage(token: string) {
     .maybeSingle()
   if (!payment) return { ok: false as const, error: 'invalid' as const }
   const company = await getCompanyPlan(payment.business_id)
-  const { data: settings } = await admin.from('service_companies').select('tips_enabled, tip_percents, name, company_name').eq('id', payment.business_id).maybeSingle()
+  const { data: settings } = await admin.from('service_companies').select('tips_enabled, tip_percents, name, company_name, logo_url').eq('id', payment.business_id).maybeSingle()
   const customer = Array.isArray(payment.customers) ? payment.customers[0] : payment.customers
   return {
     ok: true as const,
     payment,
     customer,
     businessName: settings?.company_name || settings?.name || company?.name || 'Your service provider',
+    logoUrl: settings?.logo_url || null,
     tipsEnabled: settings?.tips_enabled !== false,
     percents: settings?.tip_percents || [15, 20, 25],
     alreadyTipped: Number(payment.tip_amount || 0) > 0,

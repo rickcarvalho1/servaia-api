@@ -52,6 +52,8 @@ describe('tips', () => {
     expect(report.sales.grossSales).toBe(100)
     expect(report.sales.netSales).toBe(100)
     expect(report.sales.tips).toBe(20)
+    expect(report.sales.totalCollected).toBe(120)
+    expect(report.sales.summaryMethods).toEqual([{ name: 'Card', amount: 120 }])
     expect(report.jobs.byCrew[0]).toMatchObject({ name: 'Riley Crew', tips: 20 })
 
     const exported = buildQuickBooksExport({
@@ -73,6 +75,8 @@ describe('tips', () => {
     })
     const journal = exported.files.find((file) => file.kind === 'journals')
     expect(journal?.csv).toContain('Tips')
+    expect(exported.accountant.csv).toContain('Tips')
+    expect(exported.accountant.csv).toContain('Total collected')
   })
 
   it('treats a second tip on the same job as already tipped', () => {

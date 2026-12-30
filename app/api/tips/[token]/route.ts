@@ -8,6 +8,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
   if (!loaded.ok) return NextResponse.json({ error: loaded.error }, { status: loaded.error === 'expired' ? 410 : 404 })
   return NextResponse.json({
     businessName: loaded.businessName,
+    logoUrl: loaded.logoUrl,
     amount: (loaded.jobAmountCents / 100).toFixed(2),
     percents: loaded.percents,
     tipsEnabled: loaded.tipsEnabled,

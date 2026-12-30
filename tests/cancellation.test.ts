@@ -46,6 +46,8 @@ describe('cancellation fees', () => {
     })
     expect(report.sales.grossSales).toBe(0)
     expect(report.sales.cancellationFees).toBe(40)
+    expect(report.sales.totalCollected).toBe(40)
+    expect(report.sales.summaryMethods).toEqual([{ name: 'Card', amount: 40 }])
 
     const exported = buildQuickBooksExport({
       payments: [{

@@ -43,6 +43,8 @@ function SummaryDetail() {
       ['Gross sales', sales.grossSales],
       ['Refunds', sales.refunds],
       ['Net sales', sales.netSales],
+      ['Tips', sales.tips || 0],
+      ['Cancellation fees', sales.cancellationFees || 0],
       ['Total collected', sales.totalCollected],
       ['Processing fees', sales.processingFees],
       ['Net total', sales.netTotal],
@@ -83,12 +85,12 @@ function SummaryDetail() {
         {services > 0 && <Line label="Services" value={services} indent />}
         {sales.refunds > 0 && <Line label="Refunds" value={-sales.refunds} />}
         <Line label="Net sales" value={sales.netSales} bold tip="Gross sales minus refunds." />
-        <Line label="Total collected" value={sales.totalCollected} bold />
+        <Line label="Tips" value={sales.tips || 0} tip="Tips are kept separate from sales." />
+        <Line label="Cancellation fees" value={sales.cancellationFees || 0} tip="Cancellation fees charged in these dates." />
+        <Line label="Total collected" value={sales.totalCollected} bold tip="Net sales plus tips and cancellation fees." />
         {(sales.summaryMethods || []).map((row: any) => <Line key={row.name} label={row.name} value={row.amount} indent />)}
         {sales.processingFees > 0 && <Line label="Processing fees" value={-sales.processingFees} tip="Payment processing for card and bank payments." />}
         <Line label="Net total" value={sales.netTotal} bold />
-        <Line label="Tips" value={sales.tips || 0} tip="Tips are kept separate from sales." />
-        <Line label="Cancellation fees" value={sales.cancellationFees || 0} tip="Cancellation fees charged in these dates." />
       </section>
       <button className="sv-btn sv-btn-secondary w-full" onClick={exportCsv}>Export sales CSV</button>
       <button className="sv-btn sv-btn-primary w-full" onClick={exportQuickBooks}>Export for QuickBooks</button>

@@ -1,4 +1,5 @@
 import { toCsv } from '@/lib/csv'
+import { calculateApplicationFeeCents } from '@/lib/fees'
 import { feeForPayment, isCollected, isRefund, paymentAmount, type ReportPayment } from '@/lib/reports'
 import { zonedDateKey } from '@/lib/timezone'
 
@@ -125,10 +126,15 @@ export function buildQuickBooksExport(params: {
     const gross = paymentAmount(payment)
     if (gross <= 0) continue
     const fee = feeForPayment(payment)
-    const feeAmount = fee.cents / 100
+    const tip = Number(payment.tip_amount || 0)
+    const cancelFee = payment.cancellation_fee_status === 'charged' ? Number(payment.cancellation_fee_amount || 0) : 0
+    const extraFeeCents = (tip > 0 ? calculateApplicationFeeCents(Math.round(tip * 100)) : 0)
+      + (cancelFee > 0 ? calculateApplicationFeeCents(Math.round(cancelFee * 100)) : 0)
+    const feeAmount = fee.cents / 100 + extraFeeCents / 100
     const refunded = isRefund(payment)
     const refundAmount = refunded ? Math.min(gross, Number(payment.amount_refunded || gross)) : 0
-    const net = Math.max(0, gross - refundAmount - feeAmount)
+    const collectedAmount = Math.max(0, gross - refundAmount + tip + cancelFee)
+    const net = Math.max(0, collectedAmount - feeAmount)
 
     accountantRows.push([
       date,
@@ -137,8 +143,11 @@ export function buildQuickBooksExport(params: {
       refunded ? 'Refund' : 'Sale',
       money(gross),
       money(refundAmount),
+      money(tip),
+      money(cancelFee),
+      money(collectedAmount),
       money(feeAmount),
-      fee.estimated ? 'Estimated fee' : 'Stored fee',
+      fee.estimated || extraFeeCents > 0 ? 'Estimated fee' : 'Stored fee',
       money(net),
       payment.payment_status || '',
     ])
@@ -200,6 +209,24 @@ export function buildQuickBooksExport(params: {
       journalRows.push([`${invoiceNumber}-CAN`, date, 'Servaia Clearing', `Cancellation ${invoiceNumber}`, money(cancelFee), ''])
       journalRows.push([`${invoiceNumber}-CAN`, date, 'Cancellation fees', `Cancellation ${customer} ${invoiceNumber}`, '', money(cancelFee)])
     }
+    if (!isCollected(payment) && !isRefund(payment) && cancelFee > 0) {
+      const feeAmount = calculateApplicationFeeCents(Math.round(cancelFee * 100)) / 100
+      accountantRows.push([
+        date,
+        invoiceNumber,
+        customer,
+        'Cancellation fee',
+        money(0),
+        money(0),
+        money(0),
+        money(cancelFee),
+        money(cancelFee),
+        money(feeAmount),
+        'Estimated fee',
+        money(Math.max(0, cancelFee - feeAmount)),
+        payment.payment_status || '',
+      ])
+    }
   }
 
   const journalFiles = splitRowFiles(
@@ -231,7 +258,7 @@ export function buildQuickBooksExport(params: {
     name: 'accountant-summary.csv',
     kind: 'accountant',
     csv: toCsv([
-      ['Date', 'Invoice number', 'Customer', 'Type', 'Gross', 'Refund', 'Servaia fee', 'Fee source', 'Net', 'Status'],
+      ['Date', 'Invoice number', 'Customer', 'Type', 'Gross', 'Refund', 'Tips', 'Cancellation fees', 'Total collected', 'Servaia fee', 'Fee source', 'Net', 'Status'],
       ...accountantRows,
     ]),
     rows: accountantRows.length,

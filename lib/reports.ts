@@ -19,6 +19,7 @@ function zonedPartsHour(iso: string, timeZone: string) {
 
 export const REPORT_DEFINITIONS = {
   collected: 'All money received in these dates, including payments that were later refunded. Unpaid jobs and jobs that still need review are not counted.',
+  totalCollected: 'Net sales plus tips and cancellation fees.',
   refunds: 'Money refunded in these dates, even if the original payment was earlier.',
   processingFees: 'Payment processing for card and bank payments.',
   netSales: 'Gross sales minus refunds.',
@@ -407,13 +408,28 @@ export function buildReports(params: {
   const completedJobs = collectedRows.length
   const grossSales = collected
   const netSales = grossSales - refunds
-  const processingFees = servaiaFees
-  const totalCollected = netSales
-  const netTotal = totalCollected - processingFees
   const previousNetSales = prevCollectedTotal - prevRefunds
   const averageJob = completedJobs > 0 ? netSales / completedJobs : 0
   const previousJobs = prevCollected.length
   const previousAverage = previousJobs > 0 ? previousNetSales / previousJobs : 0
+
+  const tips = current.reduce((sum, row) => sum + Number(row.tip_amount || 0), 0)
+  const cancellationFees = current.reduce((sum, row) => {
+    if (row.cancellation_fee_status !== 'charged') return sum
+    return sum + Number(row.cancellation_fee_amount || 0)
+  }, 0)
+  let extraFeeCents = 0
+  for (const row of current) {
+    const tip = Number(row.tip_amount || 0)
+    if (tip > 0) extraFeeCents += calculateApplicationFeeCents(dollarsToCents(tip))
+    if (row.cancellation_fee_status === 'charged') {
+      const fee = Number(row.cancellation_fee_amount || 0)
+      if (fee > 0) extraFeeCents += calculateApplicationFeeCents(dollarsToCents(fee))
+    }
+  }
+  const processingFees = servaiaFees + extraFeeCents / 100
+  const totalCollected = netSales + tips + cancellationFees
+  const netTotal = totalCollected - processingFees
 
   const collectedByMethod: Record<string, number> = {}
   for (const row of collectedRows) {
@@ -424,15 +440,17 @@ export function buildReports(params: {
     const label = methodLabel(row)
     collectedByMethod[label] = (collectedByMethod[label] || 0) - refundedAmount(row)
   }
+  for (const row of current) {
+    const tip = Number(row.tip_amount || 0)
+    if (tip > 0) collectedByMethod.Card = (collectedByMethod.Card || 0) + tip
+    if (row.cancellation_fee_status === 'charged') {
+      const fee = Number(row.cancellation_fee_amount || 0)
+      if (fee > 0) collectedByMethod.Card = (collectedByMethod.Card || 0) + fee
+    }
+  }
   const summaryMethods = ['Card', 'Bank (ACH)', 'Cash', 'Check', 'Zelle/Venmo/Other', 'Invoice']
     .map((name) => ({ name, amount: collectedByMethod[name] || 0 }))
     .filter((row) => Math.abs(row.amount) > 0.001)
-
-  const tips = current.reduce((sum, row) => sum + Number(row.tip_amount || 0), 0)
-  const cancellationFees = current.reduce((sum, row) => {
-    if (row.cancellation_fee_status !== 'charged') return sum
-    return sum + Number(row.cancellation_fee_amount || 0)
-  }, 0)
 
   const byCrew: Record<string, { name: string; jobs: number; revenue: number; tips: number }> = {}
   for (const row of collectedRows) {
