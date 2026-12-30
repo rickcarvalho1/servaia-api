@@ -121,7 +121,7 @@ export default function GetStartedForm() {
           <div className="mb-4 flex justify-center"><ServaiaLogo variant="white" /></div>
           <p className="text-sm uppercase tracking-[0.35em] text-blue-300/70">Get started free</p>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight">Get started with Servaia</h1>
-          <p className="mt-3 text-base text-slate-300">No monthly fee. No contract.</p>
+          <p className="mt-3 text-base text-slate-300">Start free with up to 10 customers. Pro is $99 a month when you need more. No long-term contract.</p>
           <div className="rounded-[28px] border border-white/10 bg-white/5 p-8 shadow-xl shadow-black/10 backdrop-blur-md">
             {step === 1 && (
               <form onSubmit={handleNext} className="space-y-6">
@@ -163,24 +163,23 @@ export default function GetStartedForm() {
                 <div>
                   <div className="text-sm font-semibold uppercase tracking-[0.35em] text-blue-300/80">Step 2</div>
                   <h2 className="mt-3 text-2xl font-semibold">How it works</h2>
-                  <p className="mt-2 text-slate-300">Simple. Automatic. Free.</p>
+                  <p className="mt-2 text-slate-300">Your customer saves a card once. Your crew marks the job done. The card is charged.</p>
                 </div>
 
                 <div className="rounded-3xl border border-white/10 bg-slate-950/70 p-6">
                   <div className="flex items-end justify-between gap-4">
                     <div>
                       <p className="text-sm uppercase tracking-[0.35em] text-blue-300/80">Pricing</p>
-                      <p className="mt-4 text-5xl font-semibold text-white">$0/month</p>
-                      <p className="mt-2 text-sm text-slate-400">Up to 10 customers</p>
+                      <p className="mt-4 text-5xl font-semibold text-white">Free</p>
+                      <p className="mt-2 text-sm text-slate-400">Up to 10 customers. Pro is $99 a month when you need more.</p>
                     </div>
                   </div>
 
                   <div className="mt-6 space-y-3 text-slate-300">
-                    <p>• Get paid the moment the job is done</p>
-                    <p>• No invoices, no follow-up texts, no waiting</p>
-                    <p>• Crew marks job done — card charges automatically</p>
+                    <p>• Customer saves a card once, or approves a quote</p>
+                    <p>• Crew marks the job done on their phone</p>
+                    <p>• The card is charged, and the money usually reaches your bank about 2 business days later</p>
                     <p>• Scheduling, job tracking, photo documentation</p>
-                    <p>• No monthly fee. No contract. Cancel anytime.</p>
                     <p>• Unlimited team members</p>
                   </div>
                 </div>
@@ -197,7 +196,6 @@ export default function GetStartedForm() {
                 <div>
                   <div className="text-sm font-semibold uppercase tracking-[0.35em] text-blue-300/80">Step 3</div>
                   <h2 className="mt-3 text-2xl font-semibold">Create your account</h2>
-                  <p className="mt-2 text-slate-300">No monthly fee. No contract.</p>
                 </div>
 
                 <div className="rounded-3xl border border-white/10 bg-slate-950/70 p-6">
@@ -228,7 +226,7 @@ export default function GetStartedForm() {
               <div className="space-y-3 text-sm leading-7 text-slate-300">
                 <p>Centralize payments, scheduling, and job completion in one place.</p>
                 <p>Designed for teams that want a confident, modern experience without the startup fluff.</p>
-                <p>No monthly fee. We set everything up. Your crew hits Job Done. You get paid.</p>
+                <p>Set up your account yourself, or book a welcome call if you'd like help.</p>
               </div>
               <div className="rounded-3xl bg-slate-900/80 p-5 border border-white/10">
                 <p className="text-xs uppercase tracking-[0.35em] text-blue-300/80">Billing</p>
