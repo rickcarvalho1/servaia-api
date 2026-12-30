@@ -610,6 +610,12 @@ export async function chargeQuoteJobBalance(params: {
     }
   }
 
+  const { cardChargeBlocked } = await import('@/lib/offline-payments')
+  const blocked = cardChargeBlocked(params.job)
+  if (blocked) {
+    return { ok: false as const, status: 409, error: blocked }
+  }
+
   if (!params.customer.stripe_customer_id || !params.customer.stripe_payment_method) {
     return { ok: false as const, status: 402, error: 'Customer has no card on file' }
   }

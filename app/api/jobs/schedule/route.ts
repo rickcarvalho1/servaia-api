@@ -52,7 +52,7 @@ export async function POST(request: Request) {
         notes: notes || null,
         job_status: 'scheduled',
         payment_status: 'pending',
-        amount: 0,
+        amount: services.reduce((sum: number, s: any) => sum + (parseFloat(s.price) || 0), 0),
         sms_sent: false,
         email_sent: false,
       })

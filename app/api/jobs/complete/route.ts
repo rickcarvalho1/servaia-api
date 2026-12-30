@@ -50,7 +50,8 @@ export async function POST(request: Request) {
     const businessId = company?.id
     const customerName = customer.full_name || customer.name || 'Valued Customer'
     const paymentMethod = customer.payment_method || 'card'
-    const isManual = paymentMethod === 'cash_check' || paymentMethod === 'invoice'
+    const payOffline = Boolean(body.payOffline)
+    const isManual = payOffline || paymentMethod === 'cash_check' || paymentMethod === 'invoice'
 
     const jobAmountCents = services.reduce(
       (sum: number, s: any) => sum + Math.round(parseFloat(s.price) * 100),
@@ -72,7 +73,8 @@ export async function POST(request: Request) {
           customer_id: customerId,
           amount: parseFloat(totalDollars),
           surcharge_amount: 0,
-          payment_status: 'manual_collection',
+          payment_status: 'unpaid',
+          amount_received: 0,
           job_status: 'completed',
           crew_member: crewMember || null,
           notes: notes || null,
@@ -103,6 +105,18 @@ export async function POST(request: Request) {
         amount: totalDollars,
         manual: true,
       })
+    }
+
+    if (body.existingJobId) {
+      const { data: existingJob } = await supabase
+        .from('payments')
+        .select('id, payment_status, amount, amount_received')
+        .eq('id', body.existingJobId)
+        .maybeSingle()
+      const { cardChargeBlocked } = await import('@/lib/offline-payments')
+      if (existingJob && cardChargeBlocked(existingJob)) {
+        return NextResponse.json({ error: cardChargeBlocked(existingJob) }, { status: 409 })
+      }
     }
 
     if (!customer.stripe_customer_id || !customer.stripe_payment_method) {

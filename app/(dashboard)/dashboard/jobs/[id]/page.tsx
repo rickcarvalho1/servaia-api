@@ -3,6 +3,8 @@ import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { CheckCircle2, XCircle, Calendar } from 'lucide-react'
 import RefundButton from './RefundButton'
+import MarkPaidForm from '@/components/ui/MarkPaidForm'
+import { collectionLabel, remainingBalance } from '@/lib/offline-payments'
 
 export default async function JobDetailPage({
   params,
@@ -97,7 +99,7 @@ export default async function JobDetailPage({
               isRefunded ? 'text-[#6B7490]' :
               isCompleted ? 'text-[#3DBF7F]' : 'text-[#E8A020]'
             }`}>
-              {isRefunded ? 'Refunded' : isCompleted ? 'Charged' : 'Pending'}
+              {collectionLabel(job)}
             </p>
           </div>
         </div>
@@ -134,6 +136,12 @@ export default async function JobDetailPage({
         </div>
 
         {/* Refund button — owners/managers only, card payments only, not already refunded */}
+        {['unpaid', 'partial', 'needs_review'].includes(job.payment_status) && (
+          <div className="mt-4">
+            <MarkPaidForm jobId={job.id} remaining={remainingBalance(job)} />
+          </div>
+        )}
+
         {isOwnerOrManager && isCharged && !isRefunded && job.stripe_charge_id && (
           <div className="mt-4 pt-4 border-t border-[#DDE1EC]">
             <RefundButton

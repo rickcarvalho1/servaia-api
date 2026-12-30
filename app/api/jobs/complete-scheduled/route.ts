@@ -111,7 +111,7 @@ async function sendEmailReceipt({ email, customerName, businessName, services, t
 
 export async function POST(request: Request) {
   try {
-    const { jobId, crewMember, paymentNote } = await request.json()
+    const { jobId, crewMember, paymentNote, payOffline } = await request.json()
 
     if (!jobId) {
       return NextResponse.json({ error: 'jobId is required' }, { status: 400 })
@@ -119,6 +119,31 @@ export async function POST(request: Request) {
 
     const access = await requireJobAccess(jobId)
     if (!access.ok) return access.response
+
+    const { localPreviewEnabled } = await import('@/lib/local-preview')
+    if (localPreviewEnabled()) {
+      const admin = await createAdminClient()
+      const manual = Boolean(payOffline)
+      await admin.from('payments').update({
+        job_status: 'completed',
+        payment_status: manual ? 'unpaid' : 'charged',
+        amount_received: manual ? 0 : undefined,
+        completed_at: new Date().toISOString(),
+      }).eq('id', jobId)
+      const { data: previewJob } = await admin.from('payments').select('amount, job_services(price_charged)').eq('id', jobId).maybeSingle()
+      const amount = Number(previewJob?.amount || 0) || (previewJob?.job_services || []).reduce((sum: number, line: any) => sum + Number(line.price_charged || 0), 0)
+      return NextResponse.json({ success: true, jobId, amount: amount.toFixed(2), manual, preview: true })
+    }
+
+    const { crewCanChargeJob } = await import('@/lib/job-access')
+    const { cardChargeBlocked } = await import('@/lib/offline-payments')
+    if (!crewCanChargeJob({
+      membership: access.membership,
+      assignedTo: (access.job as any).assigned_to,
+      crewMember: (access.job as any).crew_member,
+    })) {
+      return NextResponse.json({ error: 'You can only finish jobs assigned to you.' }, { status: 403 })
+    }
 
     const supabase = await createAdminClient()
 
@@ -141,7 +166,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Job not found' }, { status: 404 })
     }
 
-    if (job.job_status === 'completed' && (job.payment_status === 'charged' || job.payment_status === 'succeeded' || job.payment_status === 'manual_collection')) {
+    if (job.job_status === 'completed' && (job.payment_status === 'charged' || job.payment_status === 'succeeded' || job.payment_status === 'paid' || job.payment_status === 'unpaid' || job.payment_status === 'partial' || job.payment_status === 'needs_review' || job.payment_status === 'manual_collection')) {
       return NextResponse.json({
         success: true,
         jobId,
@@ -152,9 +177,17 @@ export async function POST(request: Request) {
     }
 
     const customer = job.customers as any
-    const company = Array.isArray(customer.service_companies)
+    let company = Array.isArray(customer.service_companies)
       ? customer.service_companies[0]
       : customer.service_companies
+    if (!company?.stripe_account_id) {
+      const { data: companyRow } = await supabase
+        .from('service_companies')
+        .select('id, name, surcharge_enabled, surcharge_percentage, stripe_account_id, plan, subscription_status, pro_current_period_end')
+        .eq('id', job.business_id)
+        .maybeSingle()
+      company = companyRow || company
+    }
 
     const quote = await loadQuoteForJob(supabase, job)
     if (quote) {
@@ -239,7 +272,12 @@ export async function POST(request: Request) {
     const businessName = company?.name || 'Servaia'
     const serviceNames = services.map((s: any) => s.name).join(', ')
     const paymentMethod = customer.payment_method || 'card'
-    const isManual = paymentMethod === 'cash_check' || paymentMethod === 'invoice'
+    const isManual = Boolean(payOffline) || paymentMethod === 'cash_check' || paymentMethod === 'invoice'
+
+    const blocked = cardChargeBlocked(job)
+    if (!isManual && blocked) {
+      return NextResponse.json({ error: blocked }, { status: 409 })
+    }
 
     if (isManual) {
       const totalDollars = centsToDollars(jobAmountCents)
@@ -248,7 +286,8 @@ export async function POST(request: Request) {
         .from('payments')
         .update({
           job_status: 'completed',
-          payment_status: 'manual_collection',
+          payment_status: 'unpaid',
+          amount_received: 0,
           amount: parseFloat(totalDollars),
           crew_member: crewMember || job.crew_member || null,
           completed_at: new Date().toISOString(),

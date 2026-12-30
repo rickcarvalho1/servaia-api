@@ -156,6 +156,18 @@ export async function runDueRecurringCharges(now = new Date()) {
 
     if (!customer || !customerBelongsToBusiness(customer.business_id, plan.business_id)) continue
 
+    if (plan.last_payment_id) {
+      const { data: lastPayment } = await admin
+        .from('payments')
+        .select('id, payment_status, amount, amount_received, source, source_id')
+        .eq('id', plan.last_payment_id)
+        .maybeSingle()
+      const { cardChargeBlocked } = await import('@/lib/offline-payments')
+      if (lastPayment && lastPayment.source === 'recurring' && cardChargeBlocked(lastPayment) && lastPayment.payment_status !== 'charged' && lastPayment.payment_status !== 'succeeded') {
+        continue
+      }
+    }
+
     try {
       const { paymentIntent, breakdown } = await chargeCustomerOnFile({
         customer,
@@ -262,6 +274,22 @@ export async function runDueRetries(now = new Date()) {
     if (!customer || !customerBelongsToBusiness(customer.business_id, retry.business_id)) continue
 
     const attempt = (retry.attempt_count || 0) + 1
+    if (retry.payment_id) {
+      const { data: existingJob } = await admin
+        .from('payments')
+        .select('id, payment_status, amount, amount_received')
+        .eq('id', retry.payment_id)
+        .maybeSingle()
+      const { cardChargeBlocked } = await import('@/lib/offline-payments')
+      if (existingJob && cardChargeBlocked(existingJob)) {
+        await admin.from('payment_retries').update({
+          status: 'cancelled',
+          last_error: 'Already marked paid',
+          updated_at: now.toISOString(),
+        }).eq('id', retry.id)
+        continue
+      }
+    }
     try {
       const { paymentIntent, breakdown } = await chargeCustomerOnFile({
         customer,
