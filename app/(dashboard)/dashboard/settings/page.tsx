@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Plus, Trash2, TrendingUp, Save, CheckCircle2 } from 'lucide-react'
+import PartnerHelp from '@/components/ui/PartnerHelp'
 
 const UNITS = ['visit', 'job', 'hour', 'event', 'sq ft']
 const EMOJIS = ['🔧','⚙️','🌿','✂️','🌾','🍂','🌱','🪵','🌳','🧹','✨','📦','🪟','🏢','🚿','💧','🚽','❄️','🔥','🌬️','⚡','🐛','💧','🚨','⭐']
@@ -296,10 +297,10 @@ export default function SettingsPage() {
             <p className="text-xs text-[#6B7490] mt-0.5">Override per customer anytime</p>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => setShowBulk(true)}
+            <a href="/dashboard/settings/raise-prices"
               className="flex items-center gap-1.5 px-3 py-2 border border-[#DDE1EC] text-[#6B7490] text-xs font-semibold rounded-lg hover:bg-[#F8F9FC]">
-              <TrendingUp size={13} /> Change All Prices
-            </button>
+              Raise prices
+            </a>
             <button onClick={addService}
               className="flex items-center gap-1.5 px-3 py-2 bg-[#F8F9FC] border border-[#DDE1EC] text-[#0E1117] text-xs font-semibold rounded-lg hover:bg-[#DDE1EC]">
               <Plus size={13} /> Add Service
@@ -406,6 +407,9 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
+      <div className="mt-6">
+        <PartnerHelp />
+      </div>
     </div>
   )
 }
