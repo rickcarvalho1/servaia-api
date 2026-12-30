@@ -24,6 +24,10 @@ export async function chargeInvoice(invoiceId: string, businessId: string) {
   }
 
   const company = await getCompanyPlan(businessId)
+  const { refreshPayoutGate } = await import('@/lib/payouts-server')
+  const { payoutErrorBody } = await import('@/lib/payouts')
+  const gate = await refreshPayoutGate({ ...(company || {}), id: businessId })
+  if (!gate.ok) return { ok: false as const, status: 409, ...payoutErrorBody(gate) }
   const { data: customer } = await admin
     .from('customers')
     .select('id, business_id, full_name, name, email, phone, stripe_customer_id, stripe_payment_method, payment_method_type, payment_method')
@@ -143,6 +147,12 @@ export async function runDueRecurringCharges(now = new Date()) {
   for (const plan of plans || []) {
     const company = await getCompanyPlan(plan.business_id)
     if (!company || !isProActive(company)) continue
+    const { refreshPayoutGate, notifyOwnerPayoutsNeeded } = await import('@/lib/payouts-server')
+    const planGate = await refreshPayoutGate(company)
+    if (!planGate.ok) {
+      await notifyOwnerPayoutsNeeded(plan.business_id, 'Repeat billing is waiting because payouts are not ready.')
+      continue
+    }
     if (isPastEndDate(plan.next_charge_date, plan.end_date)) {
       await admin.from('recurring_plans').update({ status: 'completed', updated_at: now.toISOString() }).eq('id', plan.id)
       continue

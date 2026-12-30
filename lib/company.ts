@@ -21,6 +21,7 @@ export type CompanyPlanRow = PlanCompany & {
   stripe_customer_id: string | null
   stripe_account_id: string | null
   stripe_connect_status: string | null
+  charges_enabled?: boolean | null
   surcharge_enabled?: boolean | null
   surcharge_percentage?: number | string | null
   google_review_url?: string | null

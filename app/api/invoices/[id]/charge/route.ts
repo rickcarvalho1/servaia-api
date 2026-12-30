@@ -12,7 +12,7 @@ export async function POST(
   const { id } = await context.params
   const result = await chargeInvoice(id, access.membership.businessId)
   if (!result.ok) {
-    return NextResponse.json({ error: result.error }, { status: result.status })
+    return NextResponse.json({ error: result.error, code: 'code' in result ? result.code : undefined }, { status: result.status })
   }
   return NextResponse.json({ success: true, ...result })
 }

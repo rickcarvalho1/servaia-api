@@ -19,13 +19,21 @@ export async function POST(request: Request) {
     if (!auth.ok) return auth.response
 
     const supabase = createAdminClient()
+    const body = await request.json().catch(() => ({}))
+    const { safeConnectReturnPath } = await import('@/lib/payouts')
+    const returnTo = safeConnectReturnPath(body.returnTo)
     const { localPreviewEnabled } = await import('@/lib/local-preview')
     if (localPreviewEnabled()) {
+      const pending = body.previewPending === true
       await supabase
         .from('service_companies')
-        .update({ stripe_account_id: 'acct_preview', stripe_connect_status: 'active' })
+        .update({ stripe_account_id: 'acct_preview', stripe_connect_status: pending ? 'pending' : 'active' })
         .eq('id', auth.membership.businessId)
-      return NextResponse.json({ url: '/dashboard/customers/new?first=1' })
+      if (!pending) {
+        const { collectHeldQuoteDeposits } = await import('@/lib/quote-payments')
+        await collectHeldQuoteDeposits(auth.membership.businessId)
+      }
+      return NextResponse.json({ url: returnTo || (pending ? '/dashboard/jobs/new' : '/dashboard/customers/new?first=1') })
     }
 
     const { data: company, error: companyError } = await supabase
@@ -57,10 +65,11 @@ export async function POST(request: Request) {
     }
 
     const origin = getOrigin(request)
+    const returnQuery = returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ''
     const accountLink = await getStripe().accountLinks.create({
       account: stripeAccountId,
       refresh_url: `${origin}/dashboard/settings/stripe-connect`,
-      return_url: `${origin}/api/stripe/connect/callback?account=${stripeAccountId}`,
+      return_url: `${origin}/api/stripe/connect/callback?account=${stripeAccountId}${returnQuery}`,
       type: 'account_onboarding',
     })
 

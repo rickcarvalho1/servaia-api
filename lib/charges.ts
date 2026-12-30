@@ -19,6 +19,8 @@ export type ChargeCompany = {
   id: string
   name?: string | null
   stripe_account_id?: string | null
+  stripe_connect_status?: string | null
+  charges_enabled?: boolean | null
 }
 
 export type ChargeBreakdown = {
@@ -75,9 +77,11 @@ export async function chargeCustomerOnFile(params: {
   if (!params.customer.stripe_customer_id || !params.customer.stripe_payment_method) {
     throw new Error('Customer has no payment method on file')
   }
-  if (!params.company.stripe_account_id) {
-    throw new Error('Business Stripe account not connected')
-  }
+  const { payoutChargeGate, PayoutsNotReadyError } = await import('@/lib/payouts')
+  const gate = payoutChargeGate(params.company)
+  if (!gate.ok) throw new PayoutsNotReadyError(gate)
+  const stripeAccountId = params.company.stripe_account_id
+  if (!stripeAccountId) throw new PayoutsNotReadyError({ ok: false, code: 'PAYOUTS_NOT_CONNECTED', message: 'Connect your bank to get paid' })
   if (params.jobAmountCents <= 0) {
     throw new Error('Total must be greater than $0')
   }
@@ -96,7 +100,7 @@ export async function chargeCustomerOnFile(params: {
       confirm: true,
       off_session: true,
       description: params.description,
-      transfer_data: { destination: params.company.stripe_account_id },
+      transfer_data: { destination: stripeAccountId },
       application_fee_amount: breakdown.applicationFeeCents,
       metadata: {
         ...params.metadata,

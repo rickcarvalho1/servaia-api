@@ -67,6 +67,7 @@ export type PublicQuoteView = {
   depositRequired: boolean
   cardOnFile: boolean
   cardLabel: string | null
+  payoutsReady: boolean
 }
 
 export function isQuoteTokenFormat(token: string | null | undefined): boolean {
@@ -363,6 +364,7 @@ export function publicQuotePayload(input: {
   customerName: string
   cardOnFile?: boolean
   cardLabel?: string | null
+  payoutsReady?: boolean
 }): PublicQuoteView {
   const remainingCents = remainingForQuote(input.quote)
   return {
@@ -383,6 +385,7 @@ export function publicQuotePayload(input: {
     depositRequired: input.quote.deposit_cents > 0,
     cardOnFile: Boolean(input.cardOnFile),
     cardLabel: input.cardLabel || null,
+    payoutsReady: input.payoutsReady !== false,
   }
 }
 

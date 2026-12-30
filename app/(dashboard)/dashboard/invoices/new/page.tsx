@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import CustomerPick, { ServicePick } from '@/components/ui/CustomerPick'
+import PayoutsSheet from '@/components/ui/PayoutsSheet'
 
 export default function NewInvoicePage() {
   const supabase = createClient()
@@ -16,6 +17,7 @@ export default function NewInvoicePage() {
   const [upgrade, setUpgrade] = useState(false)
   const [busy, setBusy] = useState(false)
   const [success, setSuccess] = useState<any>(null)
+  const [payoutSheet, setPayoutSheet] = useState<'PAYOUTS_NOT_CONNECTED' | 'PAYOUTS_PENDING' | null>(null)
 
   useEffect(() => {
     async function load() {
@@ -69,6 +71,10 @@ export default function NewInvoicePage() {
       if (!createRes.ok) throw new Error(created.error || 'Could not create invoice')
       const chargeRes = await fetch(`/api/invoices/${created.invoice.id}/charge`, { method: 'POST' })
       const charged = await chargeRes.json()
+      if (charged.code === 'PAYOUTS_NOT_CONNECTED' || charged.code === 'PAYOUTS_PENDING') {
+        setPayoutSheet(charged.code)
+        return
+      }
       if (!chargeRes.ok) throw new Error(charged.error || 'Charge failed')
       setSuccess(charged)
     } catch (err: any) {
@@ -102,6 +108,7 @@ export default function NewInvoicePage() {
     <div className="sv-page space-y-4">
       <Link href="/dashboard/money" className="text-sm sv-muted">Money</Link>
       <h1 className="sv-title">Invoice</h1>
+      {payoutSheet && <PayoutsSheet code={payoutSheet} returnTo="/dashboard/invoices/new" onClose={() => setPayoutSheet(null)} />}
       {error && <p className="sv-error">{error}</p>}
       <CustomerPick customers={customers} selectedId={customer?.id} onPick={chooseCustomer} />
       {customer && (

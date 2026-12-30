@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import CustomerPick, { ServicePick, customerName } from '@/components/ui/CustomerPick'
 import CardLinkShare from '@/components/ui/CardLinkShare'
 import MarkPaidForm from '@/components/ui/MarkPaidForm'
+import PayoutsSheet from '@/components/ui/PayoutsSheet'
 
 export default function NewJobPage() {
   const supabase = createClient()
@@ -26,6 +27,7 @@ export default function NewJobPage() {
   const [cardLink, setCardLink] = useState<string | null>(null)
   const [showPaidForm, setShowPaidForm] = useState(false)
   const [paidNote, setPaidNote] = useState<string | null>(null)
+  const [payoutSheet, setPayoutSheet] = useState<'PAYOUTS_NOT_CONNECTED' | 'PAYOUTS_PENDING' | null>(null)
 
   useEffect(() => {
     async function load() {
@@ -90,6 +92,10 @@ export default function NewJobPage() {
         }),
       })
       const data = await res.json()
+      if (data.code === 'PAYOUTS_NOT_CONNECTED' || data.code === 'PAYOUTS_PENDING') {
+        setPayoutSheet(data.code)
+        return null
+      }
       if (!res.ok) throw new Error(data.error || 'Could not finish that job.')
       chargeKeyRef.current = null
       return data
@@ -183,6 +189,7 @@ export default function NewJobPage() {
     <div className="sv-page space-y-4">
       <Link href="/dashboard/jobs" className="text-sm sv-muted">Jobs</Link>
       <h1 className="sv-title">Mark job done</h1>
+      {payoutSheet && <PayoutsSheet code={payoutSheet} returnTo="/dashboard/jobs/new" onClose={() => setPayoutSheet(null)} />}
       {customers.length === 0 ? (
         <div className="sv-card space-y-3">
           <p>No customers yet.</p>

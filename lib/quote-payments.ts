@@ -46,7 +46,7 @@ export async function loadQuoteByToken(admin: Admin, token: string) {
   if (!isQuoteTokenFormat(token)) return null
   const { data } = await admin
     .from('quotes')
-    .select('*, quote_line_items(*), customers(id, full_name, name, email, phone, business_id, stripe_customer_id, stripe_payment_method, card_status, card_brand, card_last4, payment_method_type), service_companies(id, name, company_name, stripe_account_id, plan, subscription_status, pro_current_period_end)')
+    .select('*, quote_line_items(*), customers(id, full_name, name, email, phone, business_id, stripe_customer_id, stripe_payment_method, card_status, card_brand, card_last4, payment_method_type), service_companies(id, name, company_name, stripe_account_id, stripe_connect_status, plan, subscription_status, pro_current_period_end)')
     .eq('token', token)
     .maybeSingle()
   return data
@@ -123,6 +123,7 @@ export async function publicQuoteResponse(admin: Admin, token: string) {
       customerName: customerNameOf(customer),
       cardOnFile: Boolean(customer?.stripe_payment_method && (customer?.card_status === 'active' || customer?.card_status === 'authorized' || customer?.card_status === 'saved')),
       cardLabel: cardLabelOf(customer),
+      payoutsReady: (await import('@/lib/payouts')).payoutChargeGate(company).ok,
     }),
     raw: current,
     customer,
@@ -183,7 +184,8 @@ export async function createQuoteSetupIntent(admin: Admin, token: string) {
   if (!canApproveQuote(loaded.state)) {
     return { ok: false as const, state: loaded.state, status: 409, error: 'This quote cannot be approved.' }
   }
-  if ((loaded.raw.deposit_cents || 0) > 0) {
+  const { payoutChargeGate } = await import('@/lib/payouts')
+  if ((loaded.raw.deposit_cents || 0) > 0 && payoutChargeGate(loaded.company).ok) {
     return { ok: false as const, state: loaded.state, status: 400, error: 'This quote requires a deposit payment.' }
   }
 
@@ -234,8 +236,10 @@ export async function createQuoteDepositIntent(admin: Admin, token: string, cons
   }
 
   const company = loaded.company
-  if (!company?.stripe_account_id) {
-    return { ok: false as const, status: 400, error: 'This business cannot accept card payments yet.' }
+  const { payoutChargeGate, payoutErrorBody } = await import('@/lib/payouts')
+  const depositGate = payoutChargeGate(company)
+  if (!depositGate.ok) {
+    return { ok: false as const, status: 409, error: 'Save a card to approve. The deposit will be collected when payouts are ready.', code: depositGate.code, holdDeposit: true }
   }
 
   const stripeCustomerId = await ensureStripeCustomer(admin, loaded.customer)
@@ -392,7 +396,9 @@ export async function approveQuoteWithSavedCard(admin: Admin, params: {
   if (!canApproveQuote(loaded.state)) {
     return { ok: false as const, state: loaded.state, status: 409, error: 'This quote cannot be approved.' }
   }
-  if ((loaded.raw.deposit_cents || 0) > 0 && loaded.raw.deposit_status !== 'paid') {
+  const { payoutChargeGate } = await import('@/lib/payouts')
+  const depositReady = payoutChargeGate(loaded.company).ok
+  if ((loaded.raw.deposit_cents || 0) > 0 && loaded.raw.deposit_status !== 'paid' && depositReady) {
     return { ok: false as const, status: 400, error: 'Pay the deposit to approve this quote.' }
   }
 
@@ -441,6 +447,12 @@ export async function approveQuoteWithSavedCard(admin: Admin, params: {
     .from('quotes')
     .update({ consent_at: new Date().toISOString() })
     .eq('id', loaded.raw.id)
+
+  if ((loaded.raw.deposit_cents || 0) > 0 && loaded.raw.deposit_status !== 'paid' && !depositReady) {
+    await admin.from('quotes').update({ deposit_status: 'pending' }).eq('id', loaded.raw.id)
+    const { notifyOwnerPayoutsNeeded } = await import('@/lib/payouts-server')
+    await notifyOwnerPayoutsNeeded(loaded.raw.business_id, 'A quote was approved, but the deposit is held until payouts are connected.')
+  }
 
   return approveQuoteAndCreateJob(admin, loaded.raw.id)
 }
@@ -641,8 +653,10 @@ export async function chargeQuoteJobBalance(params: {
   if (!params.customer.stripe_customer_id || !params.customer.stripe_payment_method) {
     return { ok: false as const, status: 402, error: 'Customer has no card on file' }
   }
-  if (!params.company?.stripe_account_id) {
-    return { ok: false as const, status: 400, error: 'Business Stripe account not connected' }
+  const { payoutChargeGate, payoutErrorBody } = await import('@/lib/payouts')
+  const balanceGate = payoutChargeGate(params.company)
+  if (!balanceGate.ok) {
+    return { ok: false as const, status: 409, ...payoutErrorBody(balanceGate) }
   }
 
   try {
@@ -908,6 +922,45 @@ export async function confirmQuoteDepositFromClient(admin: Admin, token: string,
     return { ...applied, status: 402 }
   }
   return applied
+}
+
+export async function collectHeldQuoteDeposits(businessId: string) {
+  const admin = createAdminClient()
+  const company = await getCompanyPlan(businessId)
+  const { payoutChargeGate } = await import('@/lib/payouts')
+  if (!payoutChargeGate(company).ok || !company?.stripe_account_id) return { charged: 0 }
+  const { localPreviewEnabled } = await import('@/lib/local-preview')
+  if (localPreviewEnabled()) return { charged: 0 }
+  const { data: quotes } = await admin
+    .from('quotes')
+    .select('id, token, deposit_cents, deposit_status, customer_id, customers(id, stripe_customer_id, stripe_payment_method, payment_method_type)')
+    .eq('business_id', businessId)
+    .eq('deposit_status', 'pending')
+    .gt('deposit_cents', 0)
+  let charged = 0
+  for (const quote of quotes || []) {
+    const customer = Array.isArray(quote.customers) ? quote.customers[0] : quote.customers
+    if (!customer?.stripe_customer_id || !customer?.stripe_payment_method) continue
+    try {
+      const result = await chargeCustomerOnFile({
+        customer,
+        company,
+        jobAmountCents: quote.deposit_cents,
+        description: `${company.name || 'Servaia'}: quote deposit`,
+        idempotencyKey: quoteChargeKey('deposit', quote.id),
+        metadata: { kind: 'quote_deposit', quoteId: quote.id, businessId, customerId: customer.id },
+      })
+      if (!chargeAccepted(result.paymentIntent.status)) continue
+      await admin.from('quotes').update({
+        deposit_status: 'paid',
+        deposit_payment_intent_id: result.paymentIntent.id,
+      }).eq('id', quote.id)
+      charged += 1
+    } catch (err) {
+      console.error('Held quote deposit failed', quote.id, err)
+    }
+  }
+  return { charged }
 }
 
 export { remainingForQuote }

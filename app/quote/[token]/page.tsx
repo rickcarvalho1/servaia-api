@@ -24,6 +24,7 @@ type QuoteView = {
   depositRequired: boolean
   cardOnFile: boolean
   cardLabel: string | null
+  payoutsReady?: boolean
 }
 
 function CardForm({
@@ -161,8 +162,9 @@ export default function PublicQuotePage() {
   useEffect(() => {
     async function prepare() {
       if (state !== 'ready' || !quote) return
-      const path = quote.depositRequired ? '/api/quotes/public/deposit-intent' : '/api/quotes/public/setup-intent'
-      if (quote.depositRequired && !consent) return
+      const chargeDepositNow = quote.depositRequired && quote.payoutsReady !== false
+      const path = chargeDepositNow ? '/api/quotes/public/deposit-intent' : '/api/quotes/public/setup-intent'
+      if (chargeDepositNow && !consent) return
       const res = await fetch(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -284,7 +286,7 @@ export default function PublicQuotePage() {
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" />
                 <span>
                   I approve this quote. I authorize {quote.businessName} to
-                  {quote.depositRequired ? ` charge a ${money(quote.depositCents)} deposit now and ` : ' '}
+                  {quote.depositRequired && quote.payoutsReady !== false ? ` charge a ${money(quote.depositCents)} deposit now and ` : ' '}
                   charge the saved card for any remaining balance when the work is marked complete.
                   Payouts to the business take about 2 business days.
                 </span>
@@ -292,7 +294,11 @@ export default function PublicQuotePage() {
 
               {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
 
-              {!quote.depositRequired && quote.cardOnFile && (
+              {quote.depositRequired && quote.payoutsReady === false && (
+                <p className="text-sm text-gray-600">Save a card to approve. The deposit will be collected when the business can accept payments.</p>
+              )}
+
+              {(quote.payoutsReady === false || !quote.depositRequired) && quote.cardOnFile && (
                 <button
                   onClick={approveExistingCard}
                   disabled={!consent || busy}
@@ -302,13 +308,13 @@ export default function PublicQuotePage() {
                 </button>
               )}
 
-              {clientSecret && elementsOptions && (quote.depositRequired || !quote.cardOnFile) && (
+              {clientSecret && elementsOptions && ((quote.depositRequired && quote.payoutsReady !== false) || !quote.cardOnFile) && (
                 <Elements stripe={stripePromise} options={elementsOptions}>
                   <CardForm
                     token={token}
                     quote={quote}
                     consent={consent}
-                    mode={quote.depositRequired ? 'deposit' : 'setup'}
+                    mode={quote.depositRequired && quote.payoutsReady !== false ? 'deposit' : 'setup'}
                     onDone={() => setState('done')}
                   />
                 </Elements>

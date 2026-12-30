@@ -53,7 +53,18 @@ export async function POST(request: Request) {
     const { localPreviewEnabled } = await import('@/lib/local-preview')
     if (localPreviewEnabled()) {
       const admin = await createAdminClient()
-      const manual = Boolean(payOffline)
+      const { data: previewCompany } = await admin.from('service_companies').select('id, stripe_account_id, stripe_connect_status').eq('id', access.membership.businessId).maybeSingle()
+      const { payoutChargeGate, payoutErrorBody } = await import('@/lib/payouts')
+      const previewGate = payoutChargeGate(previewCompany)
+      const manual = Boolean(payOffline) || !previewGate.ok
+      if (!previewGate.ok && access.membership.role !== 'tech' && !payOffline) {
+        await releaseClaim()
+        return NextResponse.json(payoutErrorBody(previewGate), { status: 409 })
+      }
+      if (!previewGate.ok && access.membership.role === 'tech' && !payOffline) {
+        const { notifyOwnerPayoutsNeeded } = await import('@/lib/payouts-server')
+        await notifyOwnerPayoutsNeeded(access.membership.businessId, 'A crew member finished a job, but payouts are not ready. The job is saved and unpaid.')
+      }
       if (access.job.job_status === 'completed' && ['charged', 'succeeded', 'paid', 'unpaid', 'partial', 'needs_review'].includes(String(access.job.payment_status || ''))) {
         return NextResponse.json({
           success: true,
@@ -80,7 +91,15 @@ export async function POST(request: Request) {
           amountDollars: amount.toFixed(2),
         })
       }
-      return NextResponse.json({ success: true, jobId, amount: amount.toFixed(2), manual, preview: true, paymentStatus: manual ? 'unpaid' : 'charged' })
+      return NextResponse.json({
+        success: true,
+        jobId,
+        amount: amount.toFixed(2),
+        manual,
+        preview: true,
+        paymentStatus: manual ? 'unpaid' : 'charged',
+        crewNotice: !previewGate.ok && access.membership.role === 'tech' ? "Payments aren't set up yet. Your owner has been notified." : undefined,
+      })
     }
 
     const { crewCanChargeJob } = await import('@/lib/job-access')
@@ -104,7 +123,7 @@ export async function POST(request: Request) {
           id, full_name, name, email, phone,
           stripe_customer_id, stripe_payment_method, payment_method_type,
           payment_method,
-          service_companies (id, name, surcharge_enabled, surcharge_percentage, stripe_account_id, plan, subscription_status, pro_current_period_end)
+          service_companies (id, name, surcharge_enabled, surcharge_percentage, stripe_account_id, stripe_connect_status, plan, subscription_status, pro_current_period_end)
         ),
         job_services (name, price_charged)
       `)
@@ -133,7 +152,7 @@ export async function POST(request: Request) {
     if (!company?.stripe_account_id) {
       const { data: companyRow } = await supabase
         .from('service_companies')
-        .select('id, name, surcharge_enabled, surcharge_percentage, stripe_account_id, plan, subscription_status, pro_current_period_end')
+        .select('id, name, surcharge_enabled, surcharge_percentage, stripe_account_id, stripe_connect_status, plan, subscription_status, pro_current_period_end')
         .eq('id', job.business_id)
         .maybeSingle()
       company = companyRow || company
@@ -233,11 +252,35 @@ export async function POST(request: Request) {
       })
     }
 
-    const stripeAccountId = company?.stripe_account_id
-    if (!stripeAccountId) {
+    const { refreshPayoutGate, notifyOwnerPayoutsNeeded } = await import('@/lib/payouts-server')
+    const { payoutErrorBody } = await import('@/lib/payouts')
+    const gate = await refreshPayoutGate({ ...(company || {}), id: company?.id || job.business_id })
+    if (!gate.ok) {
+      if (access.membership.role === 'tech') {
+        const totalDollars = centsToDollars(jobAmountCents)
+        await supabase.from('payments').update({
+          job_status: 'completed',
+          payment_status: 'unpaid',
+          amount_received: 0,
+          amount: parseFloat(totalDollars),
+          crew_member: crewMember || job.crew_member || null,
+          completed_at: new Date().toISOString(),
+        }).eq('id', jobId)
+        await notifyOwnerPayoutsNeeded(job.business_id, 'A crew member finished a job, but payouts are not ready. The job is saved and unpaid.')
+        return NextResponse.json({
+          success: true,
+          jobId,
+          amount: totalDollars,
+          manual: true,
+          unpaid: true,
+          crewNotice: "Payments aren't set up yet. Your owner has been notified.",
+          paymentStatus: 'unpaid',
+        })
+      }
       await releaseClaim()
-      return NextResponse.json({ error: 'Business Stripe account not connected' }, { status: 400 })
+      return NextResponse.json(payoutErrorBody(gate), { status: 409 })
     }
+    const stripeAccountId = company?.stripe_account_id
 
     if (!customer.stripe_customer_id || !customer.stripe_payment_method) {
       await releaseClaim()

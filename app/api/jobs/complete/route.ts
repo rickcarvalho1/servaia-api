@@ -37,7 +37,7 @@ export async function POST(request: Request) {
 
     const { data: customer, error: custErr } = await supabase
       .from('customers')
-      .select('*, service_companies(id, name, surcharge_enabled, surcharge_percentage, stripe_account_id, plan, subscription_status, pro_current_period_end)')
+      .select('*, service_companies(id, name, surcharge_enabled, surcharge_percentage, stripe_account_id, stripe_connect_status, plan, subscription_status, pro_current_period_end)')
       .eq('id', customerId)
       .single()
 
@@ -119,13 +119,60 @@ export async function POST(request: Request) {
       }
     }
 
-    if (!customer.stripe_customer_id || !customer.stripe_payment_method) {
+    const { localPreviewEnabled } = await import('@/lib/local-preview')
+    if (!localPreviewEnabled() && (!customer.stripe_customer_id || !customer.stripe_payment_method)) {
+      return NextResponse.json({ error: 'Customer has no card or bank account on file' }, { status: 402 })
+    }
+    if (localPreviewEnabled() && customer.card_status !== 'active' && customer.card_status !== 'authorized') {
       return NextResponse.json({ error: 'Customer has no card or bank account on file' }, { status: 402 })
     }
 
+    const { refreshPayoutGate, notifyOwnerPayoutsNeeded } = await import('@/lib/payouts-server')
+    const { payoutErrorBody } = await import('@/lib/payouts')
+    const gate = await refreshPayoutGate({ ...(company || {}), id: businessId })
+    if (!gate.ok) {
+      if (access.membership.role === 'tech') {
+        const totalDollars = centsToDollars(jobAmountCents)
+        const { data: job } = await supabase.from('payments').insert({
+          business_id: businessId,
+          customer_id: customerId,
+          amount: parseFloat(totalDollars),
+          payment_status: 'unpaid',
+          amount_received: 0,
+          job_status: 'completed',
+          crew_member: crewMember || null,
+          notes: notes || null,
+          completed_at: new Date().toISOString(),
+        }).select().single()
+        await notifyOwnerPayoutsNeeded(businessId, 'A crew member finished a job, but payouts are not ready. The job is saved and unpaid.')
+        return NextResponse.json({
+          success: true,
+          jobId: job?.id,
+          amount: totalDollars,
+          manual: true,
+          unpaid: true,
+          crewNotice: "Payments aren't set up yet. Your owner has been notified.",
+          paymentStatus: 'unpaid',
+        })
+      }
+      return NextResponse.json(payoutErrorBody(gate), { status: 409 })
+    }
     const stripeAccountId = company?.stripe_account_id
-    if (!stripeAccountId) {
-      return NextResponse.json({ error: 'Business Stripe account not connected' }, { status: 400 })
+    const { localPreviewEnabled: previewCharge } = await import('@/lib/local-preview')
+    if (previewCharge()) {
+      const totalDollars = centsToDollars(jobAmountCents)
+      const { data: job } = await supabase.from('payments').insert({
+        business_id: businessId,
+        customer_id: customerId,
+        amount: parseFloat(totalDollars),
+        payment_status: 'charged',
+        amount_received: parseFloat(totalDollars),
+        job_status: 'completed',
+        crew_member: crewMember || null,
+        notes: notes || null,
+        completed_at: new Date().toISOString(),
+      }).select().single()
+      return NextResponse.json({ success: true, jobId: job?.id, amount: totalDollars, paymentStatus: 'charged', preview: true })
     }
 
     const requestKey =
@@ -138,7 +185,7 @@ export async function POST(request: Request) {
     try {
       const charged = await chargeCustomerOnFile({
         customer,
-        company: { id: businessId, name: businessName, stripe_account_id: stripeAccountId },
+        company: { id: businessId, name: businessName, stripe_account_id: stripeAccountId, stripe_connect_status: company?.stripe_connect_status },
         jobAmountCents,
         description: `${businessName}: ${serviceNames}`,
         idempotencyKey: chargeIdempotencyKey('complete', requestKey),
@@ -225,6 +272,9 @@ export async function POST(request: Request) {
       paymentStatus: paymentIntent.status === 'processing' ? 'processing' : 'charged',
     })
   } catch (err: any) {
+    if (err?.code === 'PAYOUTS_NOT_CONNECTED' || err?.code === 'PAYOUTS_PENDING') {
+      return NextResponse.json({ error: err.message, code: err.code }, { status: 409 })
+    }
     if (err.type === 'StripeCardError') {
       return NextResponse.json({
         error: `Card declined: ${err.message}`,

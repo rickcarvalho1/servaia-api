@@ -57,8 +57,15 @@ export async function GET(request: Request) {
       .update({ stripe_account_id: accountId, stripe_connect_status: status })
       .eq('id', auth.membership.businessId)
 
+    if (status === 'active') {
+      const { collectHeldQuoteDeposits } = await import('@/lib/quote-payments')
+      await collectHeldQuoteDeposits(auth.membership.businessId)
+    }
+
     const origin = getOrigin(request)
-    return NextResponse.redirect(`${origin}/dashboard/settings/stripe-connect?success=true`)
+    const { safeConnectReturnPath } = await import('@/lib/payouts')
+    const returnTo = safeConnectReturnPath(url.searchParams.get('returnTo'))
+    return NextResponse.redirect(`${origin}${returnTo || '/dashboard/settings/stripe-connect?success=true'}`)
   } catch (err: any) {
     console.error('Stripe Connect callback error:', err)
     return NextResponse.json({ error: err.message || 'Unable to update Stripe status' }, { status: 500 })
