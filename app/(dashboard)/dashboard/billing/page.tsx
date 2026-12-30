@@ -122,7 +122,7 @@ function BillingPageInner() {
       </div>
 
       {status?.canManageBilling && (
-        <div className="sv-action">
+        <div>
           {!pro && (
             <button onClick={startCheckout} disabled={busy} className="sv-btn sv-btn-primary w-full">
               {busy ? 'Redirecting…' : 'Upgrade to Pro'}

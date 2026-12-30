@@ -13,22 +13,23 @@ function ReportChart({ rows }: { rows: Array<{ date?: string; month?: string; am
   const label = rows.map((row) => `${chartLabel(row.date || row.month || '')}: $${row.amount.toFixed(2)}`).join(', ')
   return (
     <div className="overflow-x-auto">
-      <div className="flex items-end gap-1 h-28 min-w-full" style={{ minWidth: `${Math.max(rows.length * 28, 240)}px` }} role="img" aria-label={label || 'No sales in this period'}>
+      <div className="flex items-end gap-2 h-28" style={{ minWidth: `${Math.max(rows.length * 44, 240)}px` }} role="img" aria-label={label || 'No sales in this period'}>
         {rows.map((row) => {
           const key = row.date || row.month || ''
           return (
-            <div key={key} className="flex-1 flex flex-col items-center justify-end h-full">
+            <div key={key} className="flex flex-col items-center justify-end h-full" style={{ width: 40, flex: '0 0 40px' }}>
               <div className="w-full bg-[var(--accent)] rounded-t" style={{ height: `${Math.max(8, (row.amount / max) * 100)}%` }} title={`${chartLabel(key)} $${row.amount.toFixed(2)}`} />
             </div>
           )
         })}
       </div>
-      <div className="flex gap-1 mt-2" style={{ minWidth: `${Math.max(rows.length * 28, 240)}px` }}>
+      <div className="flex gap-2 mt-2" style={{ minWidth: `${Math.max(rows.length * 44, 240)}px` }}>
         {rows.map((row) => {
           const key = row.date || row.month || ''
-          return <span key={key} className="flex-1 text-[10px] leading-tight text-center sv-muted">{chartLabel(key)}</span>
+          return <span key={key} className="text-[10px] leading-tight text-center sv-muted whitespace-nowrap" style={{ width: 40, flex: '0 0 40px' }}>{chartLabel(key)}</span>
         })}
       </div>
+      {rows.length > 8 && <p className="sv-muted text-xs mt-2">Swipe the chart to see every day.</p>}
     </div>
   )
 }

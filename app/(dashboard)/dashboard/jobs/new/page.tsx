@@ -157,12 +157,12 @@ export default function NewJobPage() {
           )}
         </div>
       )}
-      {!canCharge && selectedCustomer && (
-        <p className="sv-error">This customer has no card on file. Send a card link from the customer page first.</p>
-      )}
-      {error && <p className="sv-error">{error}</p>}
       {selectedCustomer && (
         <div className="sv-action space-y-2">
+          {!canCharge && (
+            <p className="sv-error">This customer has no card on file. Send a card link from the customer page first.</p>
+          )}
+          {error && <p className="sv-error">{error}</p>}
           <div className="flex justify-between font-semibold">
             <span>Total</span>
             <span>${total.toFixed(2)}</span>

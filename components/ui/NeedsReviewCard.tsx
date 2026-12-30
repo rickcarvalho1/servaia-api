@@ -9,7 +9,7 @@ export default function NeedsReviewCard({
   jobId: string
   onDone?: () => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -37,7 +37,7 @@ export default function NeedsReviewCard({
     <div className="sv-card space-y-3">
       <button type="button" className="w-full text-left" onClick={() => setOpen((value) => !value)}>
         <p className="font-semibold">Needs review</p>
-        <p className="sv-muted text-sm">Tap to see why, then mark paid or not paid.</p>
+        {!open && <p className="sv-muted text-sm">Tap to see why, then mark paid or not paid.</p>}
       </button>
       {open && (
         <div className="space-y-3">

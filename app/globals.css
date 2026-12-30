@@ -32,7 +32,7 @@ body {
 .sv-page {
   max-width: 720px;
   margin: 0 auto;
-  padding: 24px 16px 148px;
+  padding: 24px 16px 188px;
 }
 
 .sv-title {
@@ -127,11 +127,20 @@ body {
 }
 
 .sv-action {
-  position: sticky;
-  bottom: 72px;
-  z-index: 20;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 56px;
+  z-index: 30;
   background: var(--background);
-  padding: 12px 0 8px;
+  border-top: 1px solid var(--line);
+  padding: 10px 16px 12px;
+}
+
+.sv-action > * {
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 @media (min-width: 1024px) {
@@ -139,7 +148,10 @@ body {
     padding-bottom: 48px;
   }
   .sv-action {
-    bottom: 0;
+    position: static;
+    border-top: 0;
+    padding: 0;
+    background: transparent;
   }
 }
 
