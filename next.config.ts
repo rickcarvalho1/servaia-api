@@ -1,6 +1,24 @@
 import type { NextConfig } from "next";
 
+const TRY_SERVAIA_HOSTS = ['tryservaia.com', 'www.tryservaia.com'] as const
+
 const nextConfig: NextConfig = {
+  async redirects() {
+    return TRY_SERVAIA_HOSTS.flatMap((host) => [
+      {
+        source: '/',
+        has: [{ type: 'host' as const, value: host }],
+        destination: 'https://servaiapay.com/',
+        permanent: true,
+      },
+      {
+        source: '/:path*',
+        has: [{ type: 'host' as const, value: host }],
+        destination: 'https://servaiapay.com/:path*',
+        permanent: true,
+      },
+    ])
+  },
   async rewrites() {
     return [
       {
