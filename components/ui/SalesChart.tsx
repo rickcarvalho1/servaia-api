@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { chartLabel } from '@/lib/reports'
+import { chartLabel, sparseChartLabels } from '@/lib/reports'
 
 type Point = { key: string; amount: number; prior?: number }
 
@@ -16,6 +16,7 @@ export default function SalesChart({
   const max = Math.max(1, ...rows.map((row) => Math.max(row.amount, compare ? row.prior || 0 : 0)))
   const active = rows.find((row) => row.key === selected)
   const labelFor = (key: string) => (/^\d+$/.test(key) ? `${Number(key) % 12 || 12}${Number(key) < 12 ? 'am' : 'pm'}` : chartLabel(key))
+  const shown = new Set(sparseChartLabels(rows.map((row) => row.key)))
 
   return (
     <div>
@@ -35,6 +36,13 @@ export default function SalesChart({
               <span className={`block rounded-t bg-[var(--accent)] ${compare ? 'w-1/2' : 'w-full'}`} style={{ height: `${Math.max(8, (row.amount / max) * 100)}%` }} />
             )}
           </button>
+        ))}
+      </div>
+      <div className="flex gap-px mt-2">
+        {rows.map((row) => (
+          <span key={row.key} className="flex-1 min-w-0 text-[10px] text-center sv-muted whitespace-nowrap">
+            {shown.has(row.key) ? labelFor(row.key) : ''}
+          </span>
         ))}
       </div>
       {compare && (
