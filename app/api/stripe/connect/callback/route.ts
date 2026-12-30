@@ -33,8 +33,9 @@ export async function GET(request: Request) {
       return NextResponse.redirect(`${origin}/login`)
     }
 
-    const account = await getStripe().accounts.retrieve(accountId)
+    const account = await getStripe().accounts.retrieve(accountId, { expand: ['external_accounts'] })
     const status = getStatus(account as Stripe.Account)
+    const bank = (account.external_accounts?.data || []).find((row) => row.object === 'bank_account') as Stripe.BankAccount | undefined
     const metadataBusinessId = account.metadata?.business_id as string | undefined
 
     if (metadataBusinessId && metadataBusinessId !== auth.membership.businessId) {
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
 
     await admin
       .from('service_companies')
-      .update({ stripe_account_id: accountId, stripe_connect_status: status })
+      .update({ stripe_account_id: accountId, stripe_connect_status: status, payout_bank_last4: bank?.last4 || null })
       .eq('id', auth.membership.businessId)
 
     if (status === 'active') {

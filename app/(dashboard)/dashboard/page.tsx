@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { collectedAmount } from '@/lib/offline-payments'
+import ReferralCard from '@/components/ui/ReferralCard'
 
 type CheckItem = { id: string; title: string; href: string; done: boolean }
 
@@ -93,6 +94,7 @@ export default function HomePage() {
           ))}
         </div>
       )}
+      <ReferralCard />
       <div className="sv-card">
         <p className="sv-muted text-sm">Net sales this month</p>
         <p className="text-4xl font-bold mt-1">${made.toFixed(2)}</p>

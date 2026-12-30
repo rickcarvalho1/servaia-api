@@ -9,5 +9,7 @@ export async function GET(req: NextRequest) {
 
   const recurring = await runDueRecurringCharges()
   const retries = await runDueRetries()
-  return NextResponse.json({ recurring, retries })
+  const { revertExpiredReferralTrials } = await import('@/lib/referrals')
+  const referrals = await revertExpiredReferralTrials()
+  return NextResponse.json({ recurring, retries, referrals })
 }

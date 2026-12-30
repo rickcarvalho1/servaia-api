@@ -20,7 +20,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
     .maybeSingle()
   const { data: company } = await admin
     .from('service_companies')
-    .select('name, company_name, timezone')
+    .select('name, company_name, timezone, tips_enabled, tip_percents, cancellation_fee_enabled, cancellation_fee_type, cancellation_fee_amount, cancellation_notice_hours')
     .eq('id', row.business_id)
     .maybeSingle()
   const customer = Array.isArray(job?.customers) ? job?.customers[0] : job?.customers
@@ -43,5 +43,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
     cardBrand: customer?.card_brand ? displayCardBrand(customer.card_brand) : null,
     cardLast4: customer?.card_last4 || null,
     paidDate: paid ? formatBusinessDate(job?.completed_at || job?.paid_at || new Date().toISOString(), timeZone) : null,
+    tipsEnabled: company?.tips_enabled !== false,
+    tipPercents: company?.tip_percents || [15, 20, 25],
+    policyLine: (await import('@/lib/cancellation')).cancellationPolicyLine(company?.company_name || company?.name || 'This business', company || {}),
   })
 }

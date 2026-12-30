@@ -48,6 +48,7 @@ async function applyProSubscription(
     stripe_subscription_id: subscription.id,
     stripe_customer_id: customerId || undefined,
     pro_current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+    referral_trial: false,
   };
 
   if (companyId) {
@@ -313,6 +314,7 @@ export async function POST(req: NextRequest) {
             subscription_status: "active",
             stripe_subscription_id: subscriptionId || null,
             stripe_customer_id: customerId || undefined,
+            referral_trial: false,
           })
           .eq("id", companyId);
       }

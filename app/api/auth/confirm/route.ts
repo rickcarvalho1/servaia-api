@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
     apiVersion: "2026-04-22.dahlia",
   });
   try {
-    const { token, setupIntentId, smsOptIn } = await req.json();
+    const { token, setupIntentId, smsOptIn, standingTipPercent, standingTipCents } = await req.json();
 
     if (!token || !setupIntentId) {
       return NextResponse.json(
@@ -122,6 +122,8 @@ export async function POST(req: NextRequest) {
         bank_name: isBank ? cardBrand : null,
         payment_method_status: pendingVerification ? "pending_verification" : "active",
         sms_opt_in: Boolean(smsOptIn),
+        standing_tip_percent: standingTipPercent || null,
+        standing_tip_cents: standingTipCents || null,
       })
       .eq("id", customerId);
 

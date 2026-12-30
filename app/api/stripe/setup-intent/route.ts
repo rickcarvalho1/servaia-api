@@ -23,10 +23,33 @@ function setupIntentParams(customerId: string, allowAch: boolean, extra: Record<
 }
 
 export async function POST(req: NextRequest) {
-  const stripe = getStripe();
   try {
     const body = await req.json();
     const supabase = await createAdminClient();
+    const { localPreviewEnabled } = await import('@/lib/local-preview')
+    if (localPreviewEnabled() && body.token) {
+      const { data: authToken } = await supabase
+        .from('auth_tokens')
+        .select('customer_id, expires_at, used')
+        .eq('token', body.token)
+        .maybeSingle()
+      if (!authToken) return NextResponse.json({ error: 'invalid' }, { status: 401 })
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id, full_name, name, business_id, service_companies(id, name, company_name, cancellation_fee_enabled, cancellation_fee_type, cancellation_fee_amount, cancellation_notice_hours)')
+        .eq('id', authToken.customer_id)
+        .maybeSingle()
+      const company = Array.isArray(customer?.service_companies) ? customer?.service_companies[0] : customer?.service_companies
+      return NextResponse.json({
+        preview: true,
+        clientSecret: 'preview',
+        customerName: customer?.full_name || customer?.name || '',
+        businessName: company?.company_name || company?.name || 'Your service provider',
+        policyLine: (await import('@/lib/cancellation')).cancellationPolicyLine(company?.company_name || company?.name || 'Your service provider', company || {}),
+      })
+    }
+
+    const stripe = getStripe();
 
     if (body.payToken) {
       const { loadJobPayToken } = await import('@/lib/job-pay')
@@ -92,7 +115,11 @@ export async function POST(req: NextRequest) {
             name,
             plan,
             subscription_status,
-            pro_current_period_end
+            pro_current_period_end,
+            cancellation_fee_enabled,
+            cancellation_fee_type,
+            cancellation_fee_amount,
+            cancellation_notice_hours
           )
         `)
         .eq("id", authToken.customer_id)
@@ -138,6 +165,7 @@ export async function POST(req: NextRequest) {
         customerName,
         businessName: company?.name ?? "Your service provider",
         allowAch,
+        policyLine: (await import("@/lib/cancellation")).cancellationPolicyLine(company?.name ?? "Your service provider", company || {}),
       });
     }
 

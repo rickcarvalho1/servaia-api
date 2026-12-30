@@ -91,19 +91,41 @@ export async function loadAdminQuoteDeposits(): Promise<AdminQuoteDeposit[]> {
   )
 }
 
+export type AdminReferralRow = {
+  id: string
+  referrerName: string
+  referredName: string
+  status: string
+  rewardAppliedAt: string | null
+}
+
 export type AdminDashboardData = {
   overview: OverviewMetrics
   businesses: BusinessListRow[]
   attention: AttentionItem[]
+  referrals: AdminReferralRow[]
 }
 
 export async function loadAdminDashboard(now = new Date()): Promise<AdminDashboardData> {
-  const [companies, payments, customers, members, deposits] = await Promise.all([
+  const [companies, payments, customers, members, deposits, referralRows] = await Promise.all([
     loadAdminCompanies(),
     loadAdminPayments(),
     loadAdminCustomers(),
     loadAdminMembers(),
     loadAdminQuoteDeposits(),
+    fetchAllRowsAllowMissing<{
+      id: string
+      referrer_business_id: string
+      referred_business_id: string
+      status: string
+      reward_applied_at?: string | null
+    }>((from, to) =>
+      createAdminClient()
+        .from('referrals')
+        .select('id, referrer_business_id, referred_business_id, status, reward_applied_at')
+        .order('created_at', { ascending: false })
+        .range(from, to),
+    ),
   ])
 
   const customerCounts: Record<string, number> = {}
@@ -122,6 +144,7 @@ export async function loadAdminDashboard(now = new Date()): Promise<AdminDashboa
     }),
   )
 
+  const names = new Map(companies.map((company) => [company.id, businessDisplayName(company)]))
   return {
     overview: buildOverviewMetrics({ companies, payments, deposits, now }),
     businesses,
@@ -133,6 +156,13 @@ export async function loadAdminDashboard(now = new Date()): Promise<AdminDashboa
       members,
       now,
     }),
+    referrals: referralRows.map((row) => ({
+      id: row.id,
+      referrerName: names.get(row.referrer_business_id) || 'Unknown business',
+      referredName: names.get(row.referred_business_id) || 'Unknown business',
+      status: row.status,
+      rewardAppliedAt: row.reward_applied_at || null,
+    })),
   }
 }
 

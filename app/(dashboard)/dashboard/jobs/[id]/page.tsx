@@ -5,6 +5,7 @@ import MarkPaidForm from '@/components/ui/MarkPaidForm'
 import NeedsReviewCard from '@/components/ui/NeedsReviewCard'
 import JobPaidActions from '@/components/ui/JobPaidActions'
 import JobDoneButton from '@/components/ui/JobDoneButton'
+import CancelJobButton from '@/components/ui/CancelJobButton'
 import JobLiveRefresh from '@/components/ui/JobLiveRefresh'
 import { collectionLabel, remainingBalance } from '@/lib/offline-payments'
 import { formatBusinessDate, resolveTimeZone } from '@/lib/timezone'
@@ -54,6 +55,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         ))}
       </div>
       {job.job_status === 'scheduled' && <JobDoneButton jobId={job.id} />}
+      {job.job_status === 'scheduled' && <CancelJobButton jobId={job.id} />}
       {job.payment_status === 'needs_review' && <NeedsReviewCard jobId={job.id} />}
       {['unpaid', 'partial'].includes(job.payment_status) && (
         <MarkPaidForm jobId={job.id} remaining={remainingBalance(job)} />

@@ -73,6 +73,7 @@ export default function ReportsPage() {
     ['Gross sales', data.sales.grossSales, data.sales.previousCollected, ''],
     ['Jobs paid', data.sales.jobsPaid, data.sales.previousJobs, ''],
     ['Average sale', data.sales.averageSale, data.sales.previousAverage, ''],
+    ['Tips', data.sales.tips || 0, 0, ''],
   ] as const
 
   return (

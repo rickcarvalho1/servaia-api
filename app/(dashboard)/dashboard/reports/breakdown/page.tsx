@@ -4,13 +4,13 @@ import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 
-function Bars({ rows }: { rows: Array<{ name: string; revenue: number }> }) {
+function Bars({ rows }: { rows: Array<{ name: string; revenue: number; tips?: number }> }) {
   const max = Math.max(1, ...rows.map((row) => row.revenue))
   return (
     <div className="space-y-3">
       {rows.map((row) => (
         <div key={row.name}>
-          <div className="flex justify-between text-sm"><span>{row.name}</span><span>${row.revenue.toFixed(2)}</span></div>
+          <div className="flex justify-between text-sm"><span>{row.name}</span><span>${row.revenue.toFixed(2)}{row.tips ? ` · Tips $${row.tips.toFixed(2)}` : ''}</span></div>
           <div className="h-3 bg-[var(--line)] rounded-full mt-1">
             <div className="h-3 bg-[var(--accent)] rounded-full" style={{ width: `${Math.max(6, (row.revenue / max) * 100)}%` }} />
           </div>
@@ -35,7 +35,7 @@ function BreakdownDetail() {
   const rows = kind === 'customers'
     ? (data.customers.top || []).map((row: any) => ({ name: row.name, revenue: Number(row.revenue || 0) }))
     : kind === 'team'
-      ? (data.jobs.byCrew || []).map((row: any) => ({ name: row.name, revenue: Number(row.revenue || 0) }))
+      ? (data.jobs.byCrew || []).map((row: any) => ({ name: row.name, revenue: Number(row.revenue || 0), tips: Number(row.tips || 0) }))
       : (data.sales.byService || []).map((row: any) => ({ name: row.name, revenue: Number(row.revenue || 0) }))
   const ranked = [...rows].sort((a, b) => b.revenue - a.revenue)
   const top = ranked.slice(0, 5)

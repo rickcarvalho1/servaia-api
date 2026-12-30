@@ -10,6 +10,8 @@ export type ReceiptInput = {
   cardBrand?: string | null
   cardLast4?: string | null
   paidHow?: string | null
+  tipUrl?: string | null
+  policyLine?: string | null
 }
 
 export function displayCardBrand(brand?: string | null): string {
@@ -26,7 +28,9 @@ export function receiptSms(input: ReceiptInput): string {
     return `${input.businessName} received $${input.amount} by ${input.paidHow || 'cash'} for ${input.services} on ${input.date}. Thank you.`
   }
   const card = input.cardBrand && input.cardLast4 ? ` ${displayCardBrand(input.cardBrand)} ending in ${input.cardLast4}` : ' the card on file'
-  return `${input.businessName} charged $${input.amount} to${card} for ${input.services} on ${input.date}. Thank you.`
+  const tip = input.tipUrl ? ` Add a tip? ${input.tipUrl}` : ''
+  const policy = input.policyLine ? ` ${input.policyLine}` : ''
+  return `${input.businessName} charged $${input.amount} to${card} for ${input.services} on ${input.date}. Thank you.${tip}${policy}`
 }
 
 export function receiptEmailSubject(input: ReceiptInput): string {
@@ -48,6 +52,8 @@ export function receiptEmailHtml(input: ReceiptInput): string {
       <p style="margin:0 0 8px;">Amount: $${input.amount}</p>
       <p style="margin:0 0 8px;">Date: ${input.date}</p>
       <p style="margin:0 0 20px;">${paidLine}</p>
+      ${input.tipUrl ? `<p style="margin:0 0 12px;"><a href="${input.tipUrl}">Add a tip?</a></p>` : ''}
+      ${input.policyLine ? `<p style="margin:0 0 12px;color:#5c6370;">${input.policyLine}</p>` : ''}
       <p style="margin:0;color:#5c6370;font-size:13px;">Questions? Contact ${input.businessName}.</p>
       <p style="margin:24px 0 0;color:#8a8a8a;font-size:12px;text-align:center;">Powered by Servaia</p>
     </div>

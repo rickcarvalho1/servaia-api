@@ -90,6 +90,13 @@ export default function CustomerDetailPage() {
       <div className="sv-card space-y-3">
         <h2 className="font-semibold">Card</h2>
         <p>{customer.card_status === 'active' || customer.card_status === 'authorized' ? 'Card saved' : 'No card yet'}</p>
+        <p>Standing tip: {customer.standing_tip_cents ? `$${Number(customer.standing_tip_cents / 100).toFixed(2)}` : customer.standing_tip_percent ? `${customer.standing_tip_percent}%` : 'None'}</p>
+        {(customer.standing_tip_percent || customer.standing_tip_cents) && (
+          <button className="text-sm underline" onClick={async () => {
+            await supabase.from('customers').update({ standing_tip_percent: null, standing_tip_cents: null }).eq('id', customerId)
+            load()
+          }}>Clear standing tip</button>
+        )}
         <button className="sv-btn sv-btn-primary" onClick={makeCardLink}>Show card link</button>
         {cardLink && <p className="break-all text-sm">{cardLink}</p>}
       </div>

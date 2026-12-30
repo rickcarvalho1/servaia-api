@@ -46,6 +46,27 @@ export async function sendCustomerReceipt(params: {
     paidHow: params.paidHow,
     cardBrand: params.cardBrand || customer?.card_brand,
     cardLast4: params.cardLast4 || customer?.card_last4,
+    tipUrl: null as string | null,
+    policyLine: null as string | null,
+  }
+
+  if (params.kind === 'card' && params.services !== 'Tip') {
+    const { data: tipSettings } = await admin.from('service_companies').select('tips_enabled').eq('id', params.businessId).maybeSingle()
+    const { data: paid } = await admin.from('payments').select('tip_amount, payment_status').eq('id', params.paymentId).maybeSingle()
+    if (tipSettings?.tips_enabled !== false && Number(paid?.tip_amount || 0) <= 0 && ['charged', 'succeeded', 'paid'].includes(String(paid?.payment_status || ''))) {
+      const { tipLinkForPayment } = await import('@/lib/tip-server')
+      input.tipUrl = await tipLinkForPayment(params.paymentId)
+    }
+  }
+
+  if (params.kind === 'card') {
+    const { data: cancelSettings } = await admin
+      .from('service_companies')
+      .select('name, company_name, cancellation_fee_enabled, cancellation_fee_type, cancellation_fee_amount, cancellation_notice_hours')
+      .eq('id', params.businessId)
+      .maybeSingle()
+    const { cancellationPolicyLine } = await import('@/lib/cancellation')
+    input.policyLine = cancellationPolicyLine(cancelSettings?.company_name || cancelSettings?.name || company?.company_name || company?.name || 'Your service provider', cancelSettings || {})
   }
 
   const channels: Array<'sms' | 'email'> = []

@@ -171,5 +171,9 @@ export async function POST(request: NextRequest) {
     await admin.from('service_companies').update({ plan: 'pro', subscription_status: 'active' }).eq('id', company.id)
   }
 
+  const { attachReferral, ensureReferralCode } = await import('@/lib/referrals')
+  await ensureReferralCode(company.id)
+  if (body.referralCode) await attachReferral(company.id, body.referralCode)
+
   return NextResponse.json({ success: true, businessId: company.id, plan: body.plan === 'pro' ? 'pro' : 'free' })
 }

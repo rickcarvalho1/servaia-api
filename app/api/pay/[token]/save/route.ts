@@ -18,12 +18,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       card_brand: 'visa',
       card_last4: '4242',
       sms_opt_in: Boolean(body.smsOptIn),
+      standing_tip_percent: body.standingTipPercent || null,
+      standing_tip_cents: body.standingTipCents || null,
     }).eq('id', loaded.row.customer_id)
     const { data: job } = await admin.from('payments').select('id, customers').eq('id', loaded.row.job_id).maybeSingle()
     if (job?.customers) {
       await admin.from('payments').update({
         customers: { ...job.customers, card_status: 'active', card_brand: 'visa', card_last4: '4242' },
       }).eq('id', loaded.row.job_id)
+    }
+    if (body.tipCents) {
+      await admin.from('payments').update({ pending_tip_cents: Number(body.tipCents) || 0 }).eq('id', loaded.row.job_id)
     }
     await admin.from('job_pay_tokens').update({ used_at: new Date().toISOString() }).eq('token', token)
     return NextResponse.json({ success: true, charged: false })

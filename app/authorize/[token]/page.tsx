@@ -21,11 +21,13 @@ function CardSetupForm({
   token,
   clientSecret,
   businessName,
+  policyLine,
   onSuccess,
 }: {
   token: string;
   clientSecret: string;
   businessName: string;
+  policyLine?: string | null;
   onSuccess: (pendingVerification?: boolean) => void;
 }) {
   const stripe = useStripe();
@@ -33,6 +35,8 @@ function CardSetupForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [smsOptIn, setSmsOptIn] = useState(false);
+  const [standingTip, setStandingTip] = useState("none");
+  const [customTip, setCustomTip] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -64,6 +68,8 @@ function CardSetupForm({
           token,
           setupIntentId: setupIntent.id,
           smsOptIn,
+          standingTipPercent: standingTip === "none" || standingTip === "custom" ? null : Number(standingTip),
+          standingTipCents: standingTip === "custom" ? Math.round(Number(customTip || 0) * 100) : null,
         }),
       });
 
@@ -89,6 +95,21 @@ function CardSetupForm({
           layout: "tabs",
         }}
       />
+
+      <label className="block text-sm">
+        Tip every visit
+        <select className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-3" value={standingTip} onChange={(e) => setStandingTip(e.target.value)}>
+          <option value="none">None</option>
+          <option value="10">10%</option>
+          <option value="15">15%</option>
+          <option value="20">20%</option>
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+      {standingTip === "custom" && (
+        <input className="w-full rounded-lg border border-gray-200 px-3 py-3" placeholder="Custom tip amount" value={customTip} onChange={(e) => setCustomTip(e.target.value)} />
+      )}
+      {policyLine && <p className="text-sm text-gray-600">{policyLine}</p>}
 
       {/* SMS Opt-In */}
       <div className="rounded-xl bg-gray-50 border border-gray-200 px-4 py-4">
@@ -150,8 +171,11 @@ export default function AuthorizePage() {
   const [state, setState] = useState<PageState>("loading");
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [businessName, setBusinessName] = useState<string>("Your service provider");
+  const [policyLine, setPolicyLine] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string>("");
+  const [preview, setPreview] = useState(false);
+  const [standingTip, setStandingTip] = useState("none");
 
   useEffect(() => {
     if (!token) return;
@@ -175,7 +199,9 @@ export default function AuthorizePage() {
 
         setClientSecret(data.clientSecret);
         setBusinessName(data.businessName ?? "Your service provider");
+        setPolicyLine(data.policyLine || null);
         setCustomerName(data.customerName ?? "");
+        setPreview(Boolean(data.preview));
         setState("ready");
       } catch {
         setErrorMessage("Unable to load page. Please try again.");
@@ -278,9 +304,26 @@ export default function AuthorizePage() {
         </p>
       </div>
 
-      <Elements stripe={stripePromise} options={elementsOptions}>
-        <CardSetupForm token={token} clientSecret={clientSecret} businessName={businessName} onSuccess={(pending) => setState(pending ? "pending" : "success")} />
-      </Elements>
+      {preview ? (
+        <div className="space-y-4">
+          <label className="block text-sm">
+            Tip every visit
+            <select className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-3" value={standingTip} onChange={(e) => setStandingTip(e.target.value)}>
+              <option value="none">None</option>
+              <option value="10">10%</option>
+              <option value="15">15%</option>
+              <option value="20">20%</option>
+              <option value="custom">Custom</option>
+            </select>
+          </label>
+          {policyLine && <p className="text-sm text-gray-600">{policyLine}</p>}
+          <p className="text-sm text-gray-500">Saving this card does not charge it. The card is charged only after the job is done.</p>
+        </div>
+      ) : (
+        <Elements stripe={stripePromise} options={elementsOptions}>
+          <CardSetupForm token={token} clientSecret={clientSecret} businessName={businessName} policyLine={policyLine} onSuccess={(pending) => setState(pending ? "pending" : "success")} />
+        </Elements>
+      )}
     </PageShell>
   );
 }

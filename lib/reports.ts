@@ -59,6 +59,11 @@ export type ReportPayment = {
   paid_method?: string | null
   customers?: { id?: string; full_name?: string | null; name?: string | null; payment_method?: string | null; card_status?: string | null } | null
   job_services?: Array<{ name?: string | null; price_charged?: number | string | null }> | null
+  tip_amount?: number | string | null
+  tip_crew_member?: string | null
+  cancellation_fee_amount?: number | string | null
+  cancellation_fee_status?: string | null
+  cancelled_at?: string | null
 }
 
 export type ReportCustomer = {
@@ -281,7 +286,7 @@ export function buildReports(params: {
   now?: Date
 }) {
   const inRange = (payment: ReportPayment) =>
-    inDateRange(payment.completed_at || payment.created_at, params.timeZone, params.start, params.end)
+    inDateRange(payment.completed_at || payment.cancelled_at || payment.created_at, params.timeZone, params.start, params.end)
   const refundInRange = (payment: ReportPayment) =>
     isRefund(payment) && inDateRange(payment.refunded_at || payment.completed_at || payment.created_at, params.timeZone, params.start, params.end)
   const inPrev = (payment: ReportPayment) =>
@@ -423,12 +428,25 @@ export function buildReports(params: {
     .map((name) => ({ name, amount: collectedByMethod[name] || 0 }))
     .filter((row) => Math.abs(row.amount) > 0.001)
 
-  const byCrew: Record<string, { name: string; jobs: number; revenue: number }> = {}
+  const tips = current.reduce((sum, row) => sum + Number(row.tip_amount || 0), 0)
+  const cancellationFees = current.reduce((sum, row) => {
+    if (row.cancellation_fee_status !== 'charged') return sum
+    return sum + Number(row.cancellation_fee_amount || 0)
+  }, 0)
+
+  const byCrew: Record<string, { name: string; jobs: number; revenue: number; tips: number }> = {}
   for (const row of collectedRows) {
     const name = row.crew_member || row.assigned_to || 'Unassigned'
-    if (!byCrew[name]) byCrew[name] = { name, jobs: 0, revenue: 0 }
+    if (!byCrew[name]) byCrew[name] = { name, jobs: 0, revenue: 0, tips: 0 }
     byCrew[name].jobs += 1
     byCrew[name].revenue += paymentAmount(row)
+  }
+  for (const row of current) {
+    const tip = Number(row.tip_amount || 0)
+    if (tip <= 0) continue
+    const name = row.tip_crew_member || row.crew_member || row.assigned_to || 'Unassigned'
+    if (!byCrew[name]) byCrew[name] = { name, jobs: 0, revenue: 0, tips: 0 }
+    byCrew[name].tips += tip
   }
 
   const failedPayments = current.filter((row) => row.payment_status === 'failed')
@@ -447,6 +465,8 @@ export function buildReports(params: {
       processingFees,
       totalCollected,
       netTotal,
+      tips,
+      cancellationFees,
       servaiaFees,
       feesEstimated,
       afterFees: netTotal,

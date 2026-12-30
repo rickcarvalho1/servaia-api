@@ -21,8 +21,26 @@ function store(): Record<string, Row[]> {
     g.__servaiaPreview = seed()
   }
   const db = g.__servaiaPreview as Record<string, Row[]>
+  const fresh = seed()
   if (!db.invite_tokens?.some((row) => row.token === 'preview-invite')) {
-    db.invite_tokens = [...(db.invite_tokens || []), ...seed().invite_tokens]
+    db.invite_tokens = [...(db.invite_tokens || []), ...fresh.invite_tokens]
+  }
+  for (const [table, rows] of Object.entries(fresh)) {
+    if (!db[table]?.length) db[table] = rows
+  }
+  const company = (db.service_companies || []).find((row) => row.id === PREVIEW_BUSINESS_ID)
+  const seededCompany = fresh.service_companies.find((row) => row.id === PREVIEW_BUSINESS_ID)
+  if (company && seededCompany) {
+    for (const [key, value] of Object.entries(seededCompany)) {
+      if (company[key] == null) company[key] = value
+    }
+  }
+  const owner = (db.team_members || []).find((row) => row.id === 'tm-owner')
+  const seededOwner = fresh.team_members.find((row) => row.id === 'tm-owner')
+  if (owner?.service_companies && seededOwner?.service_companies) {
+    for (const [key, value] of Object.entries(seededOwner.service_companies)) {
+      if (owner.service_companies[key] == null) owner.service_companies[key] = value
+    }
   }
   return db
 }
@@ -51,6 +69,13 @@ function seed(): Record<string, Row[]> {
           onboarding_dismissed: false,
           timezone: 'America/New_York',
           allow_crew_price_edits: false,
+          referral_code: 'MAPLE1',
+          tips_enabled: true,
+          tip_percents: [15, 20, 25],
+          cancellation_fee_enabled: true,
+          cancellation_fee_type: 'flat',
+          cancellation_fee_amount: 40,
+          cancellation_notice_hours: 24,
         },
       },
       {
@@ -78,6 +103,23 @@ function seed(): Record<string, Row[]> {
         allow_crew_price_edits: false,
         payment_notice: 'daily',
         owner_email: 'pat.fake@example.test',
+        owner_phone: '555-0199',
+        owner_id: PREVIEW_USER.id,
+        referral_code: 'MAPLE1',
+        tips_enabled: true,
+        tip_percents: [15, 20, 25],
+        cancellation_fee_enabled: true,
+        cancellation_fee_type: 'flat',
+        cancellation_fee_amount: 40,
+        cancellation_notice_hours: 24,
+      },
+      {
+        id: 'biz-fake-referred',
+        name: 'FAKE River Clean',
+        company_name: 'FAKE River Clean',
+        owner_email: 'river.fake@example.test',
+        plan: 'free',
+        subscription_status: 'active',
       },
     ],
     services: [
@@ -251,8 +293,36 @@ function seed(): Record<string, Row[]> {
         used: false,
       },
     ],
-    auth_tokens: [],
-    job_pay_tokens: [],
+    auth_tokens: [
+      {
+        token: 'preview-save-card',
+        customer_id: 'cust-sam',
+        expires_at: '2027-12-31T00:00:00.000Z',
+        used: false,
+      },
+    ],
+    job_pay_tokens: [
+      {
+        token: 'preview-card',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-sam',
+        job_id: 'job-today-sam',
+        expires_at: '2027-12-31T00:00:00.000Z',
+        used_at: null,
+      },
+    ],
+    referrals: [
+      {
+        id: 'ref-preview-1',
+        referrer_business_id: PREVIEW_BUSINESS_ID,
+        referred_business_id: 'biz-fake-referred',
+        code: 'MAPLE1',
+        status: 'rewarded',
+        reward_applied_at: '2026-12-20T16:00:00.000Z',
+      },
+    ],
+    job_tips: [],
+    tip_tokens: [],
     receipt_deliveries: [],
     owner_activity: [],
     owner_notice_log: [],

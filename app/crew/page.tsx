@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import MarkPaidForm from '@/components/ui/MarkPaidForm'
 import CardLinkShare from '@/components/ui/CardLinkShare'
 import { remainingBalance } from '@/lib/offline-payments'
+import CancelJobSheet from '@/components/ui/CancelJobSheet'
 
 export default function CrewPage() {
   const supabase = useMemo(() => createClient(), [])
@@ -123,6 +124,7 @@ export default function CrewPage() {
         {!paidLabel && hasCard && <p className="sv-muted text-sm">Job Done charges the saved card.</p>}
         {!paidLabel && cashCustomer && <p className="sv-muted text-sm">Job Done marks the work finished. It does not charge a card.</p>}
 
+        {!paidLabel && <CancelJobSheet jobId={selected.id} onDone={() => { setResult('Visit cancelled'); load() }} />}
         {!paidLabel && (
           <button className="sv-btn sv-btn-secondary w-full" onClick={() => setShowPaidForm(true)}>Paid another way</button>
         )}

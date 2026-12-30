@@ -62,10 +62,13 @@ export default function SignupForm() {
   const [customPrice, setCustomPrice] = useState('')
   const [customUnit, setCustomUnit] = useState('job')
   const [plan, setPlan] = useState<'free' | 'pro'>('free')
+  const [referralCode, setReferralCode] = useState(() => (searchParams.get('ref') || '').toUpperCase())
 
   useEffect(() => {
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone
     setTimezone(TIMEZONES.includes(detected) ? detected : 'America/New_York')
+    const ref = searchParams.get('ref')
+    if (ref) setReferralCode(ref.toUpperCase())
     const invite = searchParams.get('invite')
     if (invite) {
       setInviteToken(invite)
@@ -150,6 +153,7 @@ export default function SignupForm() {
               services: chosen,
               timezone,
               plan,
+              referralCode,
             }),
       })
       const onboardData = await onboardRes.json()
@@ -237,6 +241,11 @@ export default function SignupForm() {
             <label className="block text-sm">Confirm password
               <input className="sv-input mt-1" type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} required />
             </label>
+            {!inviteData && (
+              <label className="block text-sm">Referral code
+                <input className="sv-input mt-1" value={referralCode} onChange={(e) => setReferralCode(e.target.value.toUpperCase())} placeholder="Optional" autoCapitalize="characters" />
+              </label>
+            )}
             {passwordsMatch && <p className="sv-error">Passwords do not match</p>}
             {error && <p className="sv-error">{error}</p>}
             <button className="sv-btn sv-btn-primary w-full" type="submit">Continue</button>

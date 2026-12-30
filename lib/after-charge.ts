@@ -107,6 +107,10 @@ export async function handleSuccessfulCharge(params: {
           services,
           date,
         })
+        const { applyStandingOrPendingTip } = await import('@/lib/tip-server')
+        await applyStandingOrPendingTip(params.paymentId)
+        const { maybeRewardReferral } = await import('@/lib/referrals')
+        await maybeRewardReferral(params.businessId, params.paymentId, Number(params.amountDollars))
         await recordOwnerActivity({
           businessId: params.businessId,
           paymentId: params.paymentId,

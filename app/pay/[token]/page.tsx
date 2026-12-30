@@ -68,6 +68,9 @@ export default function PayPage() {
   const [secret, setSecret] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [consent, setConsent] = useState(false)
+  const [tipChoice, setTipChoice] = useState('none')
+  const [customTip, setCustomTip] = useState('')
+  const [standing, setStanding] = useState('none')
 
   async function load() {
     const res = await fetch(`/api/pay/${token}`)
@@ -100,7 +103,12 @@ export default function PayPage() {
     const res = await fetch(`/api/pay/${token}/save`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ consent: true, smsOptIn: false }),
+      body: JSON.stringify({
+        consent: true,
+        smsOptIn: false,
+        tipCents: tipChoice === 'custom' ? Math.round(Number(customTip || 0) * 100) : tipChoice === 'none' ? 0 : Math.round(Number(info.amount) * Number(tipChoice)),
+        standingTipPercent: standing === 'none' || standing === 'custom' ? null : Number(standing),
+      }),
     })
     const data = await res.json()
     if (res.ok) {
@@ -140,6 +148,26 @@ export default function PayPage() {
       ) : info.preview ? (
         <div className="sv-card space-y-3">
           <p className="text-sm">Saving this card does not charge it. The card is charged only after the job is done.</p>
+          {info.tipsEnabled && (
+            <div className="space-y-2">
+              <p className="font-semibold">Add a tip?</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={`sv-btn ${tipChoice === 'none' ? 'sv-btn-primary' : 'sv-btn-secondary'}`} onClick={() => setTipChoice('none')}>No tip</button>
+                {(info.tipPercents || [15, 20, 25]).map((percent: number) => (
+                  <button key={percent} type="button" className={`sv-btn ${tipChoice === String(percent) ? 'sv-btn-primary' : 'sv-btn-secondary'}`} onClick={() => setTipChoice(String(percent))}>{percent}%</button>
+                ))}
+              </div>
+            </div>
+          )}
+          <label className="block text-sm">Tip every visit
+            <select className="sv-input mt-1" value={standing} onChange={(e) => setStanding(e.target.value)}>
+              <option value="none">None</option>
+              <option value="10">10%</option>
+              <option value="15">15%</option>
+              <option value="20">20%</option>
+            </select>
+          </label>
+          {info.policyLine && <p className="text-sm">{info.policyLine}</p>}
           <label className="flex gap-2 text-sm">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             I agree to save this card for {info.businessName}.

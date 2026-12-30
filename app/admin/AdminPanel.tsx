@@ -239,6 +239,37 @@ export default function AdminPanel({
             <p className="mt-4 text-sm text-slate-600">No businesses match that search or filter.</p>
           ) : null}
         </section>
+
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-semibold text-slate-900">Referrals</h2>
+          <p className="mt-1 text-sm text-slate-500">Referrer, referred business, status, and when the reward was applied.</p>
+          {(data.referrals || []).length === 0 ? (
+            <p className="mt-4 text-sm text-slate-600">No referrals yet.</p>
+          ) : (
+            <div className="mt-4 overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className="px-3 py-3 font-medium text-slate-600">Referrer</th>
+                    <th className="px-3 py-3 font-medium text-slate-600">Referred</th>
+                    <th className="px-3 py-3 font-medium text-slate-600">Status</th>
+                    <th className="px-3 py-3 font-medium text-slate-600">Reward applied</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {(data.referrals || []).map((row) => (
+                    <tr key={row.id}>
+                      <td className="px-3 py-3 text-slate-900">{row.referrerName}</td>
+                      <td className="px-3 py-3 text-slate-900">{row.referredName}</td>
+                      <td className="px-3 py-3 text-slate-900">{row.status}</td>
+                      <td className="px-3 py-3 text-slate-900">{formatDate(row.rewardAppliedAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   )

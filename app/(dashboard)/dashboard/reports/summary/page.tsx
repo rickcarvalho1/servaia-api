@@ -87,6 +87,8 @@ function SummaryDetail() {
         {(sales.summaryMethods || []).map((row: any) => <Line key={row.name} label={row.name} value={row.amount} indent />)}
         {sales.processingFees > 0 && <Line label="Processing fees" value={-sales.processingFees} tip="Payment processing for card and bank payments." />}
         <Line label="Net total" value={sales.netTotal} bold />
+        <Line label="Tips" value={sales.tips || 0} tip="Tips are kept separate from sales." />
+        <Line label="Cancellation fees" value={sales.cancellationFees || 0} tip="Cancellation fees charged in these dates." />
       </section>
       <button className="sv-btn sv-btn-secondary w-full" onClick={exportCsv}>Export sales CSV</button>
       <button className="sv-btn sv-btn-primary w-full" onClick={exportQuickBooks}>Export for QuickBooks</button>

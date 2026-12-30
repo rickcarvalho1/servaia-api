@@ -105,7 +105,7 @@ export function buildQuickBooksExport(params: {
   notes: string[]
 } {
   const inRange = params.payments.filter((payment) => {
-    const when = payment.completed_at || payment.created_at
+    const when = payment.completed_at || payment.cancelled_at || payment.created_at
     const refundWhen = payment.refunded_at
     const inSale = when ? (() => { const key = zonedDateKey(when, params.timeZone); return key >= params.start && key <= params.end })() : false
     const inRefund = refundWhen ? (() => { const key = zonedDateKey(refundWhen, params.timeZone); return key >= params.start && key <= params.end })() : false
@@ -182,6 +182,23 @@ export function buildQuickBooksExport(params: {
           journalRows.push([`${invoiceNumber}-FEEBACK`, refundDate, 'Servaia Fees', `Fee returned ${invoiceNumber}`, '', money(feeBack)])
         }
       }
+    }
+  }
+
+  for (const payment of inRange) {
+    const when = payment.completed_at || payment.cancelled_at || payment.created_at || ''
+    const date = usDate(when, params.timeZone)
+    const customer = payment.customers?.full_name || payment.customers?.name || 'Customer'
+    const invoiceNumber = stableInvoiceNumber(payment.id)
+    const tip = Number(payment.tip_amount || 0)
+    if (tip > 0) {
+      journalRows.push([`${invoiceNumber}-TIP`, date, 'Servaia Clearing', `Tip ${invoiceNumber}`, money(tip), ''])
+      journalRows.push([`${invoiceNumber}-TIP`, date, 'Tips', `Tip ${customer} ${invoiceNumber}`, '', money(tip)])
+    }
+    const cancelFee = payment.cancellation_fee_status === 'charged' ? Number(payment.cancellation_fee_amount || 0) : 0
+    if (cancelFee > 0) {
+      journalRows.push([`${invoiceNumber}-CAN`, date, 'Servaia Clearing', `Cancellation ${invoiceNumber}`, money(cancelFee), ''])
+      journalRows.push([`${invoiceNumber}-CAN`, date, 'Cancellation fees', `Cancellation ${customer} ${invoiceNumber}`, '', money(cancelFee)])
     }
   }
 

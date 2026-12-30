@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const payments = await fetchAllRows(async (from, to) => {
     const { data } = await admin
       .from('payments')
-      .select('id, amount, amount_received, amount_refunded, refunded_at, payment_status, completed_at, created_at, payment_method_type, customers(full_name, name, payment_method), job_services(name, price_charged)')
+      .select('id, amount, amount_received, amount_refunded, refunded_at, payment_status, completed_at, created_at, cancelled_at, payment_method_type, tip_amount, cancellation_fee_amount, cancellation_fee_status, customers(full_name, name, payment_method), job_services(name, price_charged)')
       .eq('business_id', auth.membership.businessId)
       .range(from, to)
     return data || []
