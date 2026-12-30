@@ -21,7 +21,8 @@ export default function TeamPage() {
   const [businessId, setBusinessId] = useState('')
   const [businessName, setBusinessName] = useState('')
   const [currentRole, setCurrentRole] = useState('owner')
-  const [form, setForm] = useState({ email: '', role: 'tech' })
+  const [form, setForm] = useState({ name: '', email: '', phone: '', role: 'tech' })
+  const [inviteLink, setInviteLink] = useState<string | null>(null)
   const [resendingEmail, setResendingEmail] = useState<string | null>(null)
 
   useEffect(() => {
@@ -59,7 +60,9 @@ export default function TeamPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          full_name: form.name,
           email: form.email,
+          phone: form.phone,
           role: form.role,
           businessId,
           businessName,
@@ -71,9 +74,10 @@ export default function TeamPage() {
       if (!data.member) throw new Error('Invite sent, but the pending team member was not created')
 
       setMembers(prev => [...prev, data.member])
-      setForm({ email: '', role: 'tech' })
+      setForm({ name: '', email: '', phone: '', role: 'tech' })
+      setInviteLink(data.inviteLink || null)
       setShowForm(false)
-      setSuccess(`Invite sent to ${form.email}`)
+      setSuccess(data.message || 'Share the join link.')
       setTimeout(() => setSuccess(null), 4000)
     } catch (err: any) {
       setError(err.message)
@@ -136,6 +140,13 @@ export default function TeamPage() {
         )}
       </div>
 
+      {inviteLink && (
+        <div className="mb-6 sv-card">
+          <p className="font-semibold mb-2">Join link</p>
+          <p className="break-all text-sm">{inviteLink}</p>
+        </div>
+      )}
+
       {success && (
         <div className="mb-6 flex items-center gap-2 px-4 py-3 rounded-xl text-sm text-[#3DBF7F] bg-[rgba(61,191,127,0.1)] border border-[rgba(61,191,127,0.2)]">
           <CheckCircle2 size={16} /> {success}
@@ -184,7 +195,7 @@ export default function TeamPage() {
                   )}
                 </div>
                 <div className="flex items-center gap-4 text-xs text-[#6B7490]">
-                  {member.email && <span className="flex items-center gap-1"><Mail size={10} />{member.email}</span>}
+                  {member.email && !String(member.email).endsWith('@invite.servaia.local') && <span className="flex items-center gap-1"><Mail size={10} />{member.email}</span>}
                   {member.phone && <span className="flex items-center gap-1"><Phone size={10} />{member.phone}</span>}
                 </div>
               </div>
@@ -221,11 +232,23 @@ export default function TeamPage() {
                 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>
               Invite Team Member
             </h3>
-            <p className="text-sm text-[#6B7490] mb-5">They'll receive an email with a signup link.</p>
+            <p className="text-sm text-[#6B7490] mb-5">Enter a name and a phone or email. Then share the join link.</p>
             <form onSubmit={handleInvite} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Email Address</label>
-                <input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} required
+                <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Name</label>
+                <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} required
+                  placeholder="Casey Crew"
+                  className="w-full px-4 py-3 border border-[#DDE1EC] rounded-lg text-sm outline-none focus:border-[#4F8EF7] bg-[#F8F9FC]" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Phone</label>
+                <input value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
+                  placeholder="555-0100"
+                  className="w-full px-4 py-3 border border-[#DDE1EC] rounded-lg text-sm outline-none focus:border-[#4F8EF7] bg-[#F8F9FC]" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Email</label>
+                <input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
                   placeholder="team@example.com"
                   className="w-full px-4 py-3 border border-[#DDE1EC] rounded-lg text-sm outline-none focus:border-[#4F8EF7] bg-[#F8F9FC]" />
               </div>
