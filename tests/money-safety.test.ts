@@ -25,9 +25,43 @@ describe('report math', () => {
       ],
     })
     expect(report.sales.collected).toBe(110)
+    expect(report.sales.grossSales).toBe(110)
     expect(report.sales.refunds).toBe(20)
-    expect(report.sales.servaiaFees).toBe(2.05)
+    expect(report.sales.netSales).toBe(90)
+    expect(report.sales.processingFees).toBe(2.05)
+    expect(report.sales.totalCollected).toBe(90)
+    expect(report.sales.netTotal).toBe(87.95)
     expect(report.sales.afterFees).toBe(87.95)
+    expect(report.sales.summaryMethods).toEqual([
+      { name: 'Card', amount: 50 },
+      { name: 'Cash', amount: 40 },
+    ])
+  })
+
+  it('reconciles partial refunds, cash, check, and ACH in the sales summary', () => {
+    const report = buildReports({
+      ...base,
+      start: '2026-12-01',
+      end: '2026-12-31',
+      payments: [
+        { id: 'partial', amount: 100, amount_received: 100, amount_refunded: 25, payment_status: 'charged', completed_at: '2026-12-12T16:00:00.000Z', refunded_at: '2026-12-13T16:00:00.000Z', payment_method_type: 'card', customers: { payment_method: 'card' } },
+        { id: 'cash', amount: 40, amount_received: 40, payment_status: 'paid', paid_method: 'cash', completed_at: '2026-12-14T16:00:00.000Z', customers: { payment_method: 'cash_check' } },
+        { id: 'check', amount: 30, amount_received: 30, payment_status: 'paid', paid_method: 'check', completed_at: '2026-12-15T16:00:00.000Z', customers: { payment_method: 'cash_check' } },
+        { id: 'ach', amount: 100, amount_received: 100, payment_status: 'charged', payment_method_type: 'us_bank_account', completed_at: '2026-12-16T16:00:00.000Z', customers: { payment_method: 'card' } },
+      ],
+    })
+    expect(report.sales.grossSales).toBe(270)
+    expect(report.sales.refunds).toBe(25)
+    expect(report.sales.netSales).toBe(245)
+    expect(report.sales.summaryMethods).toEqual([
+      { name: 'Card', amount: 75 },
+      { name: 'Bank (ACH)', amount: 100 },
+      { name: 'Cash', amount: 40 },
+      { name: 'Check', amount: 30 },
+    ])
+    expect(report.sales.processingFees).toBeCloseTo(2.85 + 1.5, 2)
+    expect(report.sales.netTotal).toBeCloseTo(245 - report.sales.processingFees, 2)
+    expect(report.sales.summaryMethods.reduce((sum, row) => sum + row.amount, 0)).toBe(report.sales.totalCollected)
   })
 
   it('counts a partial refund without dropping the original collection', () => {

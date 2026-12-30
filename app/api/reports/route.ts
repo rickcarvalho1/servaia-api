@@ -13,6 +13,7 @@ export async function GET(request: Request) {
   const period = (url.searchParams.get('period') || 'month') as ReportPeriod
   const customStart = url.searchParams.get('start') || undefined
   const customEnd = url.searchParams.get('end') || undefined
+  const anchor = url.searchParams.get('anchor') || undefined
 
   const admin = createAdminClient()
   const { data: company } = await admin
@@ -22,12 +23,12 @@ export async function GET(request: Request) {
     .maybeSingle()
 
   const timeZone = resolveTimeZone(company?.timezone)
-  const range = periodRange(period, timeZone, customStart, customEnd)
+  const range = periodRange(period, timeZone, customStart, customEnd, new Date(), anchor)
 
   const payments = await fetchAllRows(async (from, to) => {
     const { data } = await admin
       .from('payments')
-      .select('id, amount, amount_received, amount_refunded, refunded_at, payment_status, job_status, completed_at, created_at, assigned_to, crew_member, payment_method_type, customer_id, customers(id, full_name, name, payment_method, card_status), job_services(name, price_charged)')
+      .select('id, amount, amount_received, amount_refunded, refunded_at, payment_status, job_status, completed_at, created_at, assigned_to, crew_member, payment_method_type, paid_method, customer_id, customers(id, full_name, name, payment_method, card_status), job_services(name, price_charged)')
       .eq('business_id', auth.membership.businessId)
       .order('created_at', { ascending: false })
       .range(from, to)

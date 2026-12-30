@@ -13,7 +13,7 @@ export default function MoneyPage() {
       const rows = data.unpaid?.cashToCollect || []
       const unpaid = rows.reduce((sum: number, job: any) => sum + Number(job.amount || 0) - Number(job.amount_received || 0), 0)
       setOwed(unpaid)
-      setPaid(Number(data.sales?.afterFees || 0))
+      setPaid(Number(data.sales?.netSales || 0))
       setOwing(rows.map((job: any) => ({
         id: job.customer_id || job.id,
         jobId: job.id,
@@ -37,7 +37,7 @@ export default function MoneyPage() {
         ))}
       </div>
       <div className="sv-card">
-        <p className="sv-muted text-sm">Net this month</p>
+        <p className="sv-muted text-sm">Net sales this month</p>
         <p className="text-3xl font-bold">${paid.toFixed(2)}</p>
       </div>
       <Link href="/dashboard/settings/stripe-connect" className="sv-card block font-semibold">Payouts</Link>

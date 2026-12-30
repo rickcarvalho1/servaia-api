@@ -11,13 +11,20 @@ import {
   receivedAmount,
   refundedAmount,
 } from '@/lib/offline-payments'
-import { addDaysKey, inDateRange, zonedDateKey } from '@/lib/timezone'
+import { addDaysKey, inDateRange, zonedDateKey, zonedParts } from '@/lib/timezone'
+
+function zonedPartsHour(iso: string, timeZone: string) {
+  return zonedParts(iso, timeZone).hour
+}
 
 export const REPORT_DEFINITIONS = {
   collected: 'All money received in these dates, including payments that were later refunded. Unpaid jobs and jobs that still need review are not counted.',
   refunds: 'Money refunded in these dates, even if the original payment was earlier.',
-  servaiaFees: 'Servaia fees kept on card and bank payments. A full refund also returns the Servaia fee, so that fee is not kept. Cash and check have no Servaia fee.',
-  afterFees: 'Collected minus refunds minus Servaia fees kept.',
+  processingFees: 'Card fees are 3.5% + 30¢. Bank fees are 1% + 50¢. The business absorbs these fees. A full refund returns the fee.',
+  netSales: 'Gross sales minus refunds.',
+  netTotal: 'Total collected minus processing fees.',
+  servaiaFees: 'Card fees are 3.5% + 30¢. Bank fees are 1% + 50¢. The business absorbs these fees. A full refund returns the fee.',
+  afterFees: 'Total collected minus processing fees.',
   byService: 'Completed job line items, using the price charged on that job.',
   byMethod: 'Collected amounts grouped by card, bank, cash/check, or invoice.',
   topCustomers: 'Customers ranked by collected job amounts in the selected dates.',
@@ -49,6 +56,7 @@ export type ReportPayment = {
   amount_refunded?: number | string | null
   refunded_at?: string | null
   customer_id?: string | null
+  paid_method?: string | null
   customers?: { id?: string; full_name?: string | null; name?: string | null; payment_method?: string | null; card_status?: string | null } | null
   job_services?: Array<{ name?: string | null; price_charged?: number | string | null }> | null
 }
@@ -209,10 +217,37 @@ export function feeForPayment(payment: ReportPayment): { cents: number; estimate
 }
 
 export function methodLabel(payment: ReportPayment): string {
-  if (payment.payment_status === 'manual_collection' || payment.customers?.payment_method === 'cash_check') return 'Cash or check'
+  const paid = String(payment.paid_method || '').toLowerCase()
+  if (paid === 'cash') return 'Cash'
+  if (paid === 'check') return 'Check'
+  if (paid === 'zelle' || paid === 'venmo' || paid === 'other') return 'Zelle/Venmo/Other'
+  if (payment.payment_status === 'manual_collection' || payment.customers?.payment_method === 'cash_check') return 'Cash'
   if (payment.customers?.payment_method === 'invoice') return 'Invoice'
-  if (isAchPaymentMethod(payment.payment_method_type)) return 'Bank'
+  if (isAchPaymentMethod(payment.payment_method_type)) return 'Bank (ACH)'
   return 'Card'
+}
+
+export function percentChange(current: number, previous: number): number | null {
+  if (previous === 0) return current === 0 ? 0 : null
+  return ((current - previous) / Math.abs(previous)) * 100
+}
+
+export function compareLabel(period: string, start: string | null) {
+  if (period === 'today' && start) {
+    const weekday = new Date(`${start}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
+    return `vs. prior ${weekday}`
+  }
+  if (period === 'week') return 'vs. last week'
+  if (period === 'month') return 'vs. last month'
+  if (period === 'year' || period === 'last_year') return 'vs. last year'
+  return 'vs. prior period'
+}
+
+export function fillHourSeries(amounts: Record<string, number>) {
+  return Array.from({ length: 24 }, (_, hour) => ({
+    hour: String(hour),
+    amount: amounts[String(hour)] || 0,
+  }))
 }
 
 export function customerName(customer?: { full_name?: string | null; name?: string | null } | null): string {
@@ -277,13 +312,37 @@ export function buildReports(params: {
   const byDay: Record<string, number> = {}
   const byWeek: Record<string, number> = {}
   const byMonth: Record<string, number> = {}
+  const byHour: Record<string, number> = {}
+  const prevByDay: Record<string, number> = {}
+  const addNet = (bucket: Record<string, number>, key: string, amount: number) => {
+    bucket[key] = (bucket[key] || 0) + amount
+  }
   for (const row of collectedRows) {
+    const when = row.completed_at || row.created_at || ''
+    const key = zonedDateKey(when, params.timeZone)
+    addNet(byDay, key, paymentAmount(row))
+    addNet(byMonth, key.slice(0, 7), paymentAmount(row))
+    if (params.start && params.start === params.end) {
+      addNet(byHour, String(zonedPartsHour(when, params.timeZone)), paymentAmount(row))
+    }
+  }
+  for (const row of refundRows) {
+    const when = row.refunded_at || row.completed_at || row.created_at || ''
+    const key = zonedDateKey(when, params.timeZone)
+    addNet(byDay, key, -refundedAmount(row))
+    addNet(byMonth, key.slice(0, 7), -refundedAmount(row))
+    if (params.start && params.start === params.end) {
+      addNet(byHour, String(zonedPartsHour(when, params.timeZone)), -refundedAmount(row))
+    }
+  }
+  const prevRefundRows = params.payments.filter((payment) => isRefund(payment) && inDateRange(payment.refunded_at || payment.completed_at || payment.created_at, params.timeZone, params.previousStart, params.previousEnd))
+  for (const row of prevCollected) {
     const key = zonedDateKey(row.completed_at || row.created_at || '', params.timeZone)
-    byDay[key] = (byDay[key] || 0) + paymentAmount(row)
-    const weekStart = key
-    byWeek[weekStart] = (byWeek[weekStart] || 0) + paymentAmount(row)
-    const month = key.slice(0, 7)
-    byMonth[month] = (byMonth[month] || 0) + paymentAmount(row)
+    addNet(prevByDay, key, paymentAmount(row))
+  }
+  for (const row of prevRefundRows) {
+    const key = zonedDateKey(row.refunded_at || row.completed_at || row.created_at || '', params.timeZone)
+    addNet(prevByDay, key, -refundedAmount(row))
   }
 
   const byService: Record<string, { revenue: number; count: number }> = {}
@@ -341,7 +400,28 @@ export function buildReports(params: {
   )
 
   const completedJobs = collectedRows.length
-  const averageJob = completedJobs > 0 ? collected / completedJobs : 0
+  const grossSales = collected
+  const netSales = grossSales - refunds
+  const processingFees = servaiaFees
+  const totalCollected = netSales
+  const netTotal = totalCollected - processingFees
+  const previousNetSales = prevCollectedTotal - prevRefunds
+  const averageJob = completedJobs > 0 ? netSales / completedJobs : 0
+  const previousJobs = prevCollected.length
+  const previousAverage = previousJobs > 0 ? previousNetSales / previousJobs : 0
+
+  const collectedByMethod: Record<string, number> = {}
+  for (const row of collectedRows) {
+    const label = methodLabel(row)
+    collectedByMethod[label] = (collectedByMethod[label] || 0) + paymentAmount(row)
+  }
+  for (const row of refundRows) {
+    const label = methodLabel(row)
+    collectedByMethod[label] = (collectedByMethod[label] || 0) - refundedAmount(row)
+  }
+  const summaryMethods = ['Card', 'Bank (ACH)', 'Cash', 'Check', 'Zelle/Venmo/Other', 'Invoice']
+    .map((name) => ({ name, amount: collectedByMethod[name] || 0 }))
+    .filter((row) => Math.abs(row.amount) > 0.001)
 
   const byCrew: Record<string, { name: string; jobs: number; revenue: number }> = {}
   for (const row of collectedRows) {
@@ -361,15 +441,28 @@ export function buildReports(params: {
     definitions: REPORT_DEFINITIONS,
     sales: {
       collected,
+      grossSales,
       refunds,
+      netSales,
+      processingFees,
+      totalCollected,
+      netTotal,
       servaiaFees,
       feesEstimated,
-      afterFees,
+      afterFees: netTotal,
       previousCollected: prevCollectedTotal,
-      previousAfterFees,
+      previousNetSales,
+      previousAfterFees: previousNetSales - prevFees,
+      previousJobs,
+      previousAverage,
+      jobsPaid: completedJobs,
+      averageSale: averageJob,
+      summaryMethods,
+      byHour: fillHourSeries(byHour),
       byDay: fillDaySeries(params.start, params.end, byDay),
       byWeek: fillWeekSeries(params.start, params.end, byDay),
       byMonth: fillMonthSeries(params.start, params.end, byMonth),
+      previousByDay: fillDaySeries(params.previousStart, params.previousEnd, prevByDay),
       byService: Object.entries(byService).map(([name, data]) => ({ name, ...data })).sort((a, b) => b.revenue - a.revenue),
       byMethod: Object.entries(byMethod).map(([name, data]) => ({ name, ...data })).sort((a, b) => b.revenue - a.revenue),
     },

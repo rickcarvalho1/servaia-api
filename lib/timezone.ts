@@ -102,8 +102,9 @@ export function periodRange(
   customStart?: string,
   customEnd?: string,
   now = new Date(),
+  anchor?: string,
 ): { start: string | null; end: string | null; previousStart: string | null; previousEnd: string | null } {
-  const today = zonedDateKey(now.toISOString(), timeZone)
+  const today = anchor && /^\d{4}-\d{2}-\d{2}$/.test(anchor) ? anchor : zonedDateKey(now.toISOString(), timeZone)
   if (period === 'all') {
     return { start: null, end: null, previousStart: null, previousEnd: null }
   }
