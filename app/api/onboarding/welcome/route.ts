@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
 
         <p class="greeting">Hey ${firstName} 👋</p>
         <p class="intro">
-          Welcome to Servaia! Your account for <strong>${company || 'your business'}</strong> is live. You're on the Free plan, which is $0 a month for up to 10 customers. You only pay 3.5% + $0.30 when you collect a card payment.
+          Welcome to Servaia! Your account for <strong>${company || 'your business'}</strong> is live. You're on the Free plan, which is $0 a month for up to 10 customers.
         </p>
 
         <div class="cta-block">
@@ -197,12 +197,7 @@ export async function POST(request: NextRequest) {
 
           <div class="faq-item">
             <div class="faq-q">What does Servaia cost?</div>
-            <div class="faq-a">The Free plan is $0 a month for up to 10 customers. Servaia Pro is $99 a month and adds unlimited customers, recurring billing, batch invoicing, failed-payment retries, Google review requests and bank payments. Card payments cost 3.5% + $0.30 on either plan. Bank payments on Pro cost 1% + $0.50.</div>
-          </div>
-
-          <div class="faq-item">
-            <div class="faq-q">Is there a surcharge I can pass to customers?</div>
-            <div class="faq-a">Not yet. Card surcharging is coming soon. For now your business absorbs the 3.5% + $0.30 card fee, and customers are charged the job total.</div>
+            <div class="faq-a">The Free plan is $0 a month for up to 10 customers. Servaia Pro is $99 a month and adds unlimited customers, recurring billing, batch invoicing, failed-payment retries, Google review requests and bank payments.</div>
           </div>
 
           <div class="faq-item">
@@ -214,7 +209,7 @@ export async function POST(request: NextRequest) {
         <!-- Pricing box -->
         <div class="pricing-box">
           <strong>💰 How pricing works</strong>
-          <p>The Free plan is $0 a month for up to 10 customers. Servaia Pro is $99 a month and adds unlimited customers, recurring billing, batch invoicing, failed-payment retries, Google review requests and bank payments. Card payments cost 3.5% + $0.30 on either plan. Bank payments on Pro cost 1% + $0.50.</p>
+          <p>The Free plan is $0 a month for up to 10 customers. Servaia Pro is $99 a month and adds unlimited customers, recurring billing, batch invoicing, failed-payment retries, Google review requests and bank payments.</p>
         </div>
 
         <div class="sig">

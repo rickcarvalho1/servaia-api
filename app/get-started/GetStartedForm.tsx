@@ -169,7 +169,7 @@ export default function GetStartedForm() {
                     <div>
                       <p className="text-sm uppercase tracking-[0.35em] text-blue-300/80">Pricing</p>
                       <p className="mt-4 text-5xl font-semibold text-white">$0/month</p>
-                      <p className="mt-2 text-sm text-slate-400">3.5% + $0.30 per transaction — that's it</p>
+                      <p className="mt-2 text-sm text-slate-400">Up to 10 customers</p>
                     </div>
                   </div>
 

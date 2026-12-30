@@ -85,7 +85,7 @@ function SummaryDetail() {
         <Line label="Net sales" value={sales.netSales} bold tip="Gross sales minus refunds." />
         <Line label="Total collected" value={sales.totalCollected} bold />
         {(sales.summaryMethods || []).map((row: any) => <Line key={row.name} label={row.name} value={row.amount} indent />)}
-        {sales.processingFees > 0 && <Line label="Processing fees" value={-sales.processingFees} tip="Card fees are 3.5% + 30¢. Bank fees are 1% + 50¢. The business absorbs these fees." />}
+        {sales.processingFees > 0 && <Line label="Processing fees" value={-sales.processingFees} tip="Payment processing for card and bank payments." />}
         <Line label="Net total" value={sales.netTotal} bold />
       </section>
       <button className="sv-btn sv-btn-secondary w-full" onClick={exportCsv}>Export sales CSV</button>

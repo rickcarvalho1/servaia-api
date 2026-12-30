@@ -105,7 +105,7 @@ function BillingPageInner() {
       <div className="sv-card space-y-2">
         <h2 className="font-semibold">Free</h2>
         <p className="text-2xl font-bold">$0/month</p>
-        <p className="sv-muted text-sm">Up to 10 customers. Card on file and job-done charging. Card fee 3.5% + $0.30, absorbed by the business.</p>
+        <p className="sv-muted text-sm">Up to 10 customers. Card on file and job-done charging.</p>
       </div>
       <div className="sv-card space-y-2">
         <h2 className="font-semibold">Servaia Pro</h2>
@@ -114,10 +114,7 @@ function BillingPageInner() {
       </div>
 
       <div className="sv-card space-y-2">
-        <h2 className="font-semibold">Processing fees</h2>
-        <div className="flex justify-between"><span>Card fee</span><span className="font-semibold">3.5% + $0.30</span></div>
-        <div className="flex justify-between"><span>ACH fee (Pro)</span><span className="font-semibold">1% + $0.50</span></div>
-        <p className="sv-muted text-sm">Your business absorbs the processing fee. Customers are charged the job total.</p>
+        <h2 className="font-semibold">Payouts</h2>
         <p className="sv-muted text-sm">Card charges happen when the job is marked done. Bank payouts follow Stripe’s standard schedule, usually about 2 business days, and longer for a new account’s first payout.</p>
       </div>
 

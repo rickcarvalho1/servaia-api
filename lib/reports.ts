@@ -20,10 +20,10 @@ function zonedPartsHour(iso: string, timeZone: string) {
 export const REPORT_DEFINITIONS = {
   collected: 'All money received in these dates, including payments that were later refunded. Unpaid jobs and jobs that still need review are not counted.',
   refunds: 'Money refunded in these dates, even if the original payment was earlier.',
-  processingFees: 'Card fees are 3.5% + 30¢. Bank fees are 1% + 50¢. The business absorbs these fees. A full refund returns the fee.',
+  processingFees: 'Payment processing for card and bank payments.',
   netSales: 'Gross sales minus refunds.',
   netTotal: 'Total collected minus processing fees.',
-  servaiaFees: 'Card fees are 3.5% + 30¢. Bank fees are 1% + 50¢. The business absorbs these fees. A full refund returns the fee.',
+  servaiaFees: 'Payment processing for card and bank payments.',
   afterFees: 'Total collected minus processing fees.',
   byService: 'Completed job line items, using the price charged on that job.',
   byMethod: 'Collected amounts grouped by card, bank, cash/check, or invoice.',
