@@ -90,7 +90,7 @@ export default function NewQuotePage() {
     <div className="p-4 lg:p-8 max-w-3xl mx-auto space-y-6">
       <Link href="/dashboard/quotes" className="text-sm text-[#6B7490]">← Quotes</Link>
       <div>
-        <h1 className="text-3xl font-bold text-[#0E1117]" style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>New quote</h1>
+        <h1 className="text-3xl font-bold text-[#0E1117]" >New quote</h1>
         <p className="text-sm text-[#6B7490] mt-1">Add line items for an existing customer. Totals are calculated on the server. Available on Free and Pro.</p>
       </div>
 

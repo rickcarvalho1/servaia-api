@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
         business_id: scopedBusinessId,
         user_id: '00000000-0000-0000-0000-000000000000',
         full_name: name,
-        email: inviteEmail || `${invitePhone}@invite.servaia.local`,
+        email: inviteEmail || null,
         phone: invitePhone || null,
         role,
         active: false,

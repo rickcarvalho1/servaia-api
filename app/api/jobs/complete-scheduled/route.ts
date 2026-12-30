@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { requireJobAccess } from '@/lib/auth'
 import { centsToDollars } from '@/lib/fees'
-import { getFromEmail, getSupportEmail } from '@/lib/email'
 import { chargeAccepted, chargeCustomerOnFile } from '@/lib/charges'
 import { enqueueFailedPayment, handleSuccessfulCharge } from '@/lib/after-charge'
 import {
@@ -11,103 +10,6 @@ import {
 } from '@/lib/payments'
 import { chargeQuoteJobBalance, loadQuoteForJob } from '@/lib/quote-payments'
 
-async function sendSMSReceipt({ phone, customerName, businessName, serviceNames, totalDollars, surchargeAmount, isManual }: any) {
-  const twilioSid = process.env.TWILIO_ACCOUNT_SID
-  const twilioAuth = process.env.TWILIO_AUTH_TOKEN
-  const twilioPhone = process.env.TWILIO_PHONE_NUMBER
-  if (!twilioSid || !twilioAuth || !twilioPhone) return false
-
-  const body = isManual
-    ? `Hi ${customerName}, your service from ${businessName} is complete. Services: ${serviceNames}. Total: $${totalDollars}. Thank you!`
-    : `Hi ${customerName}, your service from ${businessName} is complete. Services: ${serviceNames}.${surchargeAmount ? ` Card surcharge: $${surchargeAmount.toFixed(2)}.` : ''} Total charged: $${totalDollars}. Thank you!`
-
-  const formData = new URLSearchParams()
-  formData.append('To', phone)
-  formData.append('From', twilioPhone)
-  formData.append('Body', body)
-
-  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${twilioSid}/Messages.json`, {
-    method: 'POST',
-    headers: {
-      Authorization: 'Basic ' + Buffer.from(`${twilioSid}:${twilioAuth}`).toString('base64'),
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: formData.toString(),
-  })
-  return res.ok
-}
-
-async function sendEmailReceipt({ email, customerName, businessName, services, totalDollars, surchargeAmount, isManual, paymentNote }: any) {
-  const resendKey = process.env.RESEND_API_KEY
-  const fromEmail = getFromEmail()
-  if (!resendKey) return false
-
-  const lineItemsHTML = services.map((s: any) => `
-    <tr>
-      <td style="padding:8px 0;border-bottom:1px solid #f0f0f0;color:#374151;">${s.name}</td>
-      <td style="padding:8px 0;border-bottom:1px solid #f0f0f0;color:#374151;text-align:right;">$${parseFloat(s.price_charged).toFixed(2)}</td>
-    </tr>`).join('')
-
-  const surchargeRow = !isManual && surchargeAmount && surchargeAmount > 0 ? `
-    <tr>
-      <td style="padding:8px 0;border-bottom:1px solid #f0f0f0;color:#374151;font-weight:700;">Card surcharge</td>
-      <td style="padding:8px 0;border-bottom:1px solid #f0f0f0;color:#374151;text-align:right;">$${surchargeAmount.toFixed(2)}</td>
-    </tr>` : ''
-
-  const paymentNoteRow = isManual && paymentNote ? `
-    <tr>
-      <td colspan="2" style="padding:8px 0;border-bottom:1px solid #f0f0f0;color:#6b7280;font-size:13px;">
-        Payment note: ${paymentNote}
-      </td>
-    </tr>` : ''
-
-  const chargeLabel = isManual ? 'Total due' : 'Total charged'
-  const chargeSubtext = isManual
-    ? `<p style="margin:0 0 24px;color:#6b7280;font-size:14px;">Your service has been completed. Please arrange payment at your convenience.</p>`
-    : `<p style="margin:0 0 24px;color:#6b7280;font-size:14px;">Your service has been completed and your card has been charged.</p>`
-
-  const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f9fafb;font-family:ui-sans-serif,system-ui,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;padding:40px 20px;">
-    <tr><td align="center">
-      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;border:1px solid #e5e7eb;">
-        <tr><td style="background:#0E1117;padding:32px;text-align:center;border-radius:16px 16px 0 0;">
-          <p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;">${businessName}</p>
-          <p style="margin:8px 0 0;color:#9ca3af;font-size:13px;">Service Receipt</p>
-        </td></tr>
-        <tr><td style="padding:32px;">
-          <p style="margin:0 0 8px;color:#374151;">Hi ${customerName},</p>
-          ${chargeSubtext}
-          <table width="100%" cellpadding="0" cellspacing="0">
-            ${lineItemsHTML}
-            ${surchargeRow}
-            ${paymentNoteRow}
-            <tr>
-              <td style="padding:16px 0 0;font-weight:700;color:#0E1117;">${chargeLabel}</td>
-              <td style="padding:16px 0 0;font-weight:700;color:#0E1117;text-align:right;">$${totalDollars}</td>
-            </tr>
-          </table>
-        </td></tr>
-        <tr><td style="padding:20px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;text-align:center;border-radius:0 0 16px 16px;">
-          <p style="margin:0;color:#9ca3af;font-size:11px;">Powered by <strong>Servaia</strong></p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-  </body></html>`
-
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: `${businessName} <${fromEmail}>`,
-      to: [email],
-      reply_to: getSupportEmail(),
-      subject: `Your receipt from ${businessName} — $${totalDollars}`,
-      html,
-    }),
-  })
-  return res.ok
-}
 
 export async function POST(request: Request) {
   try {
@@ -124,6 +26,16 @@ export async function POST(request: Request) {
     if (localPreviewEnabled()) {
       const admin = await createAdminClient()
       const manual = Boolean(payOffline)
+      if (access.job.job_status === 'completed' && ['charged', 'succeeded', 'paid', 'unpaid', 'partial', 'needs_review'].includes(String(access.job.payment_status || ''))) {
+        return NextResponse.json({
+          success: true,
+          jobId,
+          amount: Number(access.job.amount || 0).toFixed(2),
+          alreadyCompleted: true,
+          paymentStatus: access.job.payment_status,
+          manual: access.job.payment_status !== 'charged',
+        })
+      }
       await admin.from('payments').update({
         job_status: 'completed',
         payment_status: manual ? 'unpaid' : 'charged',
@@ -132,7 +44,15 @@ export async function POST(request: Request) {
       }).eq('id', jobId)
       const { data: previewJob } = await admin.from('payments').select('amount, job_services(price_charged)').eq('id', jobId).maybeSingle()
       const amount = Number(previewJob?.amount || 0) || (previewJob?.job_services || []).reduce((sum: number, line: any) => sum + Number(line.price_charged || 0), 0)
-      return NextResponse.json({ success: true, jobId, amount: amount.toFixed(2), manual, preview: true })
+      if (!manual) {
+        await handleSuccessfulCharge({
+          businessId: access.membership.businessId,
+          customerId: access.job.customer_id,
+          paymentId: jobId,
+          amountDollars: amount.toFixed(2),
+        })
+      }
+      return NextResponse.json({ success: true, jobId, amount: amount.toFixed(2), manual, preview: true, paymentStatus: manual ? 'unpaid' : 'charged' })
     }
 
     const { crewCanChargeJob } = await import('@/lib/job-access')
@@ -207,35 +127,6 @@ export async function POST(request: Request) {
 
       const totalDollars = centsToDollars(quoteCharge.totalCents)
       const chargedDollars = centsToDollars(quoteCharge.amountCents)
-      let smsSent = false
-      let emailSent = false
-      const customerName = customer.full_name || customer.name || 'Customer'
-      const businessName = company?.name || 'Servaia'
-      const services = job.job_services as any[]
-      const serviceNames = services.map((s: any) => s.name).join(', ')
-
-      if (customer.phone) {
-        smsSent = await sendSMSReceipt({
-          phone: customer.phone,
-          customerName,
-          businessName,
-          serviceNames,
-          totalDollars: quoteCharge.charged ? chargedDollars : totalDollars,
-          isManual: false,
-        })
-      }
-      if (customer.email) {
-        emailSent = await sendEmailReceipt({
-          email: customer.email,
-          customerName,
-          businessName,
-          services,
-          totalDollars: quoteCharge.charged ? chargedDollars : totalDollars,
-          isManual: false,
-        })
-      }
-
-      await supabase.from('payments').update({ sms_sent: smsSent, email_sent: emailSent }).eq('id', jobId)
 
       if (quoteCharge.charged && quoteCharge.paymentStatus === 'succeeded') {
         await handleSuccessfulCharge({
@@ -253,8 +144,7 @@ export async function POST(request: Request) {
         amount: totalDollars,
         remainingCharged: chargedDollars,
         charged: quoteCharge.charged,
-        smsSent,
-        emailSent,
+        paymentStatus: quoteCharge.paymentStatus === 'processing' ? 'processing' : 'charged',
       })
     }
 
@@ -301,26 +191,12 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Failed to save job completion' }, { status: 500 })
       }
 
-      let smsSent = false
-      let emailSent = false
-
-      if (customer.phone) {
-        smsSent = await sendSMSReceipt({ phone: customer.phone, customerName, businessName, serviceNames, totalDollars, isManual: true })
-      }
-      if (customer.email) {
-        emailSent = await sendEmailReceipt({ email: customer.email, customerName, businessName, services, totalDollars, isManual: true, paymentNote })
-      }
-
-      await supabase.from('payments').update({ sms_sent: smsSent, email_sent: emailSent }).eq('id', jobId)
-
       return NextResponse.json({
         success: true,
         jobId,
         amount: totalDollars,
         manual: true,
         paymentMethod,
-        smsSent,
-        emailSent,
       })
     }
 
@@ -417,18 +293,6 @@ export async function POST(request: Request) {
       }, { status: 500 })
     }
 
-    let smsSent = false
-    let emailSent = false
-
-    if (customer.phone) {
-      smsSent = await sendSMSReceipt({ phone: customer.phone, customerName, businessName, serviceNames, totalDollars, surchargeAmount: breakdown.surchargeAmountCents / 100, isManual: false })
-    }
-    if (customer.email) {
-      emailSent = await sendEmailReceipt({ email: customer.email, customerName, businessName, services, totalDollars, surchargeAmount: breakdown.surchargeAmountCents / 100, isManual: false })
-    }
-
-    await supabase.from('payments').update({ sms_sent: smsSent, email_sent: emailSent }).eq('id', jobId)
-
     if (paymentIntent.status === 'succeeded') {
       await handleSuccessfulCharge({
         businessId: job.business_id,
@@ -445,8 +309,7 @@ export async function POST(request: Request) {
       amount: totalDollars,
       surchargeAmount: breakdown.surchargeAmountCents / 100,
       manual: false,
-      smsSent,
-      emailSent,
+      paymentStatus: paymentIntent.status === 'processing' ? 'processing' : 'charged',
     })
   } catch (err: any) {
     if (err.type === 'StripeCardError') {

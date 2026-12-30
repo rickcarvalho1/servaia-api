@@ -57,8 +57,23 @@ export async function POST(req: NextRequest) {
 
     if (quote?.deposit_status === 'paid' && quote.deposit_payment_intent_id && quote.deposit_payment_intent_id !== stripeChargeId) {
       await refundQuoteDeposit(admin, quote.id, access.membership.businessId)
-    } else if (quote?.deposit_payment_intent_id === stripeChargeId) {
+    } else     if (quote?.deposit_payment_intent_id === stripeChargeId) {
       await admin.from('quotes').update({ deposit_status: 'refunded' }).eq('id', quote.id)
+    }
+
+    try {
+      const { sendCustomerReceipt } = await import('@/lib/receipts')
+      await sendCustomerReceipt({
+        businessId: access.membership.businessId,
+        customerId: access.job.customer_id,
+        paymentId: jobId,
+        kind: 'refund',
+        amount: Number(access.job.amount || 0).toFixed(2),
+        services: 'Service',
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      })
+    } catch (err) {
+      console.error('Refund confirmation failed', err)
     }
 
     return NextResponse.json({ success: true, refundId: refund.id })

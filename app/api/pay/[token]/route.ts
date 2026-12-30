@@ -1,0 +1,41 @@
+import { NextResponse } from 'next/server'
+import { createAdminClient } from '@/lib/supabase/server'
+import { loadJobPayToken } from '@/lib/job-pay'
+import { localPreviewEnabled } from '@/lib/local-preview'
+
+export async function GET(_: Request, { params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params
+  const loaded = await loadJobPayToken(token)
+  const admin = createAdminClient()
+  let row = loaded.ok ? loaded.row : null
+  if (!row) {
+    const { data: used } = await admin.from('job_pay_tokens').select('*').eq('token', token).maybeSingle()
+    if (!used || !used.used_at) return NextResponse.json({ error: loaded.ok ? 'invalid' : loaded.error }, { status: 401 })
+    row = used
+  }
+  const { data: job } = await admin
+    .from('payments')
+    .select('id, amount, payment_status, job_status, job_services(name, price_charged), customers(full_name, name, card_status)')
+    .eq('id', row.job_id)
+    .maybeSingle()
+  const { data: company } = await admin
+    .from('service_companies')
+    .select('name, company_name')
+    .eq('id', row.business_id)
+    .maybeSingle()
+  const customer = Array.isArray(job?.customers) ? job?.customers[0] : job?.customers
+  const services = (job?.job_services || []).map((line: any) => line.name).join(', ')
+  const amount = Number(job?.amount || 0) || (job?.job_services || []).reduce((sum: number, line: any) => sum + Number(line.price_charged || 0), 0)
+  const paid = ['charged', 'succeeded', 'paid'].includes(String(job?.payment_status || ''))
+  return NextResponse.json({
+    businessName: company?.company_name || company?.name || 'Your service provider',
+    customerName: customer?.full_name || customer?.name || 'Customer',
+    services,
+    amount: amount.toFixed(2),
+    cardSaved: customer?.card_status === 'active' || customer?.card_status === 'authorized',
+    paid,
+    processing: job?.payment_status === 'processing',
+    failed: job?.payment_status === 'failed',
+    preview: localPreviewEnabled(),
+  })
+}

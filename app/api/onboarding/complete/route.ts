@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
   if (body.inviteToken) {
     const { data: invite } = await admin
       .from('invite_tokens')
-      .select('business_id, role, email, expires_at, used, token')
+      .select('business_id, role, email, phone, expires_at, used, token')
       .eq('token', body.inviteToken)
       .maybeSingle()
 
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     if (new Date(invite.expires_at) < new Date()) {
       return NextResponse.json({ error: 'This invite has expired' }, { status: 400 })
     }
-    if (invite.email.trim().toLowerCase() !== email) {
+    if (invite.email && invite.email.trim().toLowerCase() !== email) {
       return NextResponse.json({ error: 'This invite was sent to a different email' }, { status: 403 })
     }
 
@@ -67,8 +67,8 @@ export async function POST(request: NextRequest) {
     const { data: pendingMember } = await admin
       .from('team_members')
       .select('id')
-      .eq('email', email)
       .eq('business_id', invite.business_id)
+      .eq(invite.email ? 'email' : 'phone', invite.email || invite.phone || '')
       .maybeSingle()
 
     if (pendingMember) {

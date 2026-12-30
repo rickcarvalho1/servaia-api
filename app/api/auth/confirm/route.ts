@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
     apiVersion: "2026-04-22.dahlia",
   });
   try {
-    const { token, setupIntentId } = await req.json();
+    const { token, setupIntentId, smsOptIn } = await req.json();
 
     if (!token || !setupIntentId) {
       return NextResponse.json(
@@ -23,23 +23,33 @@ export async function POST(req: NextRequest) {
       .from("auth_tokens")
       .select("customer_id, expires_at, used")
       .eq("token", token)
-      .single();
+      .maybeSingle();
 
-    if (tokenError || !authToken) {
+    let customerId = authToken?.customer_id as string | undefined
+    let jobPay = false
+    if (!customerId) {
+      const { loadJobPayToken } = await import("@/lib/job-pay")
+      const loaded = await loadJobPayToken(token)
+      if (!loaded.ok) {
+        return NextResponse.json({ error: "Invalid or expired link" }, { status: 401 })
+      }
+      customerId = loaded.row.customer_id
+      jobPay = true
+    } else if (tokenError || !authToken) {
       return NextResponse.json(
         { error: "Invalid or expired link" },
         { status: 401 }
       );
     }
 
-    if (authToken.used) {
+    if (authToken?.used) {
       return NextResponse.json(
         { error: "This link has already been used" },
         { status: 401 }
       );
     }
 
-    if (new Date(authToken.expires_at) < new Date()) {
+    if (authToken && new Date(authToken.expires_at) < new Date()) {
       return NextResponse.json(
         { error: "This link has expired. Please request a new one." },
         { status: 401 }
@@ -69,7 +79,7 @@ export async function POST(req: NextRequest) {
 
     if (
       setupIntent.metadata?.customer_id &&
-      setupIntent.metadata.customer_id !== authToken.customer_id
+      setupIntent.metadata.customer_id !== customerId
     ) {
       return NextResponse.json(
         { error: "Card setup does not match this customer" },
@@ -111,8 +121,9 @@ export async function POST(req: NextRequest) {
         bank_last4: isBank ? cardLast4 : null,
         bank_name: isBank ? cardBrand : null,
         payment_method_status: pendingVerification ? "pending_verification" : "active",
+        sms_opt_in: Boolean(smsOptIn),
       })
-      .eq("id", authToken.customer_id);
+      .eq("id", customerId);
 
     if (updateError) {
       console.error("Customer update error:", updateError);
@@ -123,10 +134,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (!pendingVerification) {
-      await supabase
-        .from("auth_tokens")
-        .update({ used: true })
-        .eq("token", token);
+      if (jobPay) {
+        await supabase.from("job_pay_tokens").update({ used_at: new Date().toISOString() }).eq("token", token)
+      } else {
+        await supabase
+          .from("auth_tokens")
+          .update({ used: true })
+          .eq("token", token);
+      }
     }
 
     return NextResponse.json({

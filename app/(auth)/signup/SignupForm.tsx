@@ -197,7 +197,7 @@ export default function SignupForm() {
 
       <div className="w-full max-w-lg relative z-10">
         <div className="text-center mb-8">
-          <h1 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+          <h1 
               className="text-3xl font-semibold text-white mb-2">Join Servaia</h1>
           <p className="text-sm text-white/40">Create your account to get started</p>
         </div>
@@ -215,13 +215,13 @@ export default function SignupForm() {
         {step === 1 && (
           <form onSubmit={handleStep1} className="space-y-5">
             <div>
-              <h2 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+              <h2 
                   className="text-2xl font-semibold text-white mb-1">Create account</h2>
               <p className="text-sm text-white/40">Enter your details to get started</p>
             </div>
             <div>
               <label className="block text-xs font-bold tracking-widest uppercase text-white/40 mb-2">Email Address</label>
-              <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="you@company.com" className={inputClass} disabled={!!inviteData} />
+              <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="you@company.com" className={inputClass} disabled={!!inviteData?.email} />
             </div>
             <div>
               <label className="block text-xs font-bold tracking-widest uppercase text-white/40 mb-2">Password</label>
@@ -250,7 +250,7 @@ export default function SignupForm() {
         {step === 2 && !inviteData && (
           <form onSubmit={handleStep2} className="space-y-5">
             <div>
-              <h2 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+              <h2 
                   className="text-2xl font-semibold text-white mb-1">Your business</h2>
               <p className="text-sm text-white/40">Tell us about your company</p>
             </div>
@@ -284,7 +284,7 @@ export default function SignupForm() {
         {step === 3 && (
           <form onSubmit={handleStep3} className="space-y-5">
             <div>
-              <h2 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+              <h2 
                   className="text-2xl font-semibold text-white mb-1">
                 {inviteData ? 'Complete your profile' : 'Set up services'}
               </h2>

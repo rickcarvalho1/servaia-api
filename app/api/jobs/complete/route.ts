@@ -206,62 +206,6 @@ export async function POST(request: Request) {
     }
 
     const job = persisted.job
-    let smsSent = false
-    let emailSent = false
-
-    const completedAt = new Date().toLocaleDateString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-    })
-
-    if (customer.phone) {
-      const smsBody = buildSMSReceipt({
-        customerName,
-        businessName,
-        serviceNames,
-        totalDollars,
-        surchargeAmount: breakdown.surchargeAmountCents / 100,
-        jobId: job.id || '',
-      })
-      const smsResult = await sendSMS({ to: customer.phone, body: smsBody })
-      smsSent = smsResult.success
-    }
-
-    if (customer.email) {
-      const serviceLines = services.map((s: any) => ({
-        name: s.name,
-        price: parseFloat(s.price).toFixed(2),
-      }))
-
-      if (breakdown.surchargeAmountCents > 0) {
-        serviceLines.push({
-          name: 'Card surcharge',
-          price: (breakdown.surchargeAmountCents / 100).toFixed(2),
-        })
-      }
-
-      const emailHtml = buildEmailReceipt({
-        customerName,
-        businessName,
-        serviceLines,
-        totalDollars,
-        jobId: job.id || '',
-        completedAt,
-      })
-
-      const emailResult = await sendEmail({
-        to: customer.email,
-        subject: `Your receipt from ${businessName} — $${totalDollars}`,
-        html: emailHtml,
-      })
-      emailSent = emailResult.success
-    }
-
-    await supabase
-      .from('payments')
-      .update({ sms_sent: smsSent, email_sent: emailSent })
-      .eq('id', job.id)
 
     if (paymentIntent.status === 'succeeded') {
       await handleSuccessfulCharge({
@@ -278,8 +222,7 @@ export async function POST(request: Request) {
       chargeId: paymentIntent.id,
       amount: totalDollars,
       surchargeAmount: breakdown.surchargeAmountCents / 100,
-      smsSent,
-      emailSent,
+      paymentStatus: paymentIntent.status === 'processing' ? 'processing' : 'charged',
     })
   } catch (err: any) {
     if (err.type === 'StripeCardError') {

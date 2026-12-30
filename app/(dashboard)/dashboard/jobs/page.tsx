@@ -82,7 +82,7 @@ export default function JobsPage() {
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 gap-4">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-[#0E1117]"
-              style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>
+              >
             Jobs
           </h1>
           <p className="text-sm mt-1 text-[#6B7490]">

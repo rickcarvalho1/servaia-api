@@ -76,6 +76,10 @@ body {
   border-color: var(--line);
 }
 
+.sv-btn:disabled {
+  opacity: 0.45;
+}
+
 .sv-input {
   width: 100%;
   min-height: 48px;
@@ -99,3 +103,5 @@ body {
   color: var(--muted);
   padding: 40px 16px;
 }
+
+nextjs-portal { display: none !important; }

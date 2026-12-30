@@ -10,7 +10,7 @@ import {
 } from '@/lib/pro'
 
 export const COMPANY_PLAN_SELECT =
-  'id, name, company_name, owner_email, owner_name, plan, subscription_status, stripe_customer_id, stripe_subscription_id, pro_current_period_end, stripe_account_id, stripe_connect_status, surcharge_enabled, surcharge_percentage, google_review_url, review_requests_enabled'
+  'id, name, company_name, owner_email, owner_name, plan, subscription_status, stripe_customer_id, stripe_subscription_id, pro_current_period_end, stripe_account_id, stripe_connect_status, surcharge_enabled, surcharge_percentage, google_review_url, review_requests_enabled, payment_notice'
 
 export type CompanyPlanRow = PlanCompany & {
   id: string
@@ -25,6 +25,7 @@ export type CompanyPlanRow = PlanCompany & {
   surcharge_percentage?: number | string | null
   google_review_url?: string | null
   review_requests_enabled?: boolean | null
+  payment_notice?: string | null
 }
 
 export async function getCompanyPlan(businessId: string): Promise<CompanyPlanRow | null> {

@@ -135,7 +135,7 @@ export default function NewCustomerPage() {
             <span className="text-3xl">✅</span>
           </div>
           <h2 className="text-2xl font-bold text-[#0E1117] mb-2"
-              style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>
+              >
             Customer Added!
           </h2>
           <p className="text-[#6B7490] text-sm mb-2">
@@ -173,7 +173,7 @@ export default function NewCustomerPage() {
       </Link>
 
       <h1 className="text-3xl font-bold text-[#0E1117] tracking-tight mb-1"
-          style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>
+          >
         Add Customer
       </h1>
       <p className="text-[#6B7490] text-sm mb-8">

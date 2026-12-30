@@ -9,6 +9,8 @@ export default function MoneyPage() {
       <Link href="/dashboard/recurring" className="sv-card block font-semibold">Repeat billing</Link>
       <Link href="/dashboard/billing" className="sv-card block font-semibold">Plan</Link>
       <Link href="/dashboard/reports" className="sv-card block font-semibold">Reports</Link>
+      <Link href="/dashboard/team" className="sv-card block font-semibold">Team</Link>
+      <Link href="/dashboard/settings" className="sv-card block font-semibold">Settings</Link>
     </div>
   )
 }

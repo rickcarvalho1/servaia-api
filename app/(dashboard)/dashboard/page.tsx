@@ -14,6 +14,7 @@ export default function HomePage() {
   const [made, setMade] = useState(0)
   const [needs, setNeeds] = useState<string[]>([])
   const [step, setStep] = useState<Step | null>(null)
+  const [activity, setActivity] = useState<any[]>([])
 
   useEffect(() => {
     async function load() {
@@ -23,12 +24,14 @@ export default function HomePage() {
       const company = member?.service_companies as any
       if (!company?.id) return
       const today = new Date().toISOString().slice(0, 10)
-      const [{ data: jobs }, { data: customers }, { data: cards }, { data: done }] = await Promise.all([
+      const [{ data: jobs }, { data: customers }, { data: cards }, { data: done }, { data: notes }] = await Promise.all([
         supabase.from('payments').select('id, amount, amount_received, payment_status, job_status, scheduled_for, customers(full_name), job_services(name)').eq('business_id', company.id).eq('job_status', 'scheduled').gte('scheduled_for', `${today}T00:00:00`).lte('scheduled_for', `${today}T23:59:59`),
         supabase.from('customers').select('id, card_status, payment_method').eq('business_id', company.id),
         supabase.from('customers').select('id').eq('business_id', company.id).in('card_status', ['active', 'authorized']).limit(1),
         supabase.from('payments').select('id, amount, amount_received, payment_status, completed_at').eq('business_id', company.id).eq('job_status', 'completed'),
+        supabase.from('owner_activity').select('id, label, amount, created_at').eq('business_id', company.id).order('created_at', { ascending: false }).limit(8),
       ])
+      setActivity(notes || [])
       setTodayJobs(jobs || [])
       const month = new Date().toISOString().slice(0, 7)
       setMade((done || []).filter((row: any) => String(row.completed_at || '').startsWith(month)).reduce((sum: number, row: any) => sum + collectedAmount(row), 0))
@@ -49,6 +52,8 @@ export default function HomePage() {
       setLoading(false)
     }
     load()
+    const timer = setInterval(load, 4000)
+    return () => clearInterval(timer)
   }, [])
 
   if (loading) return <div className="sv-page sv-muted">Loading…</div>
@@ -78,6 +83,17 @@ export default function HomePage() {
           </Link>
         ))}
       </div>
+      {activity.length > 0 && (
+        <div className="sv-card space-y-2">
+          <h2 className="font-semibold">Recent payments</h2>
+          {activity.map((row) => (
+            <div key={row.id} className="flex justify-between text-sm">
+              <span>{row.label}</span>
+              <span>${Number(row.amount || 0).toFixed(2)}</span>
+            </div>
+          ))}
+        </div>
+      )}
       {needs.length > 0 && (
         <div className="sv-card">
           <h2 className="font-semibold mb-2">Needs you</h2>

@@ -249,6 +249,23 @@ export async function POST(req: NextRequest) {
       if (paymentIntentId) {
         const status = dispute.status === "won" ? "charged" : "disputed";
         await markPaymentByIntent(supabase, paymentIntentId, status);
+        if (event.type === "charge.dispute.created" && status === "disputed") {
+          const { data: payment } = await supabase
+            .from("payments")
+            .select("id, business_id, amount, customers(full_name, name)")
+            .eq("stripe_charge_id", paymentIntentId)
+            .maybeSingle();
+          if (payment) {
+            const customer = Array.isArray(payment.customers) ? payment.customers[0] : payment.customers;
+            const { notifyOwnerDispute } = await import("@/lib/receipts");
+            await notifyOwnerDispute(
+              payment.business_id,
+              customer?.full_name || customer?.name || "Customer",
+              Number(payment.amount || 0).toFixed(2),
+              payment.id,
+            );
+          }
+        }
       }
       break;
     }

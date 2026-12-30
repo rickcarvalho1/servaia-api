@@ -1,7 +1,7 @@
 export const DEFAULT_TIMEZONE = 'America/New_York'
 
-export function resolveTimeZone(stored?: string | null): string {
-  const value = (stored || '').trim()
+export function resolveTimeZone(stored?: string | null, viewer?: string | null): string {
+  const value = (stored || viewer || '').trim()
   if (!value) return DEFAULT_TIMEZONE
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: value }).format(new Date())
@@ -36,6 +36,10 @@ export function zonedParts(iso: string, timeZone: string): {
     hour: read('hour'),
     minute: read('minute'),
   }
+}
+
+export function todayKey(timeZone: string, now = new Date()): string {
+  return zonedDateKey(now.toISOString(), timeZone)
 }
 
 export function zonedDateKey(iso: string, timeZone: string): string {

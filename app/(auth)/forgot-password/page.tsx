@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
 
       <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-10">
-          <h1 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+          <h1 
               className="text-4xl font-bold text-white tracking-tight mb-2">
             Servaia
           </h1>
@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
         <div className="bg-white/[0.04] border border-white/[0.08] rounded-2xl p-8">
           {!sent ? (
             <>
-              <h2 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+              <h2 
                   className="text-2xl font-semibold text-white mb-1">
                 Reset your password
               </h2>
@@ -91,7 +91,7 @@ export default function ForgotPasswordPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </svg>
               </div>
-              <h2 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+              <h2 
                   className="text-2xl font-semibold text-white mb-2">
                 Check your email
               </h2>

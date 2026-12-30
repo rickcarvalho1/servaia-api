@@ -56,7 +56,7 @@ export default function LoginPage() {
 
       <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-10">
-          <h1 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+          <h1 
               className="text-4xl font-bold text-white tracking-tight mb-2">
             Servaia
           </h1>
@@ -64,7 +64,7 @@ export default function LoginPage() {
         </div>
 
         <div className="bg-white/[0.04] border border-white/[0.08] rounded-2xl p-8">
-          <h2 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+          <h2 
               className="text-2xl font-semibold text-white mb-1">
             Welcome back
           </h2>

@@ -27,7 +27,11 @@ export default function CustomerDetailPage() {
     setJobs(jobRows || [])
   }, [customerId, supabase])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+    const timer = setInterval(load, 3000)
+    return () => clearInterval(timer)
+  }, [load])
 
   async function savePrice(serviceId: string, value: string) {
     const res = await fetch(`/api/customers/${customerId}/prices`, {

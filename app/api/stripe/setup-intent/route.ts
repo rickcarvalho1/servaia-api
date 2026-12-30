@@ -28,6 +28,37 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const supabase = await createAdminClient();
 
+    if (body.payToken) {
+      const { loadJobPayToken } = await import('@/lib/job-pay')
+      const loaded = await loadJobPayToken(body.payToken)
+      if (!loaded.ok) return NextResponse.json({ error: loaded.error }, { status: 401 })
+      body.token = null
+      body.customerId = loaded.row.customer_id
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id, full_name, name, email, stripe_customer_id, business_id')
+        .eq('id', loaded.row.customer_id)
+        .single()
+      if (!customer) return NextResponse.json({ error: 'Customer not found' }, { status: 404 })
+      let stripeCustomerId = customer.stripe_customer_id
+      if (!stripeCustomerId && process.env.STRIPE_SECRET_KEY) {
+        const stripeCustomer = await stripe.customers.create({
+          name: customer.full_name || customer.name || '',
+          email: customer.email ?? undefined,
+          metadata: { supabase_customer_id: customer.id },
+        })
+        stripeCustomerId = stripeCustomer.id
+        await supabase.from('customers').update({ stripe_customer_id: stripeCustomerId }).eq('id', customer.id)
+      }
+      if (!stripeCustomerId) {
+        return NextResponse.json({ error: 'Card form is not available in local preview.' }, { status: 400 })
+      }
+      const setupIntent = await stripe.setupIntents.create(
+        setupIntentParams(stripeCustomerId, false, { customer_id: customer.id, pay_token: body.payToken, job_id: loaded.row.job_id }),
+      )
+      return NextResponse.json({ clientSecret: setupIntent.client_secret, customerName: customer.full_name || customer.name || '' })
+    }
+
     if (body.token) {
       const { data: authToken, error: tokenError } = await supabase
         .from("auth_tokens")

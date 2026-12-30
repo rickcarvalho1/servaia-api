@@ -34,7 +34,7 @@ export default function QuotesPage() {
     <div className="p-4 lg:p-8 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-[#0E1117]" style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>
+          <h1 className="text-2xl lg:text-3xl font-bold text-[#0E1117]" >
             Quotes
           </h1>
           <p className="text-sm text-[#6B7490] mt-1">Send a quote, collect approval, then charge the remaining balance when the job is done.</p>

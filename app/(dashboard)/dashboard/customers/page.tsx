@@ -159,7 +159,7 @@ export default function CustomersPage() {
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 gap-4">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-[#0E1117]"
-              style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>
+              >
             Customers
           </h1>
           <p className="text-sm mt-1 text-[#6B7490]">
@@ -356,7 +356,7 @@ export default function CustomersPage() {
           <div className="bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h3 className="text-xl font-bold text-[#0E1117]" style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>
+                <h3 className="text-xl font-bold text-[#0E1117]" >
                   Import Customers
                 </h3>
                 <p className="text-xs text-[#6B7490] mt-0.5">Upload a CSV file with your customer list</p>

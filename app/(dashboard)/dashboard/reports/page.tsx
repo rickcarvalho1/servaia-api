@@ -47,6 +47,15 @@ export default function ReportsPage() {
     a.click()
   }
 
+  function download(file: any) {
+    const blob = new Blob([file.csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = file.name
+    a.click()
+  }
+
   async function exportQuickBooks() {
     const res = await fetch('/api/reports/quickbooks', {
       method: 'POST',
@@ -127,17 +136,17 @@ export default function ReportsPage() {
           <div className="space-y-2">
             {qb.overlapMessage && <p className="sv-error">{qb.overlapMessage}</p>}
             {qb.notes.map((note: string) => <p key={note} className="text-sm">{note}</p>)}
-            <p className="font-semibold">Download these files</p>
-            {qb.files.map((file: any) => (
-              <button key={file.name} className="sv-btn sv-btn-secondary w-full" onClick={() => {
-                const blob = new Blob([file.csv], { type: 'text/csv' })
-                const url = URL.createObjectURL(blob)
-                const a = document.createElement('a')
-                a.href = url
-                a.download = file.name
-                a.click()
-              }}>{file.name}</button>
+            {qb.files.filter((file: any) => file.kind === 'journals').map((file: any) => (
+              <button key={file.name} className="sv-btn sv-btn-primary w-full" onClick={() => download(file)}>Download for QuickBooks</button>
             ))}
+            <details>
+              <summary className="font-semibold">More files</summary>
+              {qb.files.filter((file: any) => file.kind !== 'journals').map((file: any) => (
+                <button key={file.name} className="sv-btn sv-btn-secondary w-full mt-2" onClick={() => download(file)}>
+                  {file.kind === 'invoices' ? 'Invoices' : file.kind === 'customers' ? 'Customers' : file.kind === 'products' ? 'Products and services' : 'Accountant summary'}
+                </button>
+              ))}
+            </details>
             <ol className="text-sm list-decimal pl-5 space-y-1">
               <li>In QuickBooks, add the accounts Sales, Servaia Fees, and Servaia Clearing if they are missing.</li>
               <li>Turn off account numbers.</li>

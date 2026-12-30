@@ -11,6 +11,7 @@ const NAV = [
   { href: '/dashboard/jobs', label: 'Jobs' },
   { href: '/dashboard/money', label: 'Money', ownerOnly: true },
   { href: '/dashboard/reports', label: 'Reports', ownerOnly: true },
+  { href: '/dashboard/team', label: 'Team', ownerOnly: true },
   { href: '/dashboard/settings', label: 'Settings' },
 ]
 
@@ -45,8 +46,8 @@ export default function Sidebar({ user }: { user: AppUser }) {
         <button onClick={handleLogout} className="m-3 sv-btn sv-btn-secondary">Sign out</button>
       </aside>
 
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[var(--line)] grid grid-cols-6">
-        {items.map((item) => {
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[var(--line)] grid grid-cols-5">
+        {items.filter((item) => ['Home', 'Customers', 'Jobs', 'Money', 'Reports'].includes(item.label) || (item.label === 'Settings' && user.role === 'tech')).map((item) => {
           const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
           return (
             <Link key={item.href} href={item.href} className={`py-3 text-center text-sm font-semibold ${active ? 'text-[var(--accent)]' : 'text-[var(--muted)]'}`}>

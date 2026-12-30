@@ -75,7 +75,7 @@ export default function QuoteDetailPage() {
       <Link href="/dashboard/quotes" className="text-sm text-[#6B7490]">← Quotes</Link>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-[#0E1117]" style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>
+          <h1 className="text-3xl font-bold text-[#0E1117]" >
             {customer.full_name || customer.name || 'Quote'}
           </h1>
           <p className="text-sm text-[#6B7490] capitalize mt-1">{quote.status}{locked ? ' · locked' : ''}</p>

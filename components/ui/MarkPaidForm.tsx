@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const METHODS = [
   { id: 'cash', label: 'Cash' },
@@ -14,14 +14,21 @@ export default function MarkPaidForm({
   jobId,
   remaining,
   onDone,
+  compact = false,
 }: {
   jobId: string
   remaining: number
   onDone?: () => void
+  compact?: boolean
 }) {
+  const [more, setMore] = useState(!compact)
   const [method, setMethod] = useState('cash')
   const [amount, setAmount] = useState(remaining.toFixed(2))
-  const [receivedOn, setReceivedOn] = useState(new Date().toISOString().slice(0, 10))
+  const [receivedOn, setReceivedOn] = useState('')
+  useEffect(() => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    setReceivedOn(new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()))
+  }, [])
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -67,14 +74,21 @@ export default function MarkPaidForm({
         Amount
         <input className="sv-input mt-1" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </label>
-      <label className="block text-sm">
-        Date received
-        <input className="sv-input mt-1" type="date" value={receivedOn} onChange={(e) => setReceivedOn(e.target.value)} />
-      </label>
-      <label className="block text-sm">
-        Check number or note
-        <input className="sv-input mt-1" value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
+      {compact && !more && (
+        <button type="button" className="text-sm underline" onClick={() => setMore(true)}>Date or note</button>
+      )}
+      {more && (
+        <>
+          <label className="block text-sm">
+            Date received
+            <input className="sv-input mt-1" type="date" value={receivedOn} onChange={(e) => setReceivedOn(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            Check number or note
+            <input className="sv-input mt-1" value={note} onChange={(e) => setNote(e.target.value)} />
+          </label>
+        </>
+      )}
       {error && <p className="sv-error">{error}</p>}
       <button type="button" className="sv-btn sv-btn-primary w-full" disabled={busy} onClick={submit}>
         {busy ? 'Saving…' : 'Mark as paid'}

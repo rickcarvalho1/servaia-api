@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('invite_tokens')
-    .select('business_id, role, email, expires_at, used')
+    .select('business_id, role, email, phone, expires_at, used')
     .eq('token', token)
     .maybeSingle()
 

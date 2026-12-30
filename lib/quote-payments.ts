@@ -347,6 +347,28 @@ export async function applyVerifiedQuoteDeposit(admin: Admin, paymentIntent: Str
       })
       .eq('id', quote.id)
       .neq('deposit_status', 'paid')
+
+    try {
+      const { sendCustomerReceipt, recordOwnerActivity } = await import('@/lib/receipts')
+      await sendCustomerReceipt({
+        businessId: quote.business_id,
+        customerId: quote.customer_id,
+        paymentId: quote.id,
+        kind: 'card',
+        amount: centsToDollars(quote.deposit_cents || paymentIntent.amount),
+        services: 'Quote deposit',
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      })
+      await recordOwnerActivity({
+        businessId: quote.business_id,
+        paymentId: quote.id,
+        kind: 'paid',
+        label: 'Quote deposit',
+        amount: Number(centsToDollars(quote.deposit_cents || paymentIntent.amount)),
+      })
+    } catch (err) {
+      console.error('Deposit receipt failed', err)
+    }
   }
 
   return approveQuoteAndCreateJob(admin, quote.id)

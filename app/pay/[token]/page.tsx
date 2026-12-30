@@ -1,0 +1,153 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useParams } from 'next/navigation'
+import { loadStripe } from '@stripe/stripe-js'
+import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
+
+const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_test_preview')
+
+function CardForm({ token, onSaved }: { token: string; onSaved: () => void }) {
+  const stripe = useStripe()
+  const elements = useElements()
+  const [consent, setConsent] = useState(false)
+  const [smsOptIn, setSmsOptIn] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!consent) {
+      setError('Agree to save the card. Saving it does not charge it.')
+      return
+    }
+    if (!stripe || !elements) return
+    setBusy(true)
+    const result = await stripe.confirmSetup({ elements, redirect: 'if_required' })
+    if (result.error) {
+      setError(result.error.message || 'The card was not saved.')
+      setBusy(false)
+      return
+    }
+    const res = await fetch('/api/auth/confirm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, setupIntentId: result.setupIntent?.id, smsOptIn }),
+    })
+    if (!res.ok) {
+      const data = await res.json()
+      setError(data.error || 'The card was not saved.')
+      setBusy(false)
+      return
+    }
+    onSaved()
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <PaymentElement />
+      <label className="flex gap-2 text-sm">
+        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+        I agree to save this card for this business. Saving it does not charge it. The card is charged only after the job is done.
+      </label>
+      <label className="flex gap-2 text-sm">
+        <input type="checkbox" checked={smsOptIn} onChange={(e) => setSmsOptIn(e.target.checked)} />
+        Text me a receipt. Message rates may apply. Reply STOP to stop.
+      </label>
+      {error && <p className="sv-error">{error}</p>}
+      <button className="sv-btn sv-btn-primary w-full" disabled={busy}>{busy ? 'Saving…' : 'Save card'}</button>
+    </form>
+  )
+}
+
+export default function PayPage() {
+  const params = useParams()
+  const token = params.token as string
+  const [info, setInfo] = useState<any>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [secret, setSecret] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+  const [consent, setConsent] = useState(false)
+
+  async function load() {
+    const res = await fetch(`/api/pay/${token}`)
+    const data = await res.json()
+    if (!res.ok) {
+      setError(data.error === 'expired' ? 'This code has expired. Ask for a new one.' : data.error === 'used' ? 'This code was already used.' : 'This code is not valid.')
+      return
+    }
+    setInfo(data)
+    setSaved(Boolean(data.cardSaved))
+  }
+
+  useEffect(() => {
+    load()
+    const timer = setInterval(load, 2500)
+    return () => clearInterval(timer)
+  }, [token])
+
+  useEffect(() => {
+    if (!info || info.preview || saved) return
+    fetch('/api/stripe/setup-intent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payToken: token }),
+    }).then((res) => res.json()).then((data) => setSecret(data.clientSecret || null)).catch(() => setSecret(null))
+  }, [info, saved, token])
+
+  async function previewSave() {
+    if (!consent) return
+    const res = await fetch(`/api/pay/${token}/save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ consent: true, smsOptIn: false }),
+    })
+    if (res.ok) {
+      setSaved(true)
+      load()
+    }
+  }
+
+  if (error) return <div className="sv-page"><p className="sv-error">{error}</p></div>
+  if (!info) return <div className="sv-page sv-muted">Loading…</div>
+
+  return (
+    <div className="sv-page space-y-4">
+      <h1 className="sv-title">{info.businessName}</h1>
+      <div className="sv-card space-y-2">
+        <p>{info.services || 'Service'}</p>
+        <p className="text-3xl font-bold">${info.amount}</p>
+      </div>
+      {info.paid ? (
+        <div className="sv-card">
+          <p className="text-2xl font-bold">Paid</p>
+          <p>Receipt</p>
+          <p>{info.services}</p>
+          <p>${info.amount}</p>
+          <p>{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+        </div>
+      ) : info.processing ? (
+        <div className="sv-card"><p className="font-semibold">Processing</p></div>
+      ) : info.failed ? (
+        <div className="sv-card"><p className="font-semibold">The card was declined</p><p className="sv-muted text-sm">This job is not paid.</p></div>
+      ) : saved ? (
+        <div className="sv-card"><p className="font-semibold">Card saved</p><p className="sv-muted text-sm">You have not been charged yet.</p></div>
+      ) : info.preview ? (
+        <div className="sv-card space-y-3">
+          <p className="text-sm">Saving this card does not charge it. The card is charged only after the job is done.</p>
+          <label className="flex gap-2 text-sm">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            I agree to save this card for {info.businessName}.
+          </label>
+          <button className="sv-btn sv-btn-primary w-full" disabled={!consent} onClick={previewSave}>Save card</button>
+        </div>
+      ) : secret ? (
+        <Elements stripe={stripePromise} options={{ clientSecret: secret }}>
+          <CardForm token={token} onSaved={() => { setSaved(true); load() }} />
+        </Elements>
+      ) : (
+        <p className="sv-muted">Loading the card form…</p>
+      )}
+    </div>
+  )
+}

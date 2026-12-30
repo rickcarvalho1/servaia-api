@@ -116,7 +116,7 @@ function CardSetupForm({
 
       <button
         type="submit"
-        disabled={submitting || !stripe || !smsOptIn}
+        disabled={submitting || !stripe}
         className="w-full rounded-xl bg-[#0E1117] text-white py-3.5 text-sm font-semibold tracking-wide transition hover:bg-[#1a2130] disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {submitting ? (

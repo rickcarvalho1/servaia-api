@@ -19,18 +19,18 @@ function signedPayload(secret: string) {
 
 describe('Stripe webhook secrets', () => {
   it('fails closed when no usable secret is configured', () => {
-    expect(configuredWebhookSecrets({})).toEqual([])
+    expect(configuredWebhookSecrets({} as unknown as NodeJS.ProcessEnv)).toEqual([])
     expect(configuredWebhookSecrets({
       STRIPE_WEBHOOK_SECRET: 'whsec_placeholder',
       STRIPE_CONNECT_WEBHOOK_SECRET: '',
-    })).toEqual([])
+    } as unknown as NodeJS.ProcessEnv)).toEqual([])
   })
 
   it('accepts a platform signature or a Connect signature', () => {
     const secrets = configuredWebhookSecrets({
       STRIPE_WEBHOOK_SECRET: 'whsec_platform',
       STRIPE_CONNECT_WEBHOOK_SECRET: 'whsec_connect',
-    })
+    } as unknown as NodeJS.ProcessEnv)
 
     const platform = signedPayload('whsec_platform')
     const connect = signedPayload('whsec_connect')
@@ -54,7 +54,7 @@ describe('Stripe webhook secrets', () => {
     const secrets = configuredWebhookSecrets({
       STRIPE_WEBHOOK_SECRET: 'whsec_platform',
       STRIPE_CONNECT_WEBHOOK_SECRET: 'whsec_connect',
-    })
+    } as unknown as NodeJS.ProcessEnv)
     const other = signedPayload('whsec_other')
 
     expect(() => constructStripeEvent({

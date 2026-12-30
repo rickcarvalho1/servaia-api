@@ -16,7 +16,7 @@ describe('Connect Express account creation', () => {
     expect(params.type).toBe('express')
     expect(params).not.toHaveProperty('business_type')
     expect(params.capabilities?.card_payments?.requested).toBe(true)
-    expect(params.metadata?.business_id).toBe('biz-1')
+    expect((params.metadata as { business_id?: string } | undefined)?.business_id).toBe('biz-1')
   })
 })
 

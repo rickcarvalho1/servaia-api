@@ -101,7 +101,6 @@ export function buildSMSReceipt({
   return (
     `Hi ${customerName}, your ${businessName} service is complete.\n\n` +
     `Services: ${serviceNames}\n` +
-    (surchargeAmount && surchargeAmount > 0 ? `Card surcharge: $${surchargeAmount.toFixed(2)}\n` : '') +
     `Total charged: $${totalDollars}\n\n` +
     `Thank you for your business!`
   );
@@ -195,7 +194,7 @@ export function buildEmailReceipt({
           <tr>
             <td style="padding:20px 36px;border-top:1px solid #f0f0f0;">
               <p style="margin:0;font-size:12px;color:#bbb;text-align:center;">
-                Powered by <strong style="color:#999;">Servaia</strong> · Secure payments for home services
+                Powered by <strong style="color:#999;">Servaia</strong>
               </p>
             </td>
           </tr>

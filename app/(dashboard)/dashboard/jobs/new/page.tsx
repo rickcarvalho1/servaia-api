@@ -182,7 +182,7 @@ export default function NewJobPage() {
             <CheckCircle2 size={40} className="text-[#3DBF7F]" />
           </div>
           <h2 className="text-3xl font-bold text-[#0E1117] mb-2"
-              style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>
+              >
             {isManualPayment ? 'Job Complete!' : 'Payment Sent!'}
           </h2>
           <div className="text-5xl font-bold font-mono mb-2"
@@ -237,7 +237,7 @@ export default function NewJobPage() {
       </Link>
 
       <h1 className="text-2xl lg:text-3xl font-bold text-[#0E1117] tracking-tight mb-1"
-          style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>
+          >
         Mark Job Done
       </h1>
       <p className="text-[#6B7490] text-sm mb-8">Select customer and services, then charge their card on file.</p>

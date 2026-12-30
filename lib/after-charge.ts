@@ -81,6 +81,42 @@ export async function handleSuccessfulCharge(params: {
   paymentId?: string | null
   amountDollars: string
 }) {
+  if (params.paymentId) {
+    try {
+      const admin = createAdminClient()
+      const { data: payment } = await admin
+        .from('payments')
+        .select('id, payment_status, completed_at, job_services(name)')
+        .eq('id', params.paymentId)
+        .maybeSingle()
+      const status = String(payment?.payment_status || '')
+      if (payment && ['charged', 'succeeded', 'paid'].includes(status)) {
+        const { sendCustomerReceipt, recordOwnerActivity } = await import('@/lib/receipts')
+        const services = (payment.job_services || []).map((line: { name?: string }) => line.name).filter(Boolean).join(', ') || 'Service'
+        const date = payment.completed_at
+          ? new Date(payment.completed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+          : new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        await sendCustomerReceipt({
+          businessId: params.businessId,
+          customerId: params.customerId,
+          paymentId: params.paymentId,
+          kind: 'card',
+          amount: params.amountDollars,
+          services,
+          date,
+        })
+        await recordOwnerActivity({
+          businessId: params.businessId,
+          paymentId: params.paymentId,
+          kind: 'paid',
+          label: 'Payment received',
+          amount: Number(params.amountDollars),
+        })
+      }
+    } catch (err) {
+      console.error('Receipt or owner notice failed after a successful charge', err)
+    }
+  }
   await maybeSendReviewRequest(params)
 }
 

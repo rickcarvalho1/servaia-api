@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import MarkPaidForm from '@/components/ui/MarkPaidForm'
+import CardLinkShare from '@/components/ui/CardLinkShare'
 import { remainingBalance } from '@/lib/offline-payments'
 
 export default function CrewPage() {
@@ -14,7 +15,8 @@ export default function CrewPage() {
   const [busy, setBusy] = useState(false)
   const [cardLink, setCardLink] = useState<string | null>(null)
   const [cardSaved, setCardSaved] = useState(false)
-  const [paid, setPaid] = useState(false)
+  const [paidLabel, setPaidLabel] = useState<string | null>(null)
+  const [showPaidForm, setShowPaidForm] = useState(false)
 
   const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser()
@@ -34,23 +36,25 @@ export default function CrewPage() {
       const res = await fetch(`/api/jobs/${selected.id}/card-status`)
       const data = await res.json()
       if (data.cardSaved) setCardSaved(true)
-      if (data.paid) setPaid(true)
-    }, 2500)
+      if (data.paid) setPaidLabel(`Paid $${Number(selected.amount || 0).toFixed(2)}`)
+      if (data.paymentStatus === 'processing') setPaidLabel('Processing')
+      if (data.paymentStatus === 'failed') setError('The card was declined. The job is not paid.')
+    }, 2000)
     return () => clearInterval(timer)
   }, [selected])
 
   async function showCardLink() {
-    const res = await fetch('/api/auth/card-link', {
+    const res = await fetch('/api/jobs/pay-link', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ jobId: selected.id }),
     })
     const data = await res.json()
-    if (!res.ok) setError(data.error || 'Could not make a card link.')
+    if (!res.ok) setError(data.error || 'Could not make a card code.')
     else setCardLink(data.url)
   }
 
-  async function jobDone(payOffline = false) {
+  async function jobDone() {
     if (!selected || busy) return
     setBusy(true)
     setError(null)
@@ -58,11 +62,13 @@ export default function CrewPage() {
       const res = await fetch('/api/jobs/complete-scheduled', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jobId: selected.id, payOffline }),
+        body: JSON.stringify({ jobId: selected.id }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Could not finish the job. If the signal dropped, tap again. It will not charge twice.')
-      setResult(data.manual || payOffline ? 'Job done. Mark it paid when you have the money.' : 'Paid')
+      if (data.paymentStatus === 'processing') setPaidLabel('Processing')
+      else if (data.manual) setResult('Job done. Not paid yet.')
+      else setPaidLabel(`Paid $${data.amount}`)
       await load()
     } catch (err: any) {
       setError(err.message || 'No signal. The job was not marked done. Try again when you have signal.')
@@ -74,35 +80,46 @@ export default function CrewPage() {
   if (selected) {
     const total = (selected.job_services || []).reduce((sum: number, line: any) => sum + Number(line.price_charged || 0), 0)
     const hasCard = cardSaved || selected.customers?.card_status === 'active' || selected.customers?.card_status === 'authorized'
+    const cashCustomer = selected.customers?.payment_method === 'cash_check' || selected.customers?.payment_method === 'invoice'
     return (
       <div className="sv-page space-y-4">
-        <button className="text-sm" onClick={() => { setSelected(null); setResult(null); setCardLink(null) }}>Back</button>
+        <button className="text-sm" onClick={() => { setSelected(null); setResult(null); setCardLink(null); setShowPaidForm(false); setPaidLabel(null) }}>Back</button>
         <h1 className="sv-title">{selected.customers?.full_name}</h1>
         <p className="text-lg">{selected.customers?.address}</p>
         <p className="text-3xl font-bold">${total.toFixed(2)}</p>
-        {!hasCard && selected.customers?.payment_method === 'card' && (
-          <div className="sv-card space-y-3">
-            <p>No card yet. Show this code so they can type the card on their phone.</p>
-            <button className="sv-btn sv-btn-primary w-full" onClick={showCardLink}>Show card code</button>
-            {cardLink && (
-              <div className="space-y-2">
-                <p className="break-all text-sm">{cardLink}</p>
-                <p className="text-sm">Ask the customer to open this link on their phone. They type the card there. You never see the card number.</p>
-                <p>{cardSaved ? 'Card saved' : 'Waiting for the card…'}</p>
-              </div>
-            )}
-          </div>
-        )}
         {hasCard && <p>Card saved</p>}
-        {paid && <p>Paid</p>}
+        {paidLabel && <p className="text-2xl font-bold">{paidLabel}</p>}
         {error && <p className="sv-error">{error}</p>}
         {result && <p className="font-semibold">{result}</p>}
-        <button className="sv-btn sv-btn-primary w-full min-h-16 text-xl" disabled={busy} onClick={() => jobDone(false)}>
-          {busy ? 'Working…' : 'Job Done'}
-        </button>
-        <button className="sv-btn sv-btn-secondary w-full" disabled={busy} onClick={() => jobDone(true)}>Pay by cash or check</button>
-        <MarkPaidForm jobId={selected.id} remaining={remainingBalance({ amount: total, amount_received: selected.amount_received, payment_status: selected.payment_status })} onDone={() => setResult('Paid')} />
-        <p className="sv-muted text-sm">Or leave it unpaid for now.</p>
+
+        {!paidLabel && !hasCard && !cashCustomer && (
+          <div className="sv-card space-y-3">
+            <p>No card saved. Job Done will not charge a card until one is saved.</p>
+            <button className="sv-btn sv-btn-primary w-full min-h-16 text-xl" onClick={showCardLink}>Show card code</button>
+            {cardLink && <CardLinkShare url={cardLink} />}
+            {cardSaved && <p>Card saved</p>}
+          </div>
+        )}
+
+        {!paidLabel && (hasCard || cashCustomer) && (
+          <button className="sv-btn sv-btn-primary w-full min-h-16 text-xl" disabled={busy} onClick={jobDone}>
+            {busy ? 'Working…' : cashCustomer ? 'Job Done' : 'Job Done'}
+          </button>
+        )}
+        {!paidLabel && hasCard && <p className="sv-muted text-sm">Job Done charges the saved card.</p>}
+        {!paidLabel && cashCustomer && <p className="sv-muted text-sm">Job Done marks the work finished. It does not charge a card.</p>}
+
+        {!paidLabel && (
+          <button className="sv-btn sv-btn-secondary w-full" onClick={() => setShowPaidForm(true)}>Paid another way</button>
+        )}
+        {showPaidForm && !paidLabel && (
+          <MarkPaidForm
+            jobId={selected.id}
+            remaining={remainingBalance({ amount: total, amount_received: selected.amount_received, payment_status: selected.payment_status || 'unpaid' })}
+            compact
+            onDone={() => setPaidLabel(`Paid $${total.toFixed(2)}`)}
+          />
+        )}
       </div>
     )
   }
@@ -112,7 +129,7 @@ export default function CrewPage() {
       <h1 className="sv-title">Today</h1>
       {jobs.length === 0 && <p className="sv-empty">No jobs today.</p>}
       {jobs.map((job) => (
-        <button key={job.id} className="sv-card w-full text-left" onClick={() => { setSelected(job); setCardSaved(false); setPaid(false) }}>
+        <button key={job.id} className="sv-card w-full text-left" onClick={() => { setSelected(job); setCardSaved(false); setPaidLabel(null); setShowPaidForm(false) }}>
           <p className="font-semibold text-lg">{job.customers?.full_name}</p>
           <p>{job.customers?.address}</p>
         </button>

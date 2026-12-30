@@ -205,7 +205,7 @@ export default function ScheduleJobPage() {
         <ArrowLeft size={16} /> Back to Jobs
       </Link>
 
-      <h1 className="font-bold text-[#0E1117] tracking-tight mb-1" style={{ fontFamily: "Cormorant Garamond, Georgia, serif", fontSize: 'clamp(1.6rem, 4vw, 2.4rem)' }}>
+      <h1 className="font-bold text-[#0E1117] tracking-tight mb-1" >
         Schedule a Job
       </h1>
       <p className="text-[#6B7490] text-sm mb-6">Crew will see it on their phone. Card charges when they mark it done.</p>

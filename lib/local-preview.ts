@@ -72,6 +72,8 @@ function seed(): Record<string, Row[]> {
         subscription_status: 'active',
         tax_enabled: false,
         allow_crew_price_edits: false,
+        payment_notice: 'daily',
+        owner_email: 'pat.fake@example.test',
       },
     ],
     services: [
@@ -226,6 +228,10 @@ function seed(): Record<string, Row[]> {
     offline_payment_events: [],
     invite_tokens: [],
     auth_tokens: [],
+    job_pay_tokens: [],
+    receipt_deliveries: [],
+    owner_activity: [],
+    owner_notice_log: [],
   }
 }
 

@@ -108,6 +108,28 @@ export async function recordOfflinePayment(params: {
   if (error || !updated) {
     return { ok: false as const, status: 500, error: 'Could not mark that job paid. Try again.' }
   }
+
+  if (status === 'paid' || status === 'partial') {
+    const { sendCustomerReceipt, recordOwnerActivity } = await import('@/lib/receipts')
+    await sendCustomerReceipt({
+      businessId: params.membership.businessId,
+      customerId: updated.customer_id,
+      paymentId: updated.id,
+      kind: 'offline',
+      amount: money(Number(params.amount)).toFixed(2),
+      services: 'Service',
+      date: receivedOn,
+      paidHow: params.method,
+    })
+    await recordOwnerActivity({
+      businessId: params.membership.businessId,
+      paymentId: updated.id,
+      kind: 'paid',
+      label: 'Marked paid',
+      amount: money(Number(params.amount)),
+    })
+  }
+
   return { ok: true as const, job: updated }
 }
 

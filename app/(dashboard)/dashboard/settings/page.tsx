@@ -26,6 +26,7 @@ export default function SettingsPage() {
   const [googleReviewUrl, setGoogleReviewUrl] = useState('')
   const [reviewRequestsEnabled, setReviewRequestsEnabled] = useState(false)
   const [proActive, setProActive] = useState(false)
+  const [paymentNotice, setPaymentNotice] = useState('daily')
 
   const [roleNameOwner, setRoleNameOwner]     = useState('Owner')
   const [roleNameManager, setRoleNameManager] = useState('Manager')
@@ -37,7 +38,7 @@ export default function SettingsPage() {
       if (!user) return
       const { data: member } = await supabase
         .from('team_members')
-        .select('service_companies(id, name, company_name, logo_url, role_name_owner, role_name_manager, role_name_tech)')
+        .select('service_companies(id, name, company_name, logo_url, role_name_owner, role_name_manager, role_name_tech, payment_notice)')
         .eq('user_id', user.id)
         .single()
       if (!member) return
@@ -49,6 +50,7 @@ export default function SettingsPage() {
       setRoleNameOwner(biz.role_name_owner || 'Owner')
       setRoleNameManager(biz.role_name_manager || 'Manager')
       setRoleNameTech(biz.role_name_tech || 'Field Tech')
+      setPaymentNotice(biz.payment_notice || 'daily')
       const { data } = await supabase.from('services').select('*').eq('business_id', biz.id).order('sort_order')
       setServices(data || [])
       try {
@@ -178,7 +180,7 @@ export default function SettingsPage() {
     <div className="p-8 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#0E1117]" style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>Settings</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-[#0E1117]" >Settings</h1>
           <p className="text-sm mt-1 text-[#6B7490]">{bizName}</p>
         </div>
       </div>
@@ -260,6 +262,17 @@ export default function SettingsPage() {
             <p className="text-sm font-medium text-[#0E1117]">Card surcharge — coming soon</p>
             <p className="text-sm text-[#6B7490] mt-1">Surcharging is off for every business. Customers are charged the job total, and your business absorbs the 3.5% + $0.30 card fee.</p>
           </div>
+          <label className="block text-sm font-medium">Payment emails
+            <select className="sv-input mt-1" value={paymentNotice} onChange={(e) => setPaymentNotice(e.target.value)}>
+              <option value="every">Email me after every payment</option>
+              <option value="daily">One daily summary</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+          <button className="sv-btn sv-btn-secondary" onClick={async () => {
+            await supabase.from('service_companies').update({ payment_notice: paymentNotice }).eq('id', businessId)
+            flash('Payment emails saved')
+          }}>Save payment emails</button>
         </div>
       </div>
 
@@ -358,7 +371,7 @@ export default function SettingsPage() {
       {showBulk && (
         <div className="fixed inset-0 bg-[#0E1117]/60 backdrop-blur-sm flex items-center justify-center z-50 px-4">
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl">
-            <h3 className="text-xl font-bold text-[#0E1117] mb-1" style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}>
+            <h3 className="text-xl font-bold text-[#0E1117] mb-1" >
               Change All Prices
             </h3>
             <p className="text-sm text-[#6B7490] mb-5">Raise or lower all default prices at once. Use a negative number to decrease.</p>
