@@ -36,7 +36,13 @@ export default function HomePage() {
       setActivity(notes || [])
       setTodayJobs(jobs || [])
       const month = monthKey(timeZone)
-      setMade((done || []).filter((row: any) => row.completed_at && zonedDateKey(row.completed_at, timeZone).startsWith(month)).reduce((sum: number, row: any) => sum + collectedAmount(row), 0))
+      const reportRes = await fetch('/api/reports?period=month')
+      if (reportRes.ok) {
+        const report = await reportRes.json()
+        setMade(Number(report.sales?.afterFees || 0))
+      } else {
+        setMade((done || []).filter((row: any) => row.completed_at && zonedDateKey(row.completed_at, timeZone).startsWith(month)).reduce((sum: number, row: any) => sum + collectedAmount(row), 0))
+      }
       const unpaid = (done || []).filter((row: any) => ['unpaid', 'partial', 'needs_review'].includes(row.payment_status))
       setNeeds(unpaid.length ? [`${unpaid.length} job${unpaid.length === 1 ? '' : 's'} still unpaid`] : [])
 
@@ -70,7 +76,8 @@ export default function HomePage() {
         </div>
       )}
       <div className="sv-card">
-        <p className="sv-muted text-sm">Made this month</p>
+        <p className="sv-muted text-sm">Net this month</p>
+        <p className="sv-muted text-xs">Collected minus refunds minus Servaia fees kept</p>
         <p className="text-4xl font-bold mt-1">${made.toFixed(2)}</p>
       </div>
       <div className="sv-card space-y-3">

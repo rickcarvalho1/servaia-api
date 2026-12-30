@@ -16,7 +16,7 @@ export async function loadJobForCollection(jobId: string, membership: BusinessMe
   const admin = createAdminClient()
   const { data: job } = await admin
     .from('payments')
-    .select('id, business_id, customer_id, amount, amount_received, payment_status, job_status, assigned_to, crew_member, paid_method, paid_note, paid_at')
+    .select('id, business_id, customer_id, amount, amount_received, payment_status, job_status, assigned_to, crew_member, paid_method, paid_note, paid_at, completion_claimed_at')
     .eq('id', jobId)
     .maybeSingle()
   if (!job) return { ok: false as const, status: 404, error: 'Job not found.' }
@@ -44,6 +44,9 @@ export async function recordOfflinePayment(params: {
   if (job.payment_status === 'charged' || job.payment_status === 'succeeded') {
     return { ok: false as const, status: 400, error: 'This job was already charged to a card.' }
   }
+  const { cashMarkBlocked } = await import('@/lib/job-claim')
+  const blocked = cashMarkBlocked(job)
+  if (blocked) return { ok: false as const, status: 409, error: blocked }
   if (job.payment_status === 'refunded') {
     return { ok: false as const, status: 400, error: 'This job was refunded.' }
   }

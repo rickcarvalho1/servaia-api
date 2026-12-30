@@ -6,6 +6,7 @@ export type OfflineMethod = (typeof OFFLINE_METHODS)[number]
 export type PaymentLike = {
   amount?: number | string | null
   amount_received?: number | string | null
+  amount_refunded?: number | string | null
   payment_status?: string | null
   job_status?: string | null
 }
@@ -55,6 +56,21 @@ export function collectedAmount(payment: PaymentLike): number {
   if (!isCollectedPayment(payment)) return 0
   if (payment.payment_status === 'charged' || payment.payment_status === 'succeeded') return jobTotal(payment)
   return amountReceived(payment)
+}
+
+export function receivedAmount(payment: PaymentLike): number {
+  if (payment.payment_status === 'refunded') {
+    const received = toMoney(payment.amount_received)
+    return received > 0 ? received : jobTotal(payment)
+  }
+  return collectedAmount(payment)
+}
+
+export function refundedAmount(payment: PaymentLike): number {
+  const recorded = toMoney(payment.amount_refunded)
+  if (recorded > 0) return recorded
+  if (payment.payment_status === 'refunded') return receivedAmount(payment)
+  return 0
 }
 
 export function isUnpaidPayment(payment: PaymentLike): boolean {

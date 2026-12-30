@@ -51,7 +51,11 @@ export async function POST(req: NextRequest) {
     const admin = createAdminClient()
     await admin
       .from('payments')
-      .update({ payment_status: 'refunded' })
+      .update({
+        payment_status: 'refunded',
+        refunded_at: new Date().toISOString(),
+        amount_refunded: Number(access.job.amount || 0),
+      })
       .eq('id', jobId)
       .eq('business_id', access.membership.businessId)
 

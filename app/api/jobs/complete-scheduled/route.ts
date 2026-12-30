@@ -22,6 +22,31 @@ export async function POST(request: Request) {
     const access = await requireJobAccess(jobId)
     if (!access.ok) return access.response
 
+    const { completionDecision } = await import('@/lib/job-claim')
+    const decision = completionDecision(access.job as any)
+    if (decision === 'already') {
+      return NextResponse.json({
+        success: true,
+        jobId,
+        amount: Number(access.job.amount || 0).toFixed(2),
+        alreadyCompleted: true,
+        paymentStatus: access.job.payment_status,
+      })
+    }
+    if (decision === 'busy') {
+      return NextResponse.json({ error: 'This job is already being finished. It will not be charged twice.' }, { status: 409 })
+    }
+    const claimClient = await createAdminClient()
+    const { data: claimed } = await claimClient
+      .from('payments')
+      .update({ job_status: 'completing', completion_claimed_at: new Date().toISOString() })
+      .eq('id', jobId)
+      .eq('job_status', 'scheduled')
+      .select('id')
+    if (!claimed || (Array.isArray(claimed) && claimed.length === 0)) {
+      return NextResponse.json({ error: 'This job is already being finished. It will not be charged twice.' }, { status: 409 })
+    }
+
     const { localPreviewEnabled } = await import('@/lib/local-preview')
     if (localPreviewEnabled()) {
       const admin = await createAdminClient()
@@ -231,7 +256,7 @@ export async function POST(request: Request) {
     } catch (chargeErr: any) {
       await supabase
         .from('payments')
-        .update({ payment_status: 'failed' })
+        .update({ payment_status: 'failed', job_status: 'scheduled', completion_claimed_at: null })
         .eq('id', jobId)
       await enqueueFailedPayment({
         businessId: job.business_id,
@@ -251,7 +276,7 @@ export async function POST(request: Request) {
     if (!chargeAccepted(paymentIntent.status)) {
       await supabase
         .from('payments')
-        .update({ payment_status: 'failed', stripe_charge_id: paymentIntent.id })
+        .update({ payment_status: 'failed', stripe_charge_id: paymentIntent.id, job_status: 'scheduled', completion_claimed_at: null })
         .eq('id', jobId)
       await enqueueFailedPayment({
         businessId: job.business_id,
@@ -312,6 +337,13 @@ export async function POST(request: Request) {
       paymentStatus: paymentIntent.status === 'processing' ? 'processing' : 'charged',
     })
   } catch (err: any) {
+    try {
+      const admin = await createAdminClient()
+      const body = await request.clone().json().catch(() => ({}))
+      if (body.jobId) {
+        await admin.from('payments').update({ job_status: 'scheduled', completion_claimed_at: null }).eq('id', body.jobId).eq('job_status', 'completing')
+      }
+    } catch {}
     if (err.type === 'StripeCardError') {
       return NextResponse.json({ error: `Card declined: ${err.message}`, code: err.code }, { status: 402 })
     }

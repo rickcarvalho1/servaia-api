@@ -89,8 +89,9 @@ describe('reports and QuickBooks', () => {
       previousStart: '2026-11-01',
       previousEnd: '2026-11-30',
     })
-    expect(report.sales.collected).toBe(50)
+    expect(report.sales.collected).toBe(70)
     expect(report.sales.refunds).toBe(20)
+    expect(report.sales.afterFees).toBeCloseTo(70 - 20 - report.sales.servaiaFees, 2)
     expect(report.unpaid.cashToCollect).toHaveLength(1)
   })
 

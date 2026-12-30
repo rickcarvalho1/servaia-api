@@ -106,9 +106,10 @@ export function buildQuickBooksExport(params: {
 } {
   const inRange = params.payments.filter((payment) => {
     const when = payment.completed_at || payment.created_at
-    if (!when) return false
-    const key = zonedDateKey(when, params.timeZone)
-    return key >= params.start && key <= params.end
+    const refundWhen = payment.refunded_at
+    const inSale = when ? (() => { const key = zonedDateKey(when, params.timeZone); return key >= params.start && key <= params.end })() : false
+    const inRefund = refundWhen ? (() => { const key = zonedDateKey(refundWhen, params.timeZone); return key >= params.start && key <= params.end })() : false
+    return inSale || inRefund
   })
 
   const sales = inRange.filter((payment) => isCollected(payment) || isRefund(payment))
@@ -122,11 +123,12 @@ export function buildQuickBooksExport(params: {
     const customer = payment.customers?.full_name || payment.customers?.name || 'Customer'
     const invoiceNumber = stableInvoiceNumber(payment.id)
     const gross = paymentAmount(payment)
-    if (!isRefund(payment) && gross <= 0) continue
+    if (gross <= 0) continue
     const fee = feeForPayment(payment)
     const feeAmount = fee.cents / 100
     const refunded = isRefund(payment)
-    const net = refunded ? 0 : Math.max(0, gross - feeAmount)
+    const refundAmount = refunded ? Math.min(gross, Number(payment.amount_refunded || gross)) : 0
+    const net = Math.max(0, gross - refundAmount - feeAmount)
 
     accountantRows.push([
       date,
@@ -134,14 +136,14 @@ export function buildQuickBooksExport(params: {
       customer,
       refunded ? 'Refund' : 'Sale',
       money(gross),
-      money(refunded ? gross : 0),
+      money(refundAmount),
       money(feeAmount),
       fee.estimated ? 'Estimated fee' : 'Stored fee',
       money(net),
       payment.payment_status || '',
     ])
 
-    if (!refunded && gross > 0) {
+    if (gross > 0) {
       const lines = payment.job_services?.length
         ? payment.job_services
         : [{ name: 'Service', price_charged: gross }]
@@ -168,9 +170,18 @@ export function buildQuickBooksExport(params: {
       }
     }
 
-    if (refunded && gross > 0) {
-      journalRows.push([`${invoiceNumber}-REF`, date, 'Sales', `Refund ${invoiceNumber}`, money(gross), ''])
-      journalRows.push([`${invoiceNumber}-REF`, date, 'Servaia Clearing', `Refund ${invoiceNumber}`, '', money(gross)])
+    if (refunded && refundAmount > 0) {
+      const refundDate = payment.refunded_at ? usDate(payment.refunded_at, params.timeZone) : date
+      journalRows.push([`${invoiceNumber}-REF`, refundDate, 'Sales', `Refund ${invoiceNumber}`, money(refundAmount), ''])
+      journalRows.push([`${invoiceNumber}-REF`, refundDate, 'Servaia Clearing', `Refund ${invoiceNumber}`, '', money(refundAmount)])
+      if (feeAmount === 0) {
+        const originalFee = feeForPayment({ ...payment, payment_status: 'charged', amount_refunded: 0 })
+        if (originalFee.cents > 0) {
+          const feeBack = originalFee.cents / 100
+          journalRows.push([`${invoiceNumber}-FEEBACK`, refundDate, 'Servaia Clearing', `Fee returned ${invoiceNumber}`, money(feeBack), ''])
+          journalRows.push([`${invoiceNumber}-FEEBACK`, refundDate, 'Servaia Fees', `Fee returned ${invoiceNumber}`, '', money(feeBack)])
+        }
+      }
     }
   }
 
@@ -219,7 +230,9 @@ export function buildQuickBooksExport(params: {
       'Do not import a bank CSV of payouts if your bank feed already brings those deposits in.',
       'Invoice import is unavailable if sales tax is set up in QuickBooks. Each invoice file holds at most 100 invoices and 1,000 rows.',
       'Sales receipt import is available on QuickBooks Online Advanced in the US. Customers and products can be imported on other plans.',
-      'These files were checked against Intuit help pages. They were not tested in a real QuickBooks account.',
+      'Journal import steps follow Intuit’s Import journal entries page, updated August 4, 2026: https://quickbooks.intuit.com/learn-support/en-us/help-article/import-export-data-files/import-journal-entries-quickbooks-online/L4tQBwbs7_US_en_US',
+      'Invoice import limits follow Intuit’s Import multiple invoices page, updated December 17, 2026: https://quickbooks.intuit.com/learn-support/en-us/help-article/import-export-data-files/import-multiple-invoices/L7E9Xrd8l_US_en_US',
+      'These files were not tested in a real QuickBooks account.',
     ],
   }
 }

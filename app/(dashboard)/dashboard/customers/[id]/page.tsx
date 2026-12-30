@@ -23,7 +23,7 @@ export default function CustomerDetailPage() {
     const priceRes = await fetch(`/api/customers/${customerId}/prices`)
     const priceData = await priceRes.json()
     setPrices(priceData.prices || [])
-    const { data: jobRows } = await supabase.from('payments').select('id, amount, amount_received, payment_status, completed_at, created_at, job_services(name)').eq('customer_id', customerId).order('created_at', { ascending: false })
+    const { data: jobRows } = await supabase.from('payments').select('id, amount, amount_received, amount_refunded, payment_status, completed_at, created_at, job_services(name)').eq('customer_id', customerId).order('created_at', { ascending: false })
     setJobs(jobRows || [])
   }, [customerId, supabase])
 
@@ -70,7 +70,11 @@ export default function CustomerDetailPage() {
   }
 
   if (!customer) return <div className="sv-page sv-muted">Loading…</div>
-  const total = jobs.reduce((sum, job) => sum + (['charged', 'succeeded', 'paid', 'partial'].includes(job.payment_status) ? Number(job.amount_received || job.amount || 0) : 0), 0)
+  const total = jobs.reduce((sum, job) => {
+    const received = ['charged', 'succeeded', 'paid', 'partial', 'refunded'].includes(job.payment_status) ? Number(job.amount_received || job.amount || 0) : 0
+    const refunded = job.payment_status === 'refunded' ? Number(job.amount_refunded || job.amount || 0) : Number(job.amount_refunded || 0)
+    return sum + Math.max(0, received - refunded)
+  }, 0)
 
   return (
     <div className="sv-page space-y-5">
@@ -78,7 +82,7 @@ export default function CustomerDetailPage() {
       <h1 className="sv-title">{customer.full_name || customer.name}</h1>
       <p className="sv-muted">{customer.address || customer.phone}</p>
       <div className="sv-card">
-        <p className="sv-muted text-sm">Paid so far</p>
+        <p className="sv-muted text-sm">Net paid</p>
         <p className="text-3xl font-bold">${total.toFixed(2)}</p>
       </div>
 

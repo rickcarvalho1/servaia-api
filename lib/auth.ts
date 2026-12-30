@@ -121,7 +121,7 @@ export async function requireJobAccess(jobId: string) {
   const admin = createAdminClient()
   const { data: job } = await admin
     .from('payments')
-    .select('id, business_id, customer_id, payment_status, job_status, stripe_charge_id, quote_id, source, source_id, assigned_to, crew_member, amount, amount_received')
+    .select('id, business_id, customer_id, payment_status, job_status, stripe_charge_id, quote_id, source, source_id, assigned_to, crew_member, amount, amount_received, completion_claimed_at')
     .eq('id', jobId)
     .maybeSingle()
 

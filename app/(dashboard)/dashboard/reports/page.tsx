@@ -4,6 +4,22 @@ import { useEffect, useState } from 'react'
 import PartnerHelp from '@/components/ui/PartnerHelp'
 import MarkPaidForm from '@/components/ui/MarkPaidForm'
 import { toCsv } from '@/lib/csv'
+import Link from 'next/link'
+
+function ReportChart({ rows }: { rows: Array<{ date?: string; month?: string; amount: number }> }) {
+  const max = Math.max(1, ...rows.map((row) => row.amount))
+  const label = rows.map((row) => `${row.date || row.month}: $${row.amount.toFixed(2)}`).join(', ')
+  return (
+    <div>
+      <div className="flex items-end gap-1 h-28" role="img" aria-label={label || 'No sales in this period'}>
+        {rows.map((row) => (
+          <div key={row.date || row.month} className="flex-1 bg-[var(--accent)] rounded-t" style={{ height: `${Math.max(8, (row.amount / max) * 100)}%` }} title={`${row.date || row.month} $${row.amount.toFixed(2)}`} />
+        ))}
+      </div>
+      <p className="sv-muted text-sm mt-2">{label || 'No sales in this period.'}</p>
+    </div>
+  )
+}
 
 const PERIODS = [
   ['today', 'Today'],
@@ -87,19 +103,32 @@ export default function ReportsPage() {
         </div>
       )}
 
-      <section className="sv-card space-y-2">
-        <h2 className="font-semibold">Sales</h2>
-        <p>Collected ${data.sales.collected.toFixed(2)}</p>
-        <p>Refunds ${data.sales.refunds.toFixed(2)}</p>
-        <p>Servaia fees ${data.sales.servaiaFees.toFixed(2)}{data.sales.feesEstimated ? ' (estimated)' : ''}</p>
-        <p className="font-semibold">After fees ${data.sales.afterFees.toFixed(2)}</p>
+      <section className="sv-card space-y-3">
+        <p className="sv-muted text-sm">Net</p>
+        <p className="text-4xl font-bold">${data.sales.afterFees.toFixed(2)}</p>
+        <p className="sv-muted text-sm">
+          {data.sales.previousAfterFees != null ? `${data.sales.afterFees >= data.sales.previousAfterFees ? 'Up' : 'Down'} from $${Number(data.sales.previousAfterFees).toFixed(2)} last period` : 'No earlier period to compare'}
+        </p>
+        <ReportChart rows={period === 'year' || period === 'last_year' ? data.sales.byMonth : data.sales.byDay} />
+        <div className="space-y-2">
+          <div className="flex justify-between"><span>Collected</span><span>${data.sales.collected.toFixed(2)}</span></div>
+          <div className="flex justify-between"><span>Refunds</span><span>${data.sales.refunds.toFixed(2)}</span></div>
+          <div className="flex justify-between"><span>Servaia fees kept</span><span>${data.sales.servaiaFees.toFixed(2)}</span></div>
+          <div className="flex justify-between font-semibold"><span>Net</span><span>${data.sales.afterFees.toFixed(2)}</span></div>
+        </div>
         <p className="sv-muted text-sm">{data.definitions.collected}</p>
-        <button className="sv-btn sv-btn-secondary" onClick={() => exportCsv('sales.csv', [['Collected', data.sales.collected], ['Refunds', data.sales.refunds], ['Fees', data.sales.servaiaFees], ['After fees', data.sales.afterFees]])}>Export sales CSV</button>
+        <p className="sv-muted text-sm">{data.definitions.servaiaFees}</p>
+        <button className="sv-btn sv-btn-secondary" onClick={() => exportCsv('sales.csv', [['Collected', data.sales.collected], ['Refunds', data.sales.refunds], ['Fees kept', data.sales.servaiaFees], ['Net', data.sales.afterFees]])}>Export sales CSV</button>
       </section>
 
       <section className="sv-card space-y-2">
         <h2 className="font-semibold">Customers</h2>
-        {data.customers.top.slice(0, 8).map((row: any) => <p key={row.id}>{row.name}: ${row.revenue.toFixed(2)}</p>)}
+        {data.customers.top.slice(0, 8).map((row: any) => (
+          <Link key={row.id} href={`/dashboard/customers/${row.id}`} className="flex justify-between">
+            <span>{row.name}</span>
+            <span>${row.revenue.toFixed(2)}</span>
+          </Link>
+        ))}
         <p>New customers: {data.customers.newCustomers.length}</p>
         <p>Not seen in 60 days: {data.customers.notSeen.length}</p>
         <p>Cards on file: {data.customers.cardsOnFile.length}</p>

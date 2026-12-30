@@ -91,13 +91,13 @@ export default function NewQuotePage() {
       <Link href="/dashboard/quotes" className="text-sm text-[#6B7490]">← Quotes</Link>
       <div>
         <h1 className="text-3xl font-bold text-[var(--foreground)]" >New quote</h1>
-        <p className="text-sm text-[#6B7490] mt-1">Add line items for an existing customer. Totals are calculated on the server. Available on Free and Pro.</p>
+        <p className="text-sm sv-muted mt-1">Choose a customer, then tap their services.</p>
       </div>
 
       {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
       <div className="bg-white rounded-xl border border-[var(--line)] p-5 space-y-4">
-        <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490]">Customer</label>
+        <label className="block text-sm font-semibold">Customer</label>
         <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="w-full px-3 py-2 border border-[var(--line)] rounded-lg">
           <option value="">Select customer</option>
           {customers.map((customer) => (
@@ -120,17 +120,20 @@ export default function NewQuotePage() {
             ))}
           </div>
         )}
-        {lines.map((line, index) => (
-          <div key={index} className="grid grid-cols-12 gap-2">
-            <input value={line.description} onChange={(e) => updateLine(index, 'description', e.target.value)} placeholder="Description"
-              className="col-span-12 sm:col-span-6 px-3 py-2 border border-[var(--line)] rounded-lg" />
-            <input value={line.quantity} onChange={(e) => updateLine(index, 'quantity', e.target.value)} placeholder="Qty"
-              className="col-span-4 sm:col-span-2 px-3 py-2 border border-[var(--line)] rounded-lg" />
-            <input value={line.price} onChange={(e) => updateLine(index, 'price', e.target.value)} placeholder="Price"
-              className="col-span-6 sm:col-span-3 px-3 py-2 border border-[var(--line)] rounded-lg" />
-            <button type="button" onClick={() => setLines((prev) => prev.filter((_, i) => i !== index))} className="col-span-2 sm:col-span-1 text-sm text-[#6B7490]">✕</button>
+        {lines.filter((line) => line.description || line.price).map((line, index) => (
+          <div key={index} className="flex justify-between text-sm">
+            <span>{line.description}</span>
+            <span>${Number(line.price || 0).toFixed(2)}</span>
           </div>
         ))}
+        <details>
+          <summary className="text-sm font-semibold">Quantity, deposit, and notes</summary>
+          {lines.map((line, index) => (
+            <label key={index} className="block text-sm mt-2">Quantity for {line.description || 'line'}
+              <input className="sv-input mt-1" value={line.quantity} onChange={(e) => updateLine(index, 'quantity', e.target.value)} />
+            </label>
+          ))}
+        </details>
         <button type="button" onClick={() => setLines((prev) => [...prev, { description: '', quantity: '1', price: '' }])} className="text-sm font-semibold text-[#4F8EF7]">
           + Add line item
         </button>
@@ -138,13 +141,13 @@ export default function NewQuotePage() {
 
       <div className="bg-white rounded-xl border border-[var(--line)] p-5 space-y-4">
         <div>
-          <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Optional deposit</label>
+          <label className="block text-sm font-semibold">Deposit</label>
           <input value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="0.00"
             className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" />
           <p className="text-xs text-[#6B7490] mt-2">If you set a deposit, the customer pays it when they approve. The remaining balance is charged when the job is marked done.</p>
         </div>
         <div>
-          <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Notes</label>
+          <label className="block text-sm font-semibold">Notes</label>
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3}
             className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" />
         </div>

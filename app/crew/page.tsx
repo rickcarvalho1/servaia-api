@@ -17,6 +17,7 @@ export default function CrewPage() {
   const [cardSaved, setCardSaved] = useState(false)
   const [paidLabel, setPaidLabel] = useState<string | null>(null)
   const [showPaidForm, setShowPaidForm] = useState(false)
+  const [timeZone, setTimeZone] = useState('America/New_York')
 
   const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser()
@@ -24,8 +25,9 @@ export default function CrewPage() {
     const { data: member } = await supabase.from('team_members').select('full_name, service_companies(id)').eq('user_id', user.id).single()
     const bizId = (member?.service_companies as any)?.id
     const zoneRes = await fetch('/api/timezone')
-    const zone = zoneRes.ok ? await zoneRes.json() : { today: new Date().toISOString().slice(0, 10) }
+    const zone = zoneRes.ok ? await zoneRes.json() : { today: new Date().toISOString().slice(0, 10), timeZone: 'America/New_York' }
     const today = zone.today
+    if (zone.timeZone) setTimeZone(zone.timeZone)
     const { data } = await supabase.from('payments').select('id, scheduled_for, assigned_to, amount, amount_received, payment_status, customers(full_name, address, card_status, payment_method), job_services(name, price_charged)').eq('business_id', bizId).eq('job_status', 'scheduled').gte('scheduled_for', `${today}T00:00:00`).lte('scheduled_for', `${today}T23:59:59`)
     setJobs(data || [])
   }, [supabase])
@@ -144,7 +146,8 @@ export default function CrewPage() {
       {jobs.map((job) => (
         <button key={job.id} className="sv-card w-full text-left" onClick={() => { setSelected(job); setCardSaved(false); setPaidLabel(null); setShowPaidForm(false) }}>
           <p className="font-semibold text-lg">{job.customers?.full_name}</p>
-          <p>{job.customers?.address}</p>
+          <p>{job.scheduled_for ? new Date(job.scheduled_for).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone }) : ''} · {(job.job_services || []).map((line: any) => line.name).join(', ')}</p>
+          <p className="sv-muted text-sm">{job.payment_status === 'paid' || job.payment_status === 'charged' ? 'Paid' : 'Not paid'}</p>
         </button>
       ))}
     </div>

@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest'
+import { cashMarkBlocked, completionDecision } from '../lib/job-claim'
+import { cardChargeBlocked } from '../lib/offline-payments'
+import { buildReports } from '../lib/reports'
+import { undoOfflinePayment } from '../lib/offline-payments-server'
+
+describe('report math', () => {
+  const base = {
+    customers: [],
+    invoices: [],
+    timeZone: 'America/New_York',
+    previousStart: '2026-11-01',
+    previousEnd: '2026-11-30',
+  }
+
+  it('counts a refunded payment in collected and subtracts the refund once', () => {
+    const report = buildReports({
+      ...base,
+      start: '2026-12-01',
+      end: '2026-12-31',
+      payments: [
+        { id: 'joe', amount: 50, amount_received: 50, payment_status: 'charged', completed_at: '2026-12-15T16:00:00.000Z', customers: { payment_method: 'card' } },
+        { id: 'riley', amount: 40, amount_received: 40, payment_status: 'paid', completed_at: '2026-12-28T16:00:00.000Z', customers: { payment_method: 'cash_check' } },
+        { id: 'refund', amount: 20, amount_received: 20, amount_refunded: 20, payment_status: 'refunded', completed_at: '2026-12-10T16:00:00.000Z', refunded_at: '2026-12-10T18:00:00.000Z', customers: { payment_method: 'card' } },
+      ],
+    })
+    expect(report.sales.collected).toBe(110)
+    expect(report.sales.refunds).toBe(20)
+    expect(report.sales.servaiaFees).toBe(2.05)
+    expect(report.sales.afterFees).toBe(87.95)
+  })
+
+  it('counts a partial refund without dropping the original collection', () => {
+    const report = buildReports({
+      ...base,
+      start: '2026-12-01',
+      end: '2026-12-31',
+      payments: [
+        { id: 'partial', amount: 100, amount_received: 100, amount_refunded: 25, payment_status: 'charged', completed_at: '2026-12-12T16:00:00.000Z', refunded_at: '2026-12-13T16:00:00.000Z', customers: { payment_method: 'card' } },
+      ],
+    })
+    expect(report.sales.collected).toBe(100)
+    expect(report.sales.refunds).toBe(25)
+  })
+
+  it('puts a later refund in the refund month, not the payment month', () => {
+    const payment = { id: 'later', amount: 80, amount_received: 80, amount_refunded: 80, payment_status: 'refunded', completed_at: '2026-12-20T16:00:00.000Z', refunded_at: '2027-01-04T16:00:00.000Z', customers: { payment_method: 'card' } }
+    const december = buildReports({ ...base, start: '2026-12-01', end: '2026-12-31', payments: [payment] })
+    const january = buildReports({ ...base, start: '2027-01-01', end: '2027-01-31', payments: [payment] })
+    expect(december.sales.collected).toBe(80)
+    expect(december.sales.refunds).toBe(0)
+    expect(january.sales.collected).toBe(0)
+    expect(january.sales.refunds).toBe(80)
+  })
+})
+
+describe('job completion races', () => {
+  it('lets only the first finish claim a scheduled job', () => {
+    expect(completionDecision({ job_status: 'scheduled' })).toBe('claim')
+    expect(completionDecision({ job_status: 'completing', completion_claimed_at: '2026-12-29T20:00:00.000Z' })).toBe('busy')
+    expect(completionDecision({ job_status: 'completed', payment_status: 'charged' })).toBe('already')
+  })
+
+  it('blocks cash marking while a card finish is in progress', () => {
+    expect(cashMarkBlocked({ job_status: 'completing', payment_status: 'pending' })).toMatch(/being finished/)
+    expect(cardChargeBlocked({ payment_status: 'paid', amount: 40, amount_received: 40 })).toMatch(/already marked paid/)
+  })
+
+  it('treats a retry after a lost signal as already done', () => {
+    expect(completionDecision({ job_status: 'completed', payment_status: 'charged' })).toBe('already')
+  })
+
+  it('does not charge a card when a cash mark is undone', () => {
+    expect(undoOfflinePayment.toString()).not.toContain('chargeCustomerOnFile')
+    expect(undoOfflinePayment.toString()).not.toContain('stripe')
+  })
+})

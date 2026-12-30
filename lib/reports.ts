@@ -8,14 +8,16 @@ import {
   collectedAmount,
   isCollectedPayment,
   isUnpaidPayment,
+  receivedAmount,
+  refundedAmount,
 } from '@/lib/offline-payments'
 import { inDateRange, zonedDateKey } from '@/lib/timezone'
 
 export const REPORT_DEFINITIONS = {
-  collected: 'Money actually received: card or bank charges that went through, plus cash, check, Zelle, Venmo, or other amounts marked paid. Unpaid jobs and jobs that still need review are not counted.',
-  refunds: 'Money sent back to a customer after a completed job.',
-  servaiaFees: 'Servaia fees on card and bank payments. Cash and check have no Servaia fee. If the exact fee was not stored, the amount is estimated from the current fee schedule.',
-  afterFees: 'Collected minus refunds minus Servaia fees.',
+  collected: 'All money received in these dates, including payments that were later refunded. Unpaid jobs and jobs that still need review are not counted.',
+  refunds: 'Money refunded in these dates, even if the original payment was earlier.',
+  servaiaFees: 'Servaia fees kept on card and bank payments. A full refund also returns the Servaia fee, so that fee is not kept. Cash and check have no Servaia fee.',
+  afterFees: 'Collected minus refunds minus Servaia fees kept.',
   byService: 'Completed job line items, using the price charged on that job.',
   byMethod: 'Collected amounts grouped by card, bank, cash/check, or invoice.',
   topCustomers: 'Customers ranked by collected job amounts in the selected dates.',
@@ -44,6 +46,8 @@ export type ReportPayment = {
   platform_fee_cents?: number | string | null
   application_fee?: number | string | null
   amount_received?: number | string | null
+  amount_refunded?: number | string | null
+  refunded_at?: string | null
   customer_id?: string | null
   customers?: { id?: string; full_name?: string | null; name?: string | null; payment_method?: string | null; card_status?: string | null } | null
   job_services?: Array<{ name?: string | null; price_charged?: number | string | null }> | null
@@ -69,15 +73,15 @@ export type ReportInvoice = {
 const CARD_OK = new Set(['charged', 'succeeded'])
 
 export function paymentAmount(payment: ReportPayment): number {
-  return collectedAmount(payment)
+  return receivedAmount(payment)
 }
 
 export function isCollected(payment: ReportPayment): boolean {
-  return isCollectedPayment(payment)
+  return receivedAmount(payment) > 0
 }
 
 export function isRefund(payment: ReportPayment): boolean {
-  return payment.payment_status === 'refunded'
+  return refundedAmount(payment) > 0
 }
 
 export function storedFeeCents(payment: ReportPayment): number | null {
@@ -98,17 +102,23 @@ export function feeForPayment(payment: ReportPayment): { cents: number; estimate
   if (!CARD_OK.has(String(payment.payment_status || '')) && payment.payment_status !== 'refunded') {
     return { cents: 0, estimated: false }
   }
+  const received = receivedAmount(payment)
+  const refunded = refundedAmount(payment)
+  if (received > 0 && refunded + 0.001 >= received) {
+    return { cents: 0, estimated: false }
+  }
   if (payment.payment_status === 'manual_collection') return { cents: 0, estimated: false }
   const stored = storedFeeCents(payment)
-  if (stored != null) return { cents: stored, estimated: false }
+  const keptRatio = received > 0 ? Math.max(0, 1 - refunded / received) : 1
+  if (stored != null) return { cents: Math.round(stored * keptRatio), estimated: false }
   const amountCents = dollarsToCents(paymentAmount(payment))
   if (isAchPaymentMethod(payment.payment_method_type)) {
-    return { cents: calculateAchCharge(amountCents).applicationFeeCents, estimated: true }
+    return { cents: Math.round(calculateAchCharge(amountCents).applicationFeeCents * keptRatio), estimated: true }
   }
   if (payment.customers?.payment_method === 'cash_check' || payment.customers?.payment_method === 'invoice') {
     return { cents: 0, estimated: false }
   }
-  return { cents: calculateApplicationFeeCents(amountCents), estimated: true }
+  return { cents: Math.round(calculateApplicationFeeCents(amountCents) * keptRatio), estimated: true }
 }
 
 export function methodLabel(payment: ReportPayment): string {
@@ -150,17 +160,19 @@ export function buildReports(params: {
 }) {
   const inRange = (payment: ReportPayment) =>
     inDateRange(payment.completed_at || payment.created_at, params.timeZone, params.start, params.end)
+  const refundInRange = (payment: ReportPayment) =>
+    isRefund(payment) && inDateRange(payment.refunded_at || payment.completed_at || payment.created_at, params.timeZone, params.start, params.end)
   const inPrev = (payment: ReportPayment) =>
     inDateRange(payment.completed_at || payment.created_at, params.timeZone, params.previousStart, params.previousEnd)
 
   const current = params.payments.filter(inRange)
   const previous = params.payments.filter(inPrev)
   const collectedRows = current.filter(isCollected)
-  const refundRows = current.filter(isRefund)
+  const refundRows = params.payments.filter(refundInRange)
   const prevCollected = previous.filter(isCollected)
 
   const collected = collectedRows.reduce((sum, row) => sum + paymentAmount(row), 0)
-  const refunds = refundRows.reduce((sum, row) => sum + Math.max(0, Number(row.amount || 0)), 0)
+  const refunds = refundRows.reduce((sum, row) => sum + refundedAmount(row), 0)
   let feeCents = 0
   let feesEstimated = false
   for (const row of collectedRows) {
@@ -171,6 +183,9 @@ export function buildReports(params: {
   const servaiaFees = feeCents / 100
   const afterFees = collected - refunds - servaiaFees
   const prevCollectedTotal = prevCollected.reduce((sum, row) => sum + paymentAmount(row), 0)
+  const prevRefunds = params.payments.filter((payment) => isRefund(payment) && inDateRange(payment.refunded_at || payment.completed_at || payment.created_at, params.timeZone, params.previousStart, params.previousEnd)).reduce((sum, row) => sum + refundedAmount(row), 0)
+  const prevFees = prevCollected.reduce((sum, row) => sum + feeForPayment(row).cents, 0) / 100
+  const previousAfterFees = prevCollectedTotal - prevRefunds - prevFees
 
   const byDay: Record<string, number> = {}
   const byWeek: Record<string, number> = {}
@@ -264,6 +279,7 @@ export function buildReports(params: {
       feesEstimated,
       afterFees,
       previousCollected: prevCollectedTotal,
+      previousAfterFees,
       byDay: Object.entries(byDay).map(([date, amount]) => ({ date, amount })).sort((a, b) => a.date.localeCompare(b.date)),
       byMonth: Object.entries(byMonth).map(([month, amount]) => ({ month, amount })).sort((a, b) => a.month.localeCompare(b.month)),
       byService: Object.entries(byService).map(([name, data]) => ({ name, ...data })).sort((a, b) => b.revenue - a.revenue),
