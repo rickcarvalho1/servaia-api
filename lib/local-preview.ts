@@ -52,6 +52,13 @@ function store(): Record<string, Row[]> {
     const cancelled = fresh.payments.find((row) => row.id === 'job-cancelled-fee')
     if (cancelled) db.payments = [...(db.payments || []), cancelled]
   }
+  if (!(db.payments || []).some((row) => row.id === 'job-quote-visit')) {
+    const quoteJob = fresh.payments.find((row) => row.id === 'job-quote-visit')
+    if (quoteJob) db.payments = [...(db.payments || []), quoteJob]
+  }
+  if (!(db.quotes || []).some((row) => row.id === 'quote-approved')) {
+    db.quotes = [...(db.quotes || []), ...(fresh.quotes || [])]
+  }
   if (!(db.payments || []).some((row) => row.id === 'job-tip-demo')) {
     const demo = fresh.payments.find((row) => row.id === 'job-tip-demo')
     if (demo) db.payments = [...(db.payments || []), demo]
@@ -136,6 +143,9 @@ function seed(): Record<string, Row[]> {
         referral_code: 'MAPLE1',
         tips_enabled: true,
         tip_percents: [15, 20, 25],
+        day_before_reminders: true,
+        sms_reminders_enabled: false,
+        on_the_way_enabled: true,
         cancellation_fee_enabled: true,
         cancellation_fee_type: 'flat',
         cancellation_fee_amount: 40,
@@ -265,6 +275,18 @@ function seed(): Record<string, Row[]> {
         job_services: [{ name: 'Mow', price_charged: 50 }],
       },
       {
+        id: 'job-quote-visit',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-joe',
+        quote_id: 'quote-approved',
+        amount: 50,
+        payment_status: 'pending',
+        job_status: 'scheduled',
+        scheduled_for: null,
+        customers: { id: 'cust-joe', full_name: 'Joe Fake', payment_method: 'card' },
+        job_services: [{ name: 'Mow', price_charged: 50, service_id: 'svc-mow' }],
+      },
+      {
         id: 'job-tip-demo',
         business_id: PREVIEW_BUSINESS_ID,
         customer_id: 'cust-joe',
@@ -381,6 +403,23 @@ function seed(): Record<string, Row[]> {
         reward_applied_at: '2026-12-20T16:00:00.000Z',
       },
     ],
+    quotes: [
+      {
+        id: 'quote-approved',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-joe',
+        status: 'approved',
+        total_cents: 5000,
+        deposit_cents: 0,
+        deposit_status: 'none',
+        job_id: 'job-quote-visit',
+        customers: { id: 'cust-joe', full_name: 'Joe Fake', name: 'Joe Fake' },
+        quote_line_items: [{ id: 'qli-1', description: 'Mow', quantity: 1, unit_price_cents: 5000 }],
+      },
+    ],
+    visit_series: [],
+    visit_messages: [],
+    sms_usage_monthly: [],
     job_tips: [],
     tip_tokens: [],
     receipt_deliveries: [],
@@ -397,6 +436,8 @@ function match(row: Row, filters: Array<{ op: string; key: string; value: any }>
     if (filter.op === 'in') return (filter.value || []).includes(value)
     if (filter.op === 'gte') return String(value || '') >= String(filter.value)
     if (filter.op === 'lte') return String(value || '') <= String(filter.value)
+    if (filter.op === 'lt') return String(value || '') < String(filter.value)
+    if (filter.op === 'gt') return String(value || '') > String(filter.value)
     return true
   })
 }
@@ -425,6 +466,8 @@ class Query {
   neq(key: string, value: any) { this.filters.push({ op: 'neq', key, value }); return this }
   gte(key: string, value: any) { this.filters.push({ op: 'gte', key, value }); return this }
   lte(key: string, value: any) { this.filters.push({ op: 'lte', key, value }); return this }
+  lt(key: string, value: any) { this.filters.push({ op: 'lt', key, value }); return this }
+  gt(key: string, value: any) { this.filters.push({ op: 'gt', key, value }); return this }
   order(key: string, opts?: { ascending?: boolean }) { this.orderKey = key; this.ascending = opts?.ascending !== false; return this }
   limit(count: number) { this.limitCount = count; return this }
   range(from: number, to: number) { this.rangeFrom = from; this.rangeTo = to; return this }
@@ -448,8 +491,9 @@ class Query {
       next.service_companies = (db.service_companies || []).find((company) => company.id === next.business_id) || null
     }
     if (this.table !== 'payments') return next
-    if (this.columns.includes('customers') && !next.customers && next.customer_id) {
-      next.customers = (db.customers || []).find((customer) => customer.id === next.customer_id) || null
+    if (this.columns.includes('customers') && next.customer_id) {
+      const full = (db.customers || []).find((customer) => customer.id === next.customer_id)
+      if (full) next.customers = { ...(next.customers || {}), ...full }
     }
     if (this.columns.includes('job_services') && !next.job_services) {
       next.job_services = (db.job_services || []).filter((line) => line.job_id === next.id)
@@ -466,6 +510,13 @@ class Query {
       const incoming = Array.isArray(this.payload) ? this.payload : [this.payload]
       const saved = incoming.map((row) => {
         const next = { id: row.id || `${this.table}-${Math.random().toString(16).slice(2)}`, ...row }
+        if (this.mode === 'upsert' && this.table === 'sms_usage_monthly') {
+          const idx = rows.findIndex((item) => item.business_id === next.business_id && item.month === next.month)
+          if (idx >= 0) {
+            rows[idx] = { ...rows[idx], ...next }
+            return rows[idx]
+          }
+        }
         if (this.mode === 'upsert' && this.table === 'customer_services') {
           const idx = rows.findIndex((item) => item.customer_id === next.customer_id && item.service_id === next.service_id)
           if (idx >= 0) {

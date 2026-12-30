@@ -29,7 +29,9 @@ export default function CrewPage() {
     const zone = zoneRes.ok ? await zoneRes.json() : { today: new Date().toISOString().slice(0, 10), timeZone: 'America/New_York' }
     const today = zone.today
     if (zone.timeZone) setTimeZone(zone.timeZone)
-    const { data } = await supabase.from('payments').select('id, scheduled_for, assigned_to, amount, amount_received, payment_status, customers(full_name, address, card_status, payment_method), job_services(name, price_charged)').eq('business_id', bizId).eq('job_status', 'scheduled').gte('scheduled_for', `${today}T00:00:00`).lte('scheduled_for', `${today}T23:59:59`)
+    const { zonedDayRange } = await import('@/lib/timezone')
+    const range = zonedDayRange(today, zone.timeZone || timeZone)
+    const { data } = await supabase.from('payments').select('id, scheduled_for, assigned_to, amount, amount_received, payment_status, customers(full_name, address, card_status, payment_method), job_services(name, price_charged)').eq('business_id', bizId).eq('job_status', 'scheduled').gte('scheduled_for', range.start).lt('scheduled_for', range.end)
     setJobs(data || [])
   }, [supabase])
 
@@ -116,6 +118,14 @@ export default function CrewPage() {
           </div>
         )}
 
+        {!paidLabel && (
+          <button className="sv-btn sv-btn-secondary w-full" onClick={async () => {
+            const res = await fetch('/api/jobs/on-the-way', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jobId: selected.id, minutes: 30 }) })
+            const data = await res.json()
+            if (!res.ok) setError(data.error || 'Could not send that message.')
+            else setResult(data.body)
+          }}>On the way</button>
+        )}
         {!paidLabel && (hasCard || cashCustomer) && (
           <button className="sv-btn sv-btn-primary w-full min-h-16 text-xl" disabled={busy} onClick={jobDone}>
             {busy ? 'Working…' : cashCustomer ? 'Job Done' : 'Job Done'}

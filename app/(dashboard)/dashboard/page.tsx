@@ -27,11 +27,12 @@ export default function HomePage() {
       const company = member?.service_companies as any
       if (!company?.id) return
       setBusinessId(company.id)
-      const { resolveTimeZone, todayKey, monthKey, zonedDateKey } = await import('@/lib/timezone')
+      const { resolveTimeZone, todayKey, monthKey, zonedDateKey, zonedDayRange } = await import('@/lib/timezone')
       const timeZone = resolveTimeZone(company.timezone, Intl.DateTimeFormat().resolvedOptions().timeZone)
       const today = todayKey(timeZone)
+      const todayRange = zonedDayRange(today, timeZone)
       const [{ data: jobs }, { data: customers }, { data: scheduled }, { data: done }, { data: notes }] = await Promise.all([
-        supabase.from('payments').select('id, amount, amount_received, payment_status, job_status, scheduled_for, customers(full_name), job_services(name)').eq('business_id', company.id).eq('job_status', 'scheduled').gte('scheduled_for', `${today}T00:00:00`).lte('scheduled_for', `${today}T23:59:59`),
+        supabase.from('payments').select('id, amount, amount_received, payment_status, job_status, scheduled_for, customers(full_name), job_services(name)').eq('business_id', company.id).eq('job_status', 'scheduled').gte('scheduled_for', todayRange.start).lt('scheduled_for', todayRange.end),
         supabase.from('customers').select('id, card_status, payment_method').eq('business_id', company.id),
         supabase.from('payments').select('id').eq('business_id', company.id).eq('job_status', 'scheduled').limit(1),
         supabase.from('payments').select('id, amount, amount_received, payment_status, completed_at').eq('business_id', company.id).eq('job_status', 'completed'),

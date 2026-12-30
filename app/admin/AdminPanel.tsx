@@ -241,6 +241,20 @@ export default function AdminPanel({
         </section>
 
         <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-semibold text-slate-900">SMS usage</h2>
+          <p className="mt-1 text-sm text-slate-500">Reminder and on-the-way texts this month, and emails sent after the monthly cap.</p>
+          {(data.smsUsage || []).length === 0 ? (
+            <p className="mt-4 text-sm text-slate-600">No SMS usage yet.</p>
+          ) : (
+            <div className="mt-4 space-y-2">
+              {(data.smsUsage || []).map((row) => (
+                <p key={`${row.businessName}-${row.month}`} className="text-sm text-slate-700">{row.businessName} · {row.month} · {row.smsCount} texts · {row.emailFallbackCount} email fallbacks</p>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-lg font-semibold text-slate-900">Referrals</h2>
           <p className="mt-1 text-sm text-slate-500">Referrer, referred business, status, and when the reward was applied.</p>
           {(data.referrals || []).length === 0 ? (

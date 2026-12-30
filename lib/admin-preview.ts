@@ -260,6 +260,7 @@ export function loadFakeAdminDashboard(): AdminDashboardData {
       members,
       now: NOW,
     }),
+    smsUsage: [{ businessName: 'FAKE Maple Street Lawn', month: '2026-12', smsCount: 4, emailFallbackCount: 1 }],
     referrals: [
       { id: 'ref-1', referrerName: 'FAKE Maple Street Lawn', referredName: 'FAKE River Clean', status: 'rewarded', rewardAppliedAt: '2026-12-20T16:00:00.000Z' },
       { id: 'ref-2', referrerName: 'FAKE Maple Street Lawn', referredName: 'FAKE Oak Wash', status: 'pending', rewardAppliedAt: null },

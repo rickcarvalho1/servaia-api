@@ -104,10 +104,11 @@ export type AdminDashboardData = {
   businesses: BusinessListRow[]
   attention: AttentionItem[]
   referrals: AdminReferralRow[]
+  smsUsage: Array<{ businessName: string; month: string; smsCount: number; emailFallbackCount: number }>
 }
 
 export async function loadAdminDashboard(now = new Date()): Promise<AdminDashboardData> {
-  const [companies, payments, customers, members, deposits, referralRows] = await Promise.all([
+  const [companies, payments, customers, members, deposits, referralRows, smsRows] = await Promise.all([
     loadAdminCompanies(),
     loadAdminPayments(),
     loadAdminCustomers(),
@@ -124,6 +125,12 @@ export async function loadAdminDashboard(now = new Date()): Promise<AdminDashboa
         .from('referrals')
         .select('id, referrer_business_id, referred_business_id, status, reward_applied_at')
         .order('created_at', { ascending: false })
+        .range(from, to),
+    ),
+    fetchAllRowsAllowMissing<{ business_id: string; month: string; sms_count: number; email_fallback_count: number }>((from, to) =>
+      createAdminClient()
+        .from('sms_usage_monthly')
+        .select('business_id, month, sms_count, email_fallback_count')
         .range(from, to),
     ),
   ])
@@ -156,6 +163,12 @@ export async function loadAdminDashboard(now = new Date()): Promise<AdminDashboa
       members,
       now,
     }),
+    smsUsage: smsRows.map((row) => ({
+      businessName: names.get(row.business_id) || 'Unknown business',
+      month: row.month,
+      smsCount: Number(row.sms_count || 0),
+      emailFallbackCount: Number(row.email_fallback_count || 0),
+    })),
     referrals: referralRows.map((row) => ({
       id: row.id,
       referrerName: names.get(row.referrer_business_id) || 'Unknown business',

@@ -81,6 +81,41 @@ export function startOfZonedDay(dateKey: string, timeZone: string): Date {
   return guess
 }
 
+export function formatBusinessTime(iso: string | Date, timeZone: string): string {
+  const date = typeof iso === 'string' ? new Date(iso) : iso
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date)
+}
+
+export function zonedDayRange(dateKey: string, timeZone: string): { start: string; end: string } {
+  const start = startOfZonedDay(dateKey, timeZone)
+  const end = startOfZonedDay(addDaysKey(dateKey, 1), timeZone)
+  return { start: start.toISOString(), end: end.toISOString() }
+}
+
+export function zonedLocalToIso(dateKey: string, time: string, timeZone: string): string {
+  const [hour, minute] = String(time || '08:00').split(':').map(Number)
+  const start = startOfZonedDay(dateKey, timeZone).getTime()
+  let fallback: string | null = null
+  for (let offset = 0; offset <= 26 * 60; offset += 1) {
+    const candidate = new Date(start + offset * 60000)
+    const iso = candidate.toISOString()
+    if (zonedDateKey(iso, timeZone) !== dateKey) {
+      if (fallback) break
+      continue
+    }
+    const parts = zonedParts(iso, timeZone)
+    if (parts.hour === hour && parts.minute === minute) return iso
+    if (!fallback && (parts.hour > hour || (parts.hour === hour && parts.minute > minute))) {
+      fallback = iso
+    }
+  }
+  return fallback || new Date(start).toISOString()
+}
+
 export function addDaysKey(dateKey: string, days: number): string {
   const [year, month, day] = dateKey.split('-').map(Number)
   const next = new Date(Date.UTC(year, month - 1, day + days))

@@ -113,6 +113,16 @@ export default function QuoteDetailPage() {
             Refund deposit
           </button>
         )}
+        {quote.status === 'approved' && quote.job_id && (
+          <>
+            <Link href={`/dashboard/jobs/schedule?customerId=${quote.customer_id}&jobId=${quote.job_id}&quoteId=${quote.id}`} className="sv-btn sv-btn-primary w-full">
+              Schedule this
+            </Link>
+            <Link href={`/dashboard/jobs/schedule?customerId=${quote.customer_id}&jobId=${quote.job_id}&quoteId=${quote.id}&repeat=weekly`} className="sv-btn sv-btn-secondary w-full">
+              Make this repeat
+            </Link>
+          </>
+        )}
         {quote.job_id && (
           <Link href={`/dashboard/jobs/${quote.job_id}`} className="sv-btn sv-btn-secondary w-full">
             View job

@@ -6,9 +6,10 @@ import NeedsReviewCard from '@/components/ui/NeedsReviewCard'
 import JobPaidActions from '@/components/ui/JobPaidActions'
 import JobDoneButton from '@/components/ui/JobDoneButton'
 import CancelJobButton from '@/components/ui/CancelJobButton'
+import VisitActions from '@/components/ui/VisitActions'
 import JobLiveRefresh from '@/components/ui/JobLiveRefresh'
 import { collectionLabel, remainingBalance } from '@/lib/offline-payments'
-import { formatBusinessDate, resolveTimeZone } from '@/lib/timezone'
+import { formatBusinessDate, formatBusinessTime, resolveTimeZone } from '@/lib/timezone'
 
 function paidLine(job: any, timeZone: string) {
   if (!['paid', 'partial'].includes(job.payment_status)) return collectionLabel(job)
@@ -44,6 +45,8 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
       <div className="sv-card space-y-2">
         <p className="text-3xl font-bold">${total.toFixed(2)}</p>
         <p>{paidLine(job, timeZone)}</p>
+        {job.scheduled_for && <p>{formatBusinessDate(job.scheduled_for, timeZone)} · {formatBusinessTime(job.scheduled_for, timeZone)}</p>}
+        {job.assigned_to && <p>{job.assigned_to}</p>}
         {customer?.address && <p>{customer.address}</p>}
       </div>
       <div className="sv-card space-y-2">
@@ -55,6 +58,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         ))}
       </div>
       {job.job_status === 'scheduled' && <JobDoneButton jobId={job.id} />}
+      {job.job_status === 'scheduled' && <VisitActions jobId={job.id} seriesId={job.series_id} assignedTo={job.assigned_to} />}
       {job.job_status === 'scheduled' && <CancelJobButton jobId={job.id} />}
       {job.payment_status === 'needs_review' && <NeedsReviewCard jobId={job.id} />}
       {['unpaid', 'partial'].includes(job.payment_status) && (

@@ -81,6 +81,8 @@ export async function POST(request: Request) {
         amount_received: manual ? 0 : undefined,
         completed_at: new Date().toISOString(),
       }).eq('id', jobId)
+      const { refreshSeriesPrice } = await import('@/lib/visit-series-server')
+      await refreshSeriesPrice(jobId)
       const { data: previewJob } = await admin.from('payments').select('amount, job_services(price_charged)').eq('id', jobId).maybeSingle()
       const amount = Number(previewJob?.amount || 0) || (previewJob?.job_services || []).reduce((sum: number, line: any) => sum + Number(line.price_charged || 0), 0)
       if (!manual) {
@@ -156,6 +158,14 @@ export async function POST(request: Request) {
         .eq('id', job.business_id)
         .maybeSingle()
       company = companyRow || company
+    }
+
+    const { refreshSeriesPrice } = await import('@/lib/visit-series-server')
+    await refreshSeriesPrice(jobId)
+    const { data: refreshed } = await supabase.from('payments').select('amount, job_services(name, price_charged)').eq('id', jobId).maybeSingle()
+    if (refreshed) {
+      job.amount = refreshed.amount
+      job.job_services = refreshed.job_services
     }
 
     const quote = await loadQuoteForJob(supabase, job)

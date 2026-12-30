@@ -91,5 +91,20 @@ export async function POST(request: Request) {
     }, { status: 500 })
   }
 
+  const { data: seriesRows } = await admin.from('visit_series').select('id, customer_id, fixed_price, services').eq('business_id', auth.membership.businessId).in('status', ['active', 'paused'])
+  for (const series of seriesRows || []) {
+    const services = Array.isArray(series.services) ? series.services : []
+    const nextServices = []
+    for (const line of services) {
+      if (!line.serviceId) {
+        nextServices.push(line)
+        continue
+      }
+      const { data: price } = await admin.from('customer_services').select('price').eq('customer_id', series.customer_id).eq('service_id', line.serviceId).maybeSingle()
+      nextServices.push({ ...line, price: price?.price != null ? Number(price.price) : line.price })
+    }
+    await admin.from('visit_series').update({ services: nextServices }).eq('id', series.id)
+  }
+
   return NextResponse.json({ success: true, batchId, preview })
 }

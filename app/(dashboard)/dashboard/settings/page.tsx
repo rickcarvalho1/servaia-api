@@ -9,6 +9,7 @@ const LINKS = [
   ['Plan', '/dashboard/billing'],
   ['Notifications', '/dashboard/settings/notifications'],
   ['Time zone', '/dashboard/settings/timezone'],
+  ['Reminders', '/dashboard/settings/reminders'],
   ['Tips', '/dashboard/settings/tips'],
   ['Cancellation fee', '/dashboard/settings/cancellation'],
   ['Refer a business', '/dashboard/settings/refer'],
