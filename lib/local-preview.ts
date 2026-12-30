@@ -35,6 +35,14 @@ function store(): Record<string, Row[]> {
       if (company[key] == null) company[key] = value
     }
   }
+  const nyToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  for (const job of db.payments || []) {
+    if (!['job-today-joe', 'job-today-sam'].includes(job.id) || job.job_status !== 'scheduled') continue
+    if (String(job.scheduled_for || '').startsWith(nyToday)) continue
+    const time = String(job.scheduled_for || '').slice(10) || 'T13:00:00.000Z'
+    job.scheduled_for = `${nyToday}${time}`
+    job.created_at = `${nyToday}T12:00:00.000Z`
+  }
   const paidCard = (db.payments || []).find((row) => row.id === 'job-paid-card')
   if (paidCard && paidCard.tip_amount == null) {
     paidCard.tip_amount = 10

@@ -36,7 +36,7 @@ export default function PayoutsSheet({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
       <div className="sv-card w-full max-w-md space-y-4">
-        <h2 className="text-xl font-bold">{pending ? 'Stripe is still verifying your account' : 'Connect your bank to get paid'}</h2>
+        <h2 className="text-xl font-bold">{pending ? 'Payouts pending' : 'Connect your bank to get paid'}</h2>
         <p className="sv-muted text-sm">
           {pending
             ? "Stripe is still verifying your account. You can charge as soon as it's done."
