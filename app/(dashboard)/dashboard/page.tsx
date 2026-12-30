@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { collectedAmount } from '@/lib/offline-payments'
 
-type Step = { id: string; title: string; href: string; cta: string }
+type CheckItem = { id: string; title: string; href: string; done: boolean }
 
 export default function HomePage() {
   const supabase = createClient()
@@ -13,23 +13,26 @@ export default function HomePage() {
   const [todayJobs, setTodayJobs] = useState<any[]>([])
   const [made, setMade] = useState(0)
   const [needs, setNeeds] = useState<string[]>([])
-  const [step, setStep] = useState<Step | null>(null)
+  const [checklist, setChecklist] = useState<CheckItem[]>([])
+  const [showChecklist, setShowChecklist] = useState(false)
+  const [businessId, setBusinessId] = useState('')
   const [activity, setActivity] = useState<any[]>([])
 
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
-      const { data: member } = await supabase.from('team_members').select('service_companies(id, stripe_connect_status, timezone)').eq('user_id', user.id).single()
+      const { data: member } = await supabase.from('team_members').select('service_companies(id, stripe_connect_status, timezone, onboarding_dismissed)').eq('user_id', user.id).single()
       const company = member?.service_companies as any
       if (!company?.id) return
+      setBusinessId(company.id)
       const { resolveTimeZone, todayKey, monthKey, zonedDateKey } = await import('@/lib/timezone')
       const timeZone = resolveTimeZone(company.timezone, Intl.DateTimeFormat().resolvedOptions().timeZone)
       const today = todayKey(timeZone)
-      const [{ data: jobs }, { data: customers }, { data: cards }, { data: done }, { data: notes }] = await Promise.all([
+      const [{ data: jobs }, { data: customers }, { data: scheduled }, { data: done }, { data: notes }] = await Promise.all([
         supabase.from('payments').select('id, amount, amount_received, payment_status, job_status, scheduled_for, customers(full_name), job_services(name)').eq('business_id', company.id).eq('job_status', 'scheduled').gte('scheduled_for', `${today}T00:00:00`).lte('scheduled_for', `${today}T23:59:59`),
         supabase.from('customers').select('id, card_status, payment_method').eq('business_id', company.id),
-        supabase.from('customers').select('id').eq('business_id', company.id).in('card_status', ['active', 'authorized']).limit(1),
+        supabase.from('payments').select('id').eq('business_id', company.id).eq('job_status', 'scheduled').limit(1),
         supabase.from('payments').select('id, amount, amount_received, payment_status, completed_at').eq('business_id', company.id).eq('job_status', 'completed'),
         supabase.from('owner_activity').select('id, label, amount, created_at').eq('business_id', company.id).order('created_at', { ascending: false }).limit(8),
       ])
@@ -46,17 +49,15 @@ export default function HomePage() {
       const unpaid = (done || []).filter((row: any) => ['unpaid', 'partial', 'needs_review'].includes(row.payment_status))
       setNeeds(unpaid.length ? [`${unpaid.length} job${unpaid.length === 1 ? '' : 's'} still unpaid`] : [])
 
-      if (company.stripe_connect_status !== 'active') {
-        setStep({ id: 'payouts', title: 'Connect payouts so you can get paid.', href: '/dashboard/settings/stripe-connect', cta: 'Connect payouts' })
-      } else if (!(customers || []).length) {
-        setStep({ id: 'customer', title: 'Add a customer and set their price.', href: '/dashboard/customers/new', cta: 'Add customer' })
-      } else if (!(cards || []).length && (customers || []).some((c: any) => c.payment_method === 'card')) {
-        setStep({ id: 'card', title: 'Get a card saved for your customer.', href: '/dashboard/customers', cta: 'Save a card' })
-      } else if (!(done || []).length) {
-        setStep({ id: 'job', title: 'Do the first job.', href: '/dashboard/jobs/new', cta: 'Mark job done' })
-      } else {
-        setStep(null)
-      }
+      const items: CheckItem[] = [
+        { id: 'payouts', title: 'Connect payouts', href: '/dashboard/settings/stripe-connect', done: company.stripe_connect_status === 'active' },
+        { id: 'customer', title: 'Add a customer', href: '/dashboard/customers/new', done: (customers || []).length > 0 },
+        { id: 'job', title: 'Schedule first job', href: '/dashboard/jobs/schedule', done: (scheduled || []).length > 0 || (done || []).length > 0 },
+      ]
+      setChecklist(items)
+      const dismissed = Boolean(company.onboarding_dismissed) || localStorage.getItem(`servaia_checklist_${company.id}`) === '1'
+      setShowChecklist(!dismissed && items.some((item) => !item.done))
+      if (typeof window !== 'undefined') sessionStorage.removeItem('servaia_first_run')
       setLoading(false)
     }
     load()
@@ -64,18 +65,32 @@ export default function HomePage() {
     return () => clearInterval(timer)
   }, [])
 
+  async function dismissChecklist() {
+    setShowChecklist(false)
+    if (businessId) localStorage.setItem(`servaia_checklist_${businessId}`, '1')
+    if (businessId) await supabase.from('service_companies').update({ onboarding_dismissed: true }).eq('id', businessId)
+  }
+
   if (loading) return <div className="sv-page sv-muted">Loading…</div>
 
   return (
     <div className="sv-page space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="sv-title">Home</h1>
-        <Link href="/dashboard/settings" className="lg:hidden sv-btn sv-btn-secondary" aria-label="Settings">⚙</Link>
+        <Link href="/dashboard/settings" className="lg:hidden sv-btn sv-btn-secondary" aria-label="Settings">Settings</Link>
       </div>
-      {step && (
+      {showChecklist && (
         <div className="sv-card space-y-3">
-          <p className="text-lg font-semibold">{step.title}</p>
-          <Link href={step.href} className="sv-btn sv-btn-primary">{step.cta}</Link>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-semibold">Get started</h2>
+            <button type="button" className="text-sm underline" onClick={dismissChecklist}>Dismiss</button>
+          </div>
+          {checklist.map((item) => (
+            <Link key={item.id} href={item.href} className="flex items-center justify-between py-2 border-t border-[var(--line)]">
+              <span>{item.title}</span>
+              <span className="sv-muted text-sm">{item.done ? 'Done' : 'Start'}</span>
+            </Link>
+          ))}
         </div>
       )}
       <div className="sv-card">

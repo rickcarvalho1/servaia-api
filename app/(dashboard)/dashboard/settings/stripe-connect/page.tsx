@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
 export default function PaymentsPage() {
@@ -17,10 +18,14 @@ export default function PaymentsPage() {
   const [setupSaving, setSetupSaving] = useState(false)
   const searchParams = useSearchParams()
   const success = searchParams.get('success') === 'true'
+  const [firstRun, setFirstRun] = useState(false)
 
-  const [surchargePercentage, setSurchargePercentage] = useState('3.5')
   const [taxEnabled, setTaxEnabled] = useState(false)
   const [taxPercentage, setTaxPercentage] = useState('0')
+
+  useEffect(() => {
+    setFirstRun(searchParams.get('first') === '1' || sessionStorage.getItem('servaia_first_run') === '1')
+  }, [searchParams])
 
   useEffect(() => {
     async function load() {
@@ -30,7 +35,7 @@ export default function PaymentsPage() {
 
         const { data: member, error: memberError } = await supabase
           .from('team_members')
-          .select('service_companies(id, name, stripe_account_id, stripe_connect_status, surcharge_enabled, surcharge_percentage, tax_enabled, tax_percentage, subscription_status, timezone)')
+          .select('service_companies(id, name, stripe_account_id, stripe_connect_status, tax_enabled, tax_percentage, subscription_status, timezone)')
           .eq('user_id', user.id)
           .eq('active', true)
           .single()
@@ -40,11 +45,10 @@ export default function PaymentsPage() {
         const co = member.service_companies as any
         setCompany(co)
         setBusinessId(co.id)
-        setSurchargePercentage(String(co.surcharge_percentage || '3.5'))
         setTaxEnabled(co.tax_enabled || false)
         setTaxPercentage(String(co.tax_percentage || '0'))
 
-        if (success) setShowSetup(true)
+        if (success && searchParams.get('first') !== '1' && sessionStorage.getItem('servaia_first_run') !== '1') setShowSetup(true)
 
         const { data: paymentsData } = await supabase
           .from('payments')
@@ -85,7 +89,7 @@ export default function PaymentsPage() {
         tax_percentage: parseFloat(taxPercentage) || 0,
       }).eq('id', businessId)
       setShowSetup(false)
-      router.replace('/dashboard/settings/stripe-connect')
+      router.replace(firstRun ? '/dashboard/customers/new?first=1' : '/dashboard/settings/stripe-connect')
     } catch (err: any) {
       setError(err.message)
     } finally {
@@ -145,7 +149,7 @@ export default function PaymentsPage() {
               <p className="sv-muted text-sm">NH, FL, and TX have no sales tax on most services. Check your state's rules.</p>
             </div>
             <button onClick={handleSaveSetup} disabled={setupSaving} className="sv-btn sv-btn-primary w-full">
-              {setupSaving ? 'Saving…' : 'Save and go to Home'}
+              {setupSaving ? 'Saving…' : firstRun ? 'Save and add a customer' : 'Save and go to Home'}
             </button>
             <button onClick={() => { setShowSetup(false); router.replace('/dashboard/settings/stripe-connect') }} className="text-sm underline">
               Skip for now
@@ -154,8 +158,14 @@ export default function PaymentsPage() {
         </div>
       )}
 
-      <h1 className="sv-title">Payouts</h1>
-      <p className="sv-muted text-sm">Your transaction history and payment settings.</p>
+      <h1 className="sv-title">{firstRun ? 'Connect payouts' : 'Payouts'}</h1>
+      <p className="sv-muted text-sm">{firstRun ? 'Connect your bank so you can get paid. You can skip this and do it later.' : 'Your transaction history and payment settings.'}</p>
+      {firstRun && (
+        <div className="flex gap-3">
+          <Link href="/dashboard/customers/new?first=1" className="sv-btn sv-btn-secondary flex-1">Skip for now</Link>
+          {status === 'active' && <Link href="/dashboard/customers/new?first=1" className="sv-btn sv-btn-primary flex-1">Continue</Link>}
+        </div>
+      )}
 
       <div className="sv-card space-y-3">
         <p className="font-semibold">{connected ? 'Stripe connected' : 'Stripe not connected'}</p>
@@ -172,7 +182,7 @@ export default function PaymentsPage() {
         )}
       </div>
 
-      <div className="sv-card space-y-4">
+      {!firstRun && <div className="sv-card space-y-4">
         <h2 className="font-semibold">Payment settings</h2>
         <div className="flex items-center justify-between gap-4">
           <div className="flex-1">
@@ -195,8 +205,9 @@ export default function PaymentsPage() {
         <button onClick={handleSaveSetup} disabled={setupSaving} className="sv-btn sv-btn-primary">
           {setupSaving ? 'Saving…' : 'Save settings'}
         </button>
-      </div>
+      </div>}
 
+      {!firstRun && <>
       <div className="sv-card">
         <p className="sv-muted text-sm">Total collected</p>
         <p className="text-2xl font-bold">${totalRevenue.toFixed(2)}</p>
@@ -223,6 +234,7 @@ export default function PaymentsPage() {
           </div>
         ))}
       </div>
+      </>}
     </div>
   )
 }

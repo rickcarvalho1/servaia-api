@@ -1,61 +1,24 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { joinTrades, servicesForTrades, TRADES } from '@/lib/starter-services'
 
-const TRADES = [
-  'Landscaping / Lawn Care','House Cleaning','Commercial Cleaning',
-  'Plumbing','HVAC','Electrical','Pest Control','Pool Service',
-  'Tree Service / Arborist','Snow Removal','Window Cleaning',
-  'General Contracting','Other',
+type DraftService = { name: string; price: string; unit: string; checked: boolean }
+
+const TIMEZONES = [
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Phoenix',
+  'America/Los_Angeles',
+  'America/Anchorage',
+  'Pacific/Honolulu',
 ]
 
-const DEFAULT_SERVICES: Record<string, { name: string; emoji: string; price: number; unit: string }[]> = {
-  'Landscaping / Lawn Care': [
-    { name: 'Lawn Mowing', emoji: '🌿', price: 85, unit: 'visit' },
-    { name: 'Edging & Trimming', emoji: '✂️', price: 40, unit: 'visit' },
-    { name: 'Weeding', emoji: '🌾', price: 65, unit: 'visit' },
-    { name: 'Leaf Cleanup', emoji: '🍂', price: 120, unit: 'visit' },
-    { name: 'Fertilizer Treatment', emoji: '🌱', price: 95, unit: 'visit' },
-    { name: 'Mulch Install', emoji: '🪵', price: 180, unit: 'job' },
-    { name: 'Tree & Shrub Trim', emoji: '🌳', price: 150, unit: 'job' },
-    { name: 'Snow Removal', emoji: '❄️', price: 95, unit: 'event' },
-  ],
-  'House Cleaning': [
-    { name: 'Standard Clean', emoji: '🧹', price: 120, unit: 'visit' },
-    { name: 'Deep Clean', emoji: '✨', price: 220, unit: 'visit' },
-    { name: 'Move-In/Out Clean', emoji: '📦', price: 300, unit: 'job' },
-    { name: 'Window Cleaning', emoji: '🪟', price: 110, unit: 'visit' },
-  ],
-  'Commercial Cleaning': [
-    { name: 'Office Clean', emoji: '🏢', price: 200, unit: 'visit' },
-    { name: 'Deep Clean', emoji: '✨', price: 400, unit: 'visit' },
-    { name: 'Floor Care', emoji: '🧴', price: 250, unit: 'visit' },
-    { name: 'Post-Construction', emoji: '🏗️', price: 500, unit: 'job' },
-  ],
-  'HVAC': [
-    { name: 'AC Maintenance', emoji: '❄️', price: 150, unit: 'visit' },
-    { name: 'Heating Tune-Up', emoji: '🔥', price: 150, unit: 'visit' },
-    { name: 'Filter Replacement', emoji: '🌬️', price: 45, unit: 'visit' },
-    { name: 'Emergency Service', emoji: '🚨', price: 250, unit: 'job' },
-  ],
-  'Plumbing': [
-    { name: 'Drain Cleaning', emoji: '🚿', price: 150, unit: 'job' },
-    { name: 'Leak Repair', emoji: '💧', price: 200, unit: 'job' },
-    { name: 'Toilet Repair', emoji: '🚽', price: 175, unit: 'job' },
-    { name: 'Emergency Plumbing', emoji: '🚨', price: 295, unit: 'job' },
-  ],
-}
-
-const FALLBACK_SERVICES = [
-  { name: 'Standard Service', emoji: '⚙️', price: 125, unit: 'job' },
-  { name: 'Premium Service', emoji: '⭐', price: 225, unit: 'job' },
-  { name: 'Emergency Call', emoji: '🚨', price: 295, unit: 'job' },
-]
-
-type Step = 1 | 2 | 3
+type Step = 'account' | 'business' | 'categories' | 'services' | 'plan' | 'invite'
 
 function PasswordStrength({ password }: { password: string }) {
   if (!password) return null
@@ -66,37 +29,41 @@ function PasswordStrength({ password }: { password: string }) {
   ]
   return (
     <div className="mt-2 space-y-1">
-      {rules.map(rule => (
-        <div key={rule.label} className="flex items-center gap-2">
-          <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 transition-colors ${rule.ok ? 'bg-green-400' : 'bg-white/20'}`} />
-          <span className={`text-xs transition-colors ${rule.ok ? 'text-green-400' : 'text-white/30'}`}>{rule.label}</span>
-        </div>
+      {rules.map((rule) => (
+        <p key={rule.label} className={`text-sm ${rule.ok ? 'text-[var(--accent)]' : 'sv-muted'}`}>{rule.label}</p>
       ))}
     </div>
   )
 }
 
 export default function SignupForm() {
-  const router   = useRouter()
+  const router = useRouter()
   const searchParams = useSearchParams()
   const supabase = createClient()
 
-  const [step, setStep]       = useState<Step>(1)
+  const [step, setStep] = useState<Step>('account')
   const [loading, setLoading] = useState(false)
-  const [error, setError]     = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [inviteToken, setInviteToken] = useState<string | null>(null)
   const [inviteData, setInviteData] = useState<{ business_id: string; role: string; email: string } | null>(null)
 
-  const [email, setEmail]         = useState('')
-  const [password, setPassword]   = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [confirmPw, setConfirmPw] = useState('')
-  const [bizName, setBizName]     = useState('')
+  const [bizName, setBizName] = useState('')
   const [ownerName, setOwnerName] = useState('')
-  const [phone, setPhone]         = useState('')
-  const [trade, setTrade]         = useState('')
-  const [services, setServices]   = useState<{ name: string; emoji: string; price: number; unit: string }[]>([])
+  const [phone, setPhone] = useState('')
+  const [timezone, setTimezone] = useState('America/New_York')
+  const [trades, setTrades] = useState<string[]>([])
+  const [services, setServices] = useState<DraftService[]>([])
+  const [customName, setCustomName] = useState('')
+  const [customPrice, setCustomPrice] = useState('')
+  const [customUnit, setCustomUnit] = useState('job')
+  const [plan, setPlan] = useState<'free' | 'pro'>('free')
 
   useEffect(() => {
+    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone
+    setTimezone(TIMEZONES.includes(detected) ? detected : 'America/New_York')
     const invite = searchParams.get('invite')
     if (invite) {
       setInviteToken(invite)
@@ -109,18 +76,12 @@ export default function SignupForm() {
       const res = await fetch(`/api/onboarding/invite?token=${encodeURIComponent(token)}`)
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Invalid invite link')
-
       setInviteData({ business_id: data.business_id, role: data.role, email: data.email })
-      setEmail(data.email)
-      setStep(1)
+      setEmail(data.email || '')
+      setStep('account')
     } catch (err: any) {
       setError(err.message)
     }
-  }
-
-  function loadDefaultServices(selectedTrade: string) {
-    const defaults = DEFAULT_SERVICES[selectedTrade] || FALLBACK_SERVICES
-    setServices(defaults.map(s => ({ ...s })))
   }
 
   function getPasswordError(): string | null {
@@ -130,41 +91,64 @@ export default function SignupForm() {
     return null
   }
 
-  async function handleStep1(e: React.FormEvent) {
-    e.preventDefault()
-    const pwError = getPasswordError()
-    if (pwError) { setError(pwError); return }
-    if (password !== confirmPw) { setError('Passwords do not match'); return }
-    setError(null)
-    if (inviteData) { setStep(3) } else { setStep(2) }
+  function toggleTrade(trade: string) {
+    setTrades((current) => current.includes(trade) ? current.filter((item) => item !== trade) : [...current, trade])
   }
 
-  async function handleStep2(e: React.FormEvent) {
-    e.preventDefault()
-    loadDefaultServices(trade)
+  function goToServices() {
+    if (!trades.length) {
+      setError('Pick at least one category')
+      return
+    }
+    setServices(servicesForTrades(trades).map((service) => ({ ...service, price: String(service.price) })))
     setError(null)
-    setStep(3)
+    setStep('services')
   }
 
-  async function handleStep3(e: React.FormEvent) {
-    e.preventDefault()
+  function addCustomService() {
+    const name = customName.trim()
+    const price = Number(customPrice)
+    if (!name || !(price > 0)) {
+      setError('Add a service name and price')
+      return
+    }
+    setServices((current) => [...current, { name, price: String(price), unit: customUnit.trim() || 'job', checked: true }])
+    setCustomName('')
+    setCustomPrice('')
+    setCustomUnit('job')
+    setError(null)
+  }
+
+  async function finishSignup() {
     setLoading(true)
     setError(null)
-
     try {
       const { data: authData, error: authErr } = await supabase.auth.signUp({
-        email, password,
+        email,
+        password,
         options: { data: { full_name: ownerName } },
       })
-
       if (authErr || !authData.user) throw new Error(authErr?.message || 'Signup failed')
 
+      const chosen = services
+        .filter((service) => service.checked && service.name.trim() && Number(service.price) > 0)
+        .map((service) => ({ name: service.name.trim(), price: Number(service.price), unit: service.unit.trim() || 'job' }))
       const onboardRes = await fetch('/api/onboarding/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(inviteData
           ? { inviteToken, ownerName, phone }
-          : { companyName: bizName, ownerName, phone, trade, services, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+          : {
+              companyName: bizName,
+              ownerName,
+              phone,
+              trades,
+              trade: joinTrades(trades),
+              industry: joinTrades(trades),
+              services: chosen,
+              timezone,
+              plan,
+            }),
       })
       const onboardData = await onboardRes.json()
       if (!onboardRes.ok) throw new Error(onboardData.error || 'Could not finish signup')
@@ -175,179 +159,195 @@ export default function SignupForm() {
         return
       }
 
-      router.push('/dashboard/settings/stripe-connect')
+      sessionStorage.setItem('servaia_first_run', '1')
+      if (plan === 'pro') {
+        const checkout = await fetch('/api/billing/checkout', { method: 'POST' })
+        const checkoutData = await checkout.json()
+        if (checkout.ok && checkoutData.url) {
+          window.location.href = checkoutData.url
+          return
+        }
+      }
+      router.push('/dashboard/settings/stripe-connect?first=1')
       router.refresh()
-
     } catch (err: any) {
       setError(err.message)
       setLoading(false)
     }
   }
 
-  const inputClass = "w-full px-4 py-3 bg-white/[0.06] border border-white/10 rounded-lg text-sm text-white placeholder-white/20 outline-none focus:border-blue-400 transition-colors"
-  const selectClass = "w-full px-4 py-3 bg-white/[0.06] border border-white/10 rounded-lg text-sm text-white outline-none focus:border-blue-400 transition-colors appearance-none"
   const passwordsMatch = confirmPw && password !== confirmPw
+  const stepLabel = useMemo(() => {
+    if (inviteData) return step === 'account' ? 'Account' : 'Your details'
+    return ({ account: 'Account', business: 'Business', categories: 'Categories', services: 'Services', plan: 'Plan', invite: 'Account' } as const)[step]
+  }, [inviteData, step])
 
   return (
-    <div className="min-h-screen bg-[var(--foreground)] flex flex-col items-center justify-center px-4 py-12"
-         style={{
-           backgroundImage: 'linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px)',
-           backgroundSize: '60px 60px'
-         }}>
-
-      <div className="w-full max-w-lg relative z-10">
-        <div className="text-center mb-8">
-          <h1 
-              className="text-3xl font-semibold text-white mb-2">Join Servaia</h1>
-          <p className="text-sm text-white/40">Create your account to get started</p>
+    <div className="min-h-screen bg-[var(--background)] px-4 py-10">
+      <div className="sv-page space-y-5">
+        <div>
+          <p className="text-sm font-semibold text-[var(--accent)]">Servaia</p>
+          <h1 className="sv-title mt-1">{inviteData ? 'Join the team' : 'Start your business'}</h1>
+          <p className="sv-muted text-sm mt-1">{stepLabel}</p>
         </div>
 
-        <div className="flex justify-center mb-6">
-          {[1, 2, 3].map(s => (
-            <div key={s} className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold mr-2 ${
-              s <= step ? 'bg-blue-500 text-white' : 'bg-white/10 text-white/30'
-            }`}>
-              {s}
-            </div>
-          ))}
-        </div>
+        {inviteToken && error && !inviteData && (
+          <div className="sv-card space-y-3">
+            <p className="sv-error">{error}</p>
+            <Link href="/signup" className="sv-btn sv-btn-secondary w-full">Start a new business instead</Link>
+          </div>
+        )}
 
-        {step === 1 && (
-          <form onSubmit={handleStep1} className="space-y-5">
-            <div>
-              <h2 
-                  className="text-2xl font-semibold text-white mb-1">Create account</h2>
-              <p className="text-sm text-white/40">Enter your details to get started</p>
-            </div>
-            <div>
-              <label className="block text-xs font-bold tracking-widest uppercase text-white/40 mb-2">Email Address</label>
-              <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="you@company.com" className={inputClass} disabled={!!inviteData?.email} />
-            </div>
-            <div>
-              <label className="block text-xs font-bold tracking-widest uppercase text-white/40 mb-2">Password</label>
-              <input type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="••••••••" className={inputClass} />
+        {step === 'account' && !(inviteToken && error && !inviteData) && (
+          <form className="sv-card space-y-4" onSubmit={(e) => {
+            e.preventDefault()
+            const pwError = getPasswordError()
+            if (pwError) { setError(pwError); return }
+            if (password !== confirmPw) { setError('Passwords do not match'); return }
+            setError(null)
+            setStep(inviteData ? 'invite' : 'business')
+          }}>
+            <label className="block text-sm">Email
+              <input className="sv-input mt-1" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={!!inviteData?.email} />
+            </label>
+            <label className="block text-sm">Password
+              <input className="sv-input mt-1" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
               <PasswordStrength password={password} />
-            </div>
-            <div>
-              <label className="block text-xs font-bold tracking-widest uppercase text-white/40 mb-2">Confirm Password</label>
-              <input
-                type="password"
-                value={confirmPw}
-                onChange={e => setConfirmPw(e.target.value)}
-                required
-                placeholder="••••••••"
-                className={`${inputClass} ${passwordsMatch ? 'border-red-500/40' : ''}`}
-              />
-              {passwordsMatch && (
-                <p className="text-xs text-red-400 mt-1">Passwords do not match</p>
-              )}
-            </div>
-            {error && <div className="px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-lg text-sm text-red-400">{error}</div>}
-            <button type="submit" className="w-full py-3.5 bg-blue-500 text-white font-bold text-sm rounded-lg hover:bg-blue-400 transition-all">Continue →</button>
+            </label>
+            <label className="block text-sm">Confirm password
+              <input className="sv-input mt-1" type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} required />
+            </label>
+            {passwordsMatch && <p className="sv-error">Passwords do not match</p>}
+            {error && <p className="sv-error">{error}</p>}
+            <button className="sv-btn sv-btn-primary w-full" type="submit">Continue</button>
           </form>
         )}
 
-        {step === 2 && !inviteData && (
-          <form onSubmit={handleStep2} className="space-y-5">
-            <div>
-              <h2 
-                  className="text-2xl font-semibold text-white mb-1">Your business</h2>
-              <p className="text-sm text-white/40">Tell us about your company</p>
-            </div>
-            <div>
-              <label className="block text-xs font-bold tracking-widest uppercase text-white/40 mb-2">Business Name</label>
-              <input type="text" value={bizName} onChange={e => setBizName(e.target.value)} required placeholder="Green Valley Landscaping" className={inputClass} />
-            </div>
-            <div>
-              <label className="block text-xs font-bold tracking-widest uppercase text-white/40 mb-2">Your Name</label>
-              <input type="text" value={ownerName} onChange={e => setOwnerName(e.target.value)} required placeholder="John Martinez" className={inputClass} />
-            </div>
-            <div>
-              <label className="block text-xs font-bold tracking-widest uppercase text-white/40 mb-2">Phone Number</label>
-              <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} required placeholder="(555) 000-0000" className={inputClass} />
-            </div>
-            <div>
-              <label className="block text-xs font-bold tracking-widest uppercase text-white/40 mb-2">Your Trade</label>
-              <select value={trade} onChange={e => setTrade(e.target.value)} required className={selectClass}>
-                <option value="" className="bg-[#1C2333]">Select your trade...</option>
-                {TRADES.map(t => <option key={t} value={t} className="bg-[#1C2333]">{t}</option>)}
-              </select>
-            </div>
-            {error && <div className="px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-lg text-sm text-red-400">{error}</div>}
-            <div className="flex gap-3">
-              <button type="button" onClick={() => setStep(1)} className="flex-1 py-3.5 border border-white/10 text-white/50 text-sm rounded-lg hover:border-white/20 transition-all">Back</button>
-              <button type="submit" className="flex-[2] py-3.5 bg-blue-500 text-white font-bold text-sm rounded-lg hover:bg-blue-400 transition-all">Continue →</button>
-            </div>
-          </form>
-        )}
-
-        {step === 3 && (
-          <form onSubmit={handleStep3} className="space-y-5">
-            <div>
-              <h2 
-                  className="text-2xl font-semibold text-white mb-1">
-                {inviteData ? 'Complete your profile' : 'Set up services'}
-              </h2>
-              <p className="text-sm text-white/40">
-                {inviteData ? 'Finish setting up your account' : 'Configure your service offerings'}
-              </p>
-            </div>
-            {inviteData ? (
-              <>
-                <div>
-                  <label className="block text-xs font-bold tracking-widest uppercase text-white/40 mb-2">Full Name</label>
-                  <input type="text" value={ownerName} onChange={e => setOwnerName(e.target.value)} required placeholder="John Martinez" className={inputClass} />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold tracking-widest uppercase text-white/40 mb-2">Phone Number</label>
-                  <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} required placeholder="(555) 000-0000" className={inputClass} />
-                </div>
-              </>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-sm text-white/60">Based on your trade, here are some common services. Adjust prices as needed.</p>
-                {services.map((svc, i) => (
-                  <div key={i} className="flex items-center gap-3 p-3 bg-white/[0.03] rounded-lg">
-                    <span className="text-lg">{svc.emoji}</span>
-                    <div className="flex-1">
-                      <div className="text-sm font-medium text-white">{svc.name}</div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="text-white/30">$</span>
-                      <input
-                        type="number"
-                        value={svc.price}
-                        onChange={e => {
-                          const updated = [...services]
-                          updated[i] = { ...updated[i], price: parseFloat(e.target.value) || 0 }
-                          setServices(updated)
-                        }}
-                        className="w-16 bg-white/[0.06] border border-white/10 rounded px-2 py-1 text-sm text-white text-right outline-none focus:border-blue-400"
-                      />
-                      <span className="text-white/30 text-xs">/{svc.unit}</span>
-                    </div>
-                  </div>
+        {step === 'business' && (
+          <form className="sv-card space-y-4" onSubmit={(e) => {
+            e.preventDefault()
+            setError(null)
+            setStep('categories')
+          }}>
+            <label className="block text-sm">Business name
+              <input className="sv-input mt-1" value={bizName} onChange={(e) => setBizName(e.target.value)} required />
+            </label>
+            <label className="block text-sm">Your name
+              <input className="sv-input mt-1" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} required />
+            </label>
+            <label className="block text-sm">Phone
+              <input className="sv-input mt-1" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+            </label>
+            <label className="block text-sm">Time zone
+              <select className="sv-input mt-1" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
+                {[timezone, ...TIMEZONES.filter((zone) => zone !== timezone)].map((zone) => (
+                  <option key={zone} value={zone}>{zone.replace('_', ' ')}</option>
                 ))}
-              </div>
-            )}
-            <p className="text-xs text-white/30 text-center">
-              {inviteData ? "You'll be added to the team after signup" : 'These are your starting defaults. You can set different prices per customer.'}
-            </p>
-            {error && <div className="px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-lg text-sm text-red-400">{error}</div>}
-            <div className="flex gap-3 pt-1">
-              <button type="button" onClick={() => setStep(inviteData ? 1 : 2)} className="flex-1 py-3.5 border border-white/10 text-white/50 text-sm rounded-lg hover:border-white/20 transition-all">Back</button>
-              <button type="submit" disabled={loading} className="flex-[2] py-3.5 bg-blue-500 text-white font-bold text-sm rounded-lg hover:bg-blue-400 transition-all disabled:opacity-50">
-                {loading ? 'Setting up...' : 'Launch My Account →'}
-              </button>
+              </select>
+            </label>
+            {error && <p className="sv-error">{error}</p>}
+            <div className="flex gap-3">
+              <button type="button" className="sv-btn sv-btn-secondary flex-1" onClick={() => setStep('account')}>Back</button>
+              <button className="sv-btn sv-btn-primary flex-[2]" type="submit">Continue</button>
             </div>
           </form>
         )}
-      </div>
 
-      <p className="text-center text-sm text-white/30 mt-6">
-        Already have an account?{' '}
-        <Link href="/login" className="text-blue-400 hover:text-blue-300 transition-colors font-medium">Sign in</Link>
-      </p>
+        {step === 'categories' && (
+          <div className="sv-card space-y-3">
+            <p className="sv-muted text-sm">Pick every category you work in. You can choose more than one.</p>
+            {TRADES.map((trade) => (
+              <button key={trade} type="button" className={`sv-pick ${trades.includes(trade) ? 'sv-pick-on' : ''}`} onClick={() => toggleTrade(trade)}>
+                {trade}
+              </button>
+            ))}
+            {error && <p className="sv-error">{error}</p>}
+            <div className="flex gap-3 pt-2">
+              <button type="button" className="sv-btn sv-btn-secondary flex-1" onClick={() => setStep('business')}>Back</button>
+              <button type="button" className="sv-btn sv-btn-primary flex-[2]" onClick={goToServices}>Continue</button>
+            </div>
+          </div>
+        )}
+
+        {step === 'services' && (
+          <div className="space-y-4">
+            <div className="sv-card space-y-3">
+              <p className="sv-muted text-sm">Check the services you offer. Uncheck anything you do not do. Prices and units can be edited.</p>
+              {services.length === 0 && <p className="sv-empty">No starter services for this category. Add the ones you offer.</p>}
+              {services.map((service, index) => (
+                <div key={`${service.name}-${index}`} className="border-t border-[var(--line)] pt-3 space-y-2">
+                  <label className="flex items-center gap-3 font-semibold">
+                    <input type="checkbox" checked={service.checked} onChange={(e) => setServices((current) => current.map((row, i) => i === index ? { ...row, checked: e.target.checked } : row))} />
+                    <input className="sv-input" value={service.name} onChange={(e) => setServices((current) => current.map((row, i) => i === index ? { ...row, name: e.target.value } : row))} />
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="text-sm">Price
+                      <input className="sv-input mt-1" inputMode="decimal" value={service.price} onChange={(e) => setServices((current) => current.map((row, i) => i === index ? { ...row, price: e.target.value } : row))} />
+                    </label>
+                    <label className="text-sm">Unit
+                      <input className="sv-input mt-1" value={service.unit} onChange={(e) => setServices((current) => current.map((row, i) => i === index ? { ...row, unit: e.target.value } : row))} />
+                    </label>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="sv-card space-y-3">
+              <h2 className="font-semibold">Add a service</h2>
+              <input className="sv-input" placeholder="Service name" value={customName} onChange={(e) => setCustomName(e.target.value)} />
+              <div className="grid grid-cols-2 gap-2">
+                <input className="sv-input" placeholder="Price" type="number" min="0" value={customPrice} onChange={(e) => setCustomPrice(e.target.value)} />
+                <input className="sv-input" placeholder="Unit" value={customUnit} onChange={(e) => setCustomUnit(e.target.value)} />
+              </div>
+              <button type="button" className="sv-btn sv-btn-secondary w-full" onClick={addCustomService}>Add a service</button>
+            </div>
+            <p className="sv-muted text-sm">You can change these anytime in Settings, Services and prices. Customer-specific prices can be set later.</p>
+            {error && <p className="sv-error">{error}</p>}
+            <div className="flex gap-3">
+              <button type="button" className="sv-btn sv-btn-secondary flex-1" onClick={() => setStep('categories')}>Back</button>
+              <button type="button" className="sv-btn sv-btn-primary flex-[2]" onClick={() => { setError(null); setStep('plan') }}>Continue</button>
+            </div>
+          </div>
+        )}
+
+        {step === 'plan' && (
+          <div className="space-y-4">
+            <button type="button" className={`sv-card w-full text-left ${plan === 'free' ? 'sv-pick-on' : ''}`} onClick={() => setPlan('free')}>
+              <p className="font-semibold">Free</p>
+              <p className="sv-muted text-sm mt-1">$0 a month. Up to 10 customers.</p>
+            </button>
+            <button type="button" className={`sv-card w-full text-left ${plan === 'pro' ? 'sv-pick-on' : ''}`} onClick={() => setPlan('pro')}>
+              <p className="font-semibold">Pro</p>
+              <p className="sv-muted text-sm mt-1">$99 a month. Unlimited customers.</p>
+            </button>
+            {error && <p className="sv-error">{error}</p>}
+            <div className="flex gap-3">
+              <button type="button" className="sv-btn sv-btn-secondary flex-1" onClick={() => setStep('services')}>Back</button>
+              <button type="button" className="sv-btn sv-btn-primary flex-[2]" disabled={loading} onClick={finishSignup}>{loading ? 'Setting up…' : 'Create account'}</button>
+            </div>
+          </div>
+        )}
+
+        {step === 'invite' && (
+          <form className="sv-card space-y-4" onSubmit={(e) => { e.preventDefault(); finishSignup() }}>
+            <label className="block text-sm">Your name
+              <input className="sv-input mt-1" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} required />
+            </label>
+            <label className="block text-sm">Phone
+              <input className="sv-input mt-1" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+            </label>
+            <p className="sv-muted text-sm">You will be added to the team after signup.</p>
+            {error && <p className="sv-error">{error}</p>}
+            <div className="flex gap-3">
+              <button type="button" className="sv-btn sv-btn-secondary flex-1" onClick={() => setStep('account')}>Back</button>
+              <button className="sv-btn sv-btn-primary flex-[2]" disabled={loading} type="submit">{loading ? 'Joining…' : 'Join team'}</button>
+            </div>
+          </form>
+        )}
+
+        <p className="text-center text-sm sv-muted">
+          Already have an account? <Link href="/login" className="font-semibold text-[var(--accent)]">Sign in</Link>
+        </p>
+      </div>
     </div>
   )
 }

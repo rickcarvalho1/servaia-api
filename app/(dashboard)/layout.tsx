@@ -1,14 +1,15 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import Sidebar from '@/components/ui/Sidebar'
+import ConnectBanner from '@/components/ui/ConnectBanner'
 import InstallPrompt from '@/components/InstallPrompt'
 import TimezoneSync from '@/components/ui/TimezoneSync'
-import { localPreviewEnabled, previewMembership } from '@/lib/local-preview'
+import { localPreviewEnabled } from '@/lib/local-preview'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const preview = localPreviewEnabled()
   const supabase = await createClient()
-  const { data: { user } } = preview ? { data: { user: { id: previewMembership().user.id, email: previewMembership().email } } } : await supabase.auth.getUser()
+  const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/login')
 
@@ -43,14 +44,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {preview && (
           <div className="bg-[#fff8e8] text-[#6b4f1d] px-4 py-2 text-sm">Local preview with fake data. No live payments.</div>
         )}
-        {!stripeConnected && (
-          <div className="border-b border-[var(--line)] bg-white px-6 py-4">
-            <p className="text-sm">
-              Connect payouts to get paid.
-              <a href="/dashboard/settings/stripe-connect" className="font-semibold underline ml-2">Connect payouts</a>
-            </p>
-          </div>
-        )}
+        <ConnectBanner connected={stripeConnected} />
         {children}
       </main>
       <InstallPrompt />

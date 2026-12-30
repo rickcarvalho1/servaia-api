@@ -9,6 +9,13 @@ export async function POST() {
   const auth = await requireBusinessMember({ roles: ['owner', 'manager'] })
   if (!auth.ok) return auth.response
 
+  const { localPreviewEnabled } = await import('@/lib/local-preview')
+  if (localPreviewEnabled()) {
+    const admin = createAdminClient()
+    await admin.from('service_companies').update({ plan: 'pro', subscription_status: 'active' }).eq('id', auth.membership.businessId)
+    return NextResponse.json({ url: '/dashboard/settings/stripe-connect?first=1' })
+  }
+
   const priceId = process.env.STRIPE_PRO_PRICE_ID
   if (!priceId) {
     return NextResponse.json({ error: 'Pro price is not configured' }, { status: 500 })

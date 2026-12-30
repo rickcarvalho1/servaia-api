@@ -18,6 +18,11 @@ export default function NewCustomerPage() {
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [firstRun, setFirstRun] = useState(false)
+
+  useEffect(() => {
+    setFirstRun(new URLSearchParams(window.location.search).get('first') === '1')
+  }, [])
 
   useEffect(() => {
     async function load() {
@@ -61,16 +66,17 @@ export default function NewCustomerPage() {
     return (
       <div className="sv-page space-y-4">
         <h1 className="sv-title">Customer added</h1>
-        <Link href="/dashboard/customers" className="sv-btn sv-btn-primary">Back to customers</Link>
+        <Link href={firstRun ? '/dashboard' : '/dashboard/customers'} className="sv-btn sv-btn-primary">{firstRun ? 'Go to Home' : 'Back to customers'}</Link>
       </div>
     )
   }
 
   return (
     <div className="sv-page space-y-4">
-      <Link href="/dashboard/customers" className="text-sm sv-muted">Customers</Link>
-      <h1 className="sv-title">Add customer</h1>
-      <p className="sv-muted text-sm">Name and phone are enough to start.</p>
+      <Link href={firstRun ? '/dashboard' : '/dashboard/customers'} className="text-sm sv-muted">{firstRun ? 'Home' : 'Customers'}</Link>
+      <h1 className="sv-title">{firstRun ? 'Add your first customer' : 'Add customer'}</h1>
+      <p className="sv-muted text-sm">Name and phone are enough to start. You can skip this and add a customer later.</p>
+      {firstRun && <Link href="/dashboard" className="sv-btn sv-btn-secondary w-full">Skip for now</Link>}
       <form onSubmit={save} className="sv-card space-y-3">
         <label className="block text-sm">Name
           <input className="sv-input mt-1" value={name} onChange={(e) => setName(e.target.value)} required />

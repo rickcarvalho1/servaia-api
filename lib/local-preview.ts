@@ -20,7 +20,11 @@ function store(): Record<string, Row[]> {
   if (!g.__servaiaPreview) {
     g.__servaiaPreview = seed()
   }
-  return g.__servaiaPreview
+  const db = g.__servaiaPreview as Record<string, Row[]>
+  if (!db.invite_tokens?.some((row) => row.token === 'preview-invite')) {
+    db.invite_tokens = [...(db.invite_tokens || []), ...seed().invite_tokens]
+  }
+  return db
 }
 
 function seed(): Record<string, Row[]> {
@@ -236,7 +240,17 @@ function seed(): Record<string, Row[]> {
     price_change_items: [],
     quickbooks_exports: [],
     offline_payment_events: [],
-    invite_tokens: [],
+    invite_tokens: [
+      {
+        token: 'preview-invite',
+        business_id: PREVIEW_BUSINESS_ID,
+        role: 'tech',
+        email: 'newcrew.fake@example.test',
+        phone: null,
+        expires_at: '2027-12-31T00:00:00.000Z',
+        used: false,
+      },
+    ],
     auth_tokens: [],
     job_pay_tokens: [],
     receipt_deliveries: [],
@@ -298,6 +312,9 @@ class Query {
   withJoins(row: Row, db: Record<string, Row[]>) {
     const next = { ...row }
     if (this.table === 'customers' && this.columns.includes('service_companies') && !next.service_companies && next.business_id) {
+      next.service_companies = (db.service_companies || []).find((company) => company.id === next.business_id) || null
+    }
+    if (this.table === 'team_members' && this.columns.includes('service_companies') && !next.service_companies && next.business_id) {
       next.service_companies = (db.service_companies || []).find((company) => company.id === next.business_id) || null
     }
     if (this.table !== 'payments') return next
@@ -375,13 +392,16 @@ function buildPreviewClient() {
   return {
     auth: {
       async getUser() {
-        return { data: { user: PREVIEW_USER }, error: null }
+        return { data: { user: await currentPreviewUser() }, error: null }
       },
       async signOut() {
         return { error: null }
       },
       async signInWithPassword() {
-        return { data: { user: PREVIEW_USER }, error: null }
+        return { data: { user: await currentPreviewUser() }, error: null }
+      },
+      async signUp() {
+        return { data: { user: await currentPreviewUser() }, error: null }
       },
     },
     from(table: string) {
@@ -447,6 +467,24 @@ function buildPreviewClient() {
         }
       },
     },
+  }
+}
+
+export function previewUserFromCookie(id?: string | null, email?: string | null) {
+  if (id) return { id, email: email || `${id}@example.test` }
+  return PREVIEW_USER
+}
+
+export async function currentPreviewUser() {
+  try {
+    const { cookies } = await import('next/headers')
+    const store = await cookies()
+    return previewUserFromCookie(
+      store.get('servaia_preview_uid')?.value,
+      store.get('servaia_preview_email')?.value,
+    )
+  } catch {
+    return PREVIEW_USER
   }
 }
 

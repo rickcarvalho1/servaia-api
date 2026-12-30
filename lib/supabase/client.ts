@@ -34,9 +34,30 @@ function createBrowserPreviewClient() {
   }
   return {
     auth: {
-      getUser: async () => ({ data: { user: { id: 'user-fake-owner', email: 'pat.fake@example.test' } }, error: null }),
+      getUser: async () => {
+        const res = await fetch('/api/preview-session')
+        const data = await res.json()
+        return { data: { user: data.user }, error: null }
+      },
       signOut: async () => ({ error: null }),
-      signInWithPassword: async () => ({ data: { user: { id: 'user-fake-owner' } }, error: null }),
+      signInWithPassword: async ({ email }: { email: string }) => {
+        const res = await fetch('/api/preview-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, login: true }),
+        })
+        const data = await res.json()
+        return { data: { user: data.user || null }, error: res.ok ? null : { message: data.error || 'Incorrect email or password. Please try again.' } }
+      },
+      signUp: async ({ email }: { email: string }) => {
+        const res = await fetch('/api/preview-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        })
+        const data = await res.json()
+        return { data: { user: data.user }, error: res.ok ? null : { message: data.error || 'Signup failed' } }
+      },
     },
     from: make,
   }

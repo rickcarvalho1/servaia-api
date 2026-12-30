@@ -19,6 +19,15 @@ export async function POST(request: Request) {
     if (!auth.ok) return auth.response
 
     const supabase = createAdminClient()
+    const { localPreviewEnabled } = await import('@/lib/local-preview')
+    if (localPreviewEnabled()) {
+      await supabase
+        .from('service_companies')
+        .update({ stripe_account_id: 'acct_preview', stripe_connect_status: 'active' })
+        .eq('id', auth.membership.businessId)
+      return NextResponse.json({ url: '/dashboard/customers/new?first=1' })
+    }
+
     const { data: company, error: companyError } = await supabase
       .from('service_companies')
       .select('id, name, stripe_account_id')

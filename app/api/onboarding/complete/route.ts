@@ -113,6 +113,7 @@ export async function POST(request: NextRequest) {
     companyName,
     trade: body.trade,
     industry: body.industry,
+    trades: Array.isArray(body.trades) ? body.trades : null,
     timezone: body.timezone,
   })
 
@@ -136,6 +137,7 @@ export async function POST(request: NextRequest) {
       companyName,
       trade: body.trade,
       industry: body.industry,
+      trades: Array.isArray(body.trades) ? body.trades : null,
     },
     company.id,
   )
@@ -153,7 +155,7 @@ export async function POST(request: NextRequest) {
     .map((s: any, i: number) => ({
       business_id: company.id,
       name: s.name,
-      emoji: s.emoji || '⚙️',
+      emoji: '',
       unit: s.unit || 'job',
       default_price: s.price,
       sort_order: i,
@@ -164,5 +166,10 @@ export async function POST(request: NextRequest) {
     await admin.from('services').insert(serviceRows)
   }
 
-  return NextResponse.json({ success: true, businessId: company.id })
+  const { localPreviewEnabled } = await import('@/lib/local-preview')
+  if (localPreviewEnabled() && body.plan === 'pro') {
+    await admin.from('service_companies').update({ plan: 'pro', subscription_status: 'active' }).eq('id', company.id)
+  }
+
+  return NextResponse.json({ success: true, businessId: company.id, plan: body.plan === 'pro' ? 'pro' : 'free' })
 }

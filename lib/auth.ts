@@ -18,8 +18,8 @@ type AuthFailure = { ok: false; response: NextResponse }
 type AuthSuccess<T> = { ok: true } & T
 
 export async function getSessionUser(): Promise<User | null> {
-  const { localPreviewEnabled, PREVIEW_USER } = await import('@/lib/local-preview')
-  if (localPreviewEnabled()) return PREVIEW_USER as User
+  const { localPreviewEnabled, currentPreviewUser } = await import('@/lib/local-preview')
+  if (localPreviewEnabled()) return (await currentPreviewUser()) as User
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   return user ?? null

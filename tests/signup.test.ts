@@ -3,7 +3,9 @@ import {
   buildInviteTeamMemberRecord,
   buildOwnerCompanyRecord,
   buildOwnerTeamMemberRecord,
+  joinedTrade,
 } from '../lib/signup'
+import { servicesForTrades, TRADES } from '../lib/starter-services'
 
 describe('signup record creation', () => {
   const input = {
@@ -50,5 +52,21 @@ describe('signup record creation', () => {
     expect(member.role).toBe('tech')
     expect(member.business_id).toBe('biz-1')
     expect(member.active).toBe(true)
+  })
+
+  it('stores more than one category and still accepts a single trade', () => {
+    expect(joinedTrade({ trades: ['Landscaping / Lawn Care', 'Snow Removal'] })).toBe('Landscaping / Lawn Care, Snow Removal')
+    expect(joinedTrade({ trade: 'HVAC' })).toBe('HVAC')
+    expect(buildOwnerCompanyRecord({ ...input, trades: ['Plumbing', 'Electrical'] }).trade).toBe('Plumbing, Electrical')
+  })
+
+  it('has starter services for every trade except Other', () => {
+    for (const trade of TRADES) {
+      const rows = servicesForTrades([trade])
+      if (trade === 'Other') expect(rows).toHaveLength(0)
+      else expect(rows.length).toBeGreaterThanOrEqual(5)
+    }
+    const snow = servicesForTrades(['Snow Removal']).map((row) => row.name)
+    expect(snow).toEqual(expect.arrayContaining(['Driveway plowing', 'Sidewalk shoveling', 'Salting', 'Roof snow removal']))
   })
 })

@@ -6,6 +6,7 @@ export type OwnerSignupInput = {
   companyName: string
   trade?: string | null
   industry?: string | null
+  trades?: string[] | null
   timezone?: string | null
 }
 
@@ -34,6 +35,12 @@ export type OwnerTeamMemberRecord = {
   active: true
 }
 
+export function joinedTrade(input: { trade?: string | null; industry?: string | null; trades?: string[] | null }) {
+  const fromList = (input.trades || []).map((trade) => trade.trim()).filter(Boolean)
+  if (fromList.length) return fromList.join(', ')
+  return input.trade?.trim() || input.industry?.trim() || null
+}
+
 export function buildOwnerCompanyRecord(input: OwnerSignupInput): OwnerCompanyRecord {
   const companyName = input.companyName.trim()
   return {
@@ -43,8 +50,8 @@ export function buildOwnerCompanyRecord(input: OwnerSignupInput): OwnerCompanyRe
     owner_email: input.email.trim().toLowerCase(),
     owner_phone: input.phone?.trim() || null,
     owner_id: input.userId,
-    trade: input.trade?.trim() || input.industry?.trim() || null,
-    industry: input.industry?.trim() || input.trade?.trim() || null,
+    trade: joinedTrade(input),
+    industry: joinedTrade(input),
     status: 'active',
     subscription_status: 'active',
     plan: 'free',
