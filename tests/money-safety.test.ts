@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cashMarkBlocked, completionDecision } from '../lib/job-claim'
 import { cardChargeBlocked } from '../lib/offline-payments'
-import { buildReports, chartLabel, fillDaySeries, previousPeriodCopy } from '../lib/reports'
+import { buildReports, chartGrain, chartLabel, fillDaySeries, previousPeriodCopy, sparseChartLabels } from '../lib/reports'
 import { undoOfflinePayment } from '../lib/offline-payments-server'
 
 describe('report math', () => {
@@ -67,6 +67,10 @@ describe('report math', () => {
     expect(chartLabel('2026-12-10')).toBe('Dec 10')
     expect(fillDaySeries('2026-12-10', '2026-12-10', {})).toEqual([{ date: '2026-12-10', amount: 0 }])
     expect(previousPeriodCopy('month', 0)).toBe('No sales last month')
+    expect(sparseChartLabels(Array.from({ length: 29 }, (_, index) => `2026-12-${String(index + 1).padStart(2, '0')}`))).toEqual(['2026-12-01', '2026-12-10', '2026-12-20', '2026-12-29'])
+    expect(chartGrain('month', 29)).toBe('day')
+    expect(chartGrain('year', 365)).toBe('month')
+    expect(chartGrain('custom', 90)).toBe('week')
   })
 })
 

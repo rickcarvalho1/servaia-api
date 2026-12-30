@@ -7,6 +7,7 @@ function createBrowserPreviewClient() {
     const query: any = {
       select: (...args: any[]) => { steps.push({ method: 'select', args }); return query },
       eq: (...args: any[]) => { steps.push({ method: 'eq', args }); return query },
+      neq: (...args: any[]) => { steps.push({ method: 'neq', args }); return query },
       in: (...args: any[]) => { steps.push({ method: 'in', args }); return query },
       gte: (...args: any[]) => { steps.push({ method: 'gte', args }); return query },
       lte: (...args: any[]) => { steps.push({ method: 'lte', args }); return query },

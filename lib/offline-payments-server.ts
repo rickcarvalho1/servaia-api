@@ -109,11 +109,16 @@ export async function recordOfflinePayment(params: {
     })
     .eq('id', job.id)
     .eq('business_id', params.membership.businessId)
+    .neq('job_status', 'completing')
+    .eq('payment_status', job.payment_status)
     .select()
-    .single()
+    .maybeSingle()
 
-  if (error || !updated) {
+  if (error) {
     return { ok: false as const, status: 500, error: 'Could not mark that job paid. Try again.' }
+  }
+  if (!updated) {
+    return { ok: false as const, status: 409, error: 'This job is being finished right now. Wait a moment and try again.' }
   }
 
   if (status === 'paid' || status === 'partial') {

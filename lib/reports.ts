@@ -86,6 +86,32 @@ export function fillDaySeries(start: string | null, end: string | null, amounts:
   return rows
 }
 
+export function fillWeekSeries(start: string | null, end: string | null, amounts: Record<string, number>) {
+  const days = fillDaySeries(start, end, amounts)
+  const rows: Array<{ date: string; amount: number }> = []
+  for (let index = 0; index < days.length; index += 7) {
+    const slice = days.slice(index, index + 7)
+    rows.push({
+      date: slice[0].date,
+      amount: slice.reduce((sum, row) => sum + row.amount, 0),
+    })
+  }
+  return rows
+}
+
+export function chartGrain(period: string, dayCount: number): 'day' | 'week' | 'month' {
+  if (period === 'year' || period === 'last_year') return 'month'
+  if (dayCount > 62) return 'week'
+  return 'day'
+}
+
+export function sparseChartLabels(keys: string[]) {
+  if (keys.length <= 4) return keys
+  const last = keys.length - 1
+  const indexes = [0, Math.round(last / 3), Math.round((2 * last) / 3), last]
+  return [...new Set(indexes.map((index) => keys[index]))]
+}
+
 export function fillMonthSeries(start: string | null, end: string | null, amounts: Record<string, number>) {
   const keys = Object.keys(amounts).sort()
   const from = (start || keys[0] || '').slice(0, 7)
@@ -342,6 +368,7 @@ export function buildReports(params: {
       previousCollected: prevCollectedTotal,
       previousAfterFees,
       byDay: fillDaySeries(params.start, params.end, byDay),
+      byWeek: fillWeekSeries(params.start, params.end, byDay),
       byMonth: fillMonthSeries(params.start, params.end, byMonth),
       byService: Object.entries(byService).map(([name, data]) => ({ name, ...data })).sort((a, b) => b.revenue - a.revenue),
       byMethod: Object.entries(byMethod).map(([name, data]) => ({ name, ...data })).sort((a, b) => b.revenue - a.revenue),

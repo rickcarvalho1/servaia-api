@@ -249,6 +249,7 @@ function match(row: Row, filters: Array<{ op: string; key: string; value: any }>
   return filters.every((filter) => {
     const value = row[filter.key]
     if (filter.op === 'eq') return value === filter.value
+    if (filter.op === 'neq') return value !== filter.value
     if (filter.op === 'in') return (filter.value || []).includes(value)
     if (filter.op === 'gte') return String(value || '') >= String(filter.value)
     if (filter.op === 'lte') return String(value || '') <= String(filter.value)
@@ -277,6 +278,7 @@ class Query {
   select(columns?: string) { this.columns = columns || ''; return this }
   eq(key: string, value: any) { this.filters.push({ op: 'eq', key, value }); return this }
   in(key: string, value: any) { this.filters.push({ op: 'in', key, value }); return this }
+  neq(key: string, value: any) { this.filters.push({ op: 'neq', key, value }); return this }
   gte(key: string, value: any) { this.filters.push({ op: 'gte', key, value }); return this }
   lte(key: string, value: any) { this.filters.push({ op: 'lte', key, value }); return this }
   order(key: string, opts?: { ascending?: boolean }) { this.orderKey = key; this.ascending = opts?.ascending !== false; return this }

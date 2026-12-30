@@ -123,10 +123,6 @@ export default function PaymentsPage() {
               <h2 className="text-xl font-bold">Stripe connected</h2>
               <p className="sv-muted text-sm mt-1">Set sales tax if you collect it, then start charging.</p>
             </div>
-            <div className="space-y-1">
-              <p className="font-semibold">Card surcharge — coming soon</p>
-              <p className="sv-muted text-sm">Surcharging is off. Customers pay the job total, and your business absorbs the 3.5% + $0.30 card fee.</p>
-            </div>
             <div className="space-y-3">
               <div className="flex items-center justify-between mb-3">
                 <div>
@@ -165,7 +161,7 @@ export default function PaymentsPage() {
         <p className="font-semibold">{connected ? 'Stripe connected' : 'Stripe not connected'}</p>
         <p className="sv-muted text-sm">
           {connected
-            ? `Account ${company.stripe_account_id} — ${status === 'active' ? 'Payouts active' : 'Setup incomplete'}`
+            ? (status === 'active' ? 'Payouts active' : 'Setup incomplete')
             : 'Connect your bank account to receive payouts'}
         </p>
         <button onClick={handleConnect} disabled={redirecting} className="sv-btn sv-btn-primary">
@@ -178,10 +174,6 @@ export default function PaymentsPage() {
 
       <div className="sv-card space-y-4">
         <h2 className="font-semibold">Payment settings</h2>
-        <div>
-          <p className="font-semibold">Card surcharge — coming soon</p>
-          <p className="sv-muted text-sm">Surcharging is off. Customers pay the job total, and your business absorbs the 3.5% + $0.30 card fee.</p>
-        </div>
         <div className="flex items-center justify-between gap-4">
           <div className="flex-1">
             <p className="font-semibold">Sales tax</p>
@@ -208,7 +200,7 @@ export default function PaymentsPage() {
       <div className="sv-card">
         <p className="sv-muted text-sm">Total collected</p>
         <p className="text-2xl font-bold">${totalRevenue.toFixed(2)}</p>
-        <p className="sv-muted text-sm">{payments.length} transactions</p>
+        <p className="sv-muted text-sm">{payments.length} {payments.length === 1 ? 'transaction' : 'transactions'}</p>
       </div>
       <div className="sv-card">
         <p className="sv-muted text-sm">This month</p>

@@ -46,6 +46,9 @@ export async function POST(request: Request) {
     if (!claimed || (Array.isArray(claimed) && claimed.length === 0)) {
       return NextResponse.json({ error: 'This job is already being finished. It will not be charged twice.' }, { status: 409 })
     }
+    const releaseClaim = async () => {
+      await claimClient.from('payments').update({ job_status: 'scheduled', completion_claimed_at: null }).eq('id', jobId).eq('job_status', 'completing')
+    }
 
     const { localPreviewEnabled } = await import('@/lib/local-preview')
     if (localPreviewEnabled()) {
@@ -87,6 +90,7 @@ export async function POST(request: Request) {
       assignedTo: (access.job as any).assigned_to,
       crewMember: (access.job as any).crew_member,
     })) {
+      await releaseClaim()
       return NextResponse.json({ error: 'You can only finish jobs assigned to you.' }, { status: 403 })
     }
 
@@ -108,6 +112,7 @@ export async function POST(request: Request) {
       .single()
 
     if (jobErr || !job) {
+      await releaseClaim()
       return NextResponse.json({ error: 'Job not found' }, { status: 404 })
     }
 
@@ -144,6 +149,7 @@ export async function POST(request: Request) {
         crewMember,
       })
       if (!quoteCharge.ok) {
+        await releaseClaim()
         return NextResponse.json({
           error: quoteCharge.error,
           status: 'paymentStatus' in quoteCharge ? quoteCharge.paymentStatus : undefined,
@@ -180,6 +186,7 @@ export async function POST(request: Request) {
     )
 
     if (jobAmountCents <= 0) {
+      await releaseClaim()
       return NextResponse.json({ error: 'Total must be greater than $0' }, { status: 400 })
     }
 
@@ -191,6 +198,7 @@ export async function POST(request: Request) {
 
     const blocked = cardChargeBlocked(job)
     if (!isManual && blocked) {
+      await releaseClaim()
       return NextResponse.json({ error: blocked }, { status: 409 })
     }
 
@@ -227,10 +235,12 @@ export async function POST(request: Request) {
 
     const stripeAccountId = company?.stripe_account_id
     if (!stripeAccountId) {
+      await releaseClaim()
       return NextResponse.json({ error: 'Business Stripe account not connected' }, { status: 400 })
     }
 
     if (!customer.stripe_customer_id || !customer.stripe_payment_method) {
+      await releaseClaim()
       return NextResponse.json({ error: 'Customer has no card or bank account on file' }, { status: 402 })
     }
 

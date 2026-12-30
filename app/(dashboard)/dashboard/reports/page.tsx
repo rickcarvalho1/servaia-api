@@ -4,32 +4,52 @@ import { useEffect, useState } from 'react'
 import PartnerHelp from '@/components/ui/PartnerHelp'
 import MarkPaidForm from '@/components/ui/MarkPaidForm'
 import { toCsv } from '@/lib/csv'
-import { chartLabel, previousPeriodCopy } from '@/lib/reports'
+import { chartGrain, chartLabel, previousPeriodCopy, sparseChartLabels } from '@/lib/reports'
 import Link from 'next/link'
 import NeedsReviewCard from '@/components/ui/NeedsReviewCard'
 
 function ReportChart({ rows }: { rows: Array<{ date?: string; month?: string; amount: number }> }) {
+  const [selected, setSelected] = useState<string | null>(null)
   const max = Math.max(1, ...rows.map((row) => row.amount))
+  const keys = rows.map((row) => row.date || row.month || '')
+  const shown = new Set(sparseChartLabels(keys))
+  const active = rows.find((row) => (row.date || row.month) === selected)
   const label = rows.map((row) => `${chartLabel(row.date || row.month || '')}: $${row.amount.toFixed(2)}`).join(', ')
   return (
-    <div className="overflow-x-auto">
-      <div className="flex items-end gap-2 h-28" style={{ minWidth: `${Math.max(rows.length * 44, 240)}px` }} role="img" aria-label={label || 'No sales in this period'}>
+    <div>
+      <div className="flex items-end gap-px h-28" role="img" aria-label={label || 'No sales in this period'}>
         {rows.map((row) => {
           const key = row.date || row.month || ''
+          const height = row.amount > 0 ? `${Math.max(8, (row.amount / max) * 100)}%` : '2px'
           return (
-            <div key={key} className="flex flex-col items-center justify-end h-full" style={{ width: 40, flex: '0 0 40px' }}>
-              <div className="w-full bg-[var(--accent)] rounded-t" style={{ height: `${Math.max(8, (row.amount / max) * 100)}%` }} title={`${chartLabel(key)} $${row.amount.toFixed(2)}`} />
-            </div>
+            <button
+              key={key}
+              type="button"
+              className="flex-1 min-w-0 h-full flex items-end"
+              onClick={() => setSelected(key)}
+              aria-label={`${chartLabel(key)} $${row.amount.toFixed(2)}`}
+            >
+              <span
+                className={`block w-full rounded-t ${row.amount > 0 ? 'bg-[var(--accent)]' : 'bg-[var(--line)]'}`}
+                style={{ height }}
+              />
+            </button>
           )
         })}
       </div>
-      <div className="flex gap-2 mt-2" style={{ minWidth: `${Math.max(rows.length * 44, 240)}px` }}>
+      <div className="flex gap-px mt-2">
         {rows.map((row) => {
           const key = row.date || row.month || ''
-          return <span key={key} className="text-[10px] leading-tight text-center sv-muted whitespace-nowrap" style={{ width: 40, flex: '0 0 40px' }}>{chartLabel(key)}</span>
+          return (
+            <span key={key} className="flex-1 min-w-0 text-[10px] leading-tight text-center sv-muted whitespace-nowrap">
+              {shown.has(key) ? chartLabel(key) : ''}
+            </span>
+          )
         })}
       </div>
-      {rows.length > 8 && <p className="sv-muted text-xs mt-2">Swipe the chart to see every day.</p>}
+      {active && (
+        <p className="text-sm mt-2">{chartLabel(active.date || active.month || '')}: ${active.amount.toFixed(2)}</p>
+      )}
     </div>
   )
 }
@@ -122,7 +142,12 @@ export default function ReportsPage() {
         <p className="sv-muted text-sm">
           {previousPeriodCopy(period, data.sales.previousAfterFees)}
         </p>
-        <ReportChart rows={period === 'year' || period === 'last_year' ? data.sales.byMonth : data.sales.byDay} />
+        <ReportChart rows={(() => {
+          const grain = chartGrain(period, (data.sales.byDay || []).length)
+          if (grain === 'month') return data.sales.byMonth
+          if (grain === 'week') return data.sales.byWeek
+          return data.sales.byDay
+        })()} />
         <div className="space-y-2">
           <div className="flex justify-between"><span>Collected</span><span>${data.sales.collected.toFixed(2)}</span></div>
           <div className="flex justify-between"><span>Refunds</span><span>${data.sales.refunds.toFixed(2)}</span></div>
