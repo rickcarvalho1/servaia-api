@@ -23,6 +23,7 @@ export type OwnerCompanyRecord = {
   subscription_status: 'active'
   plan: 'free'
   timezone: string | null
+  stripe_connect_status: 'pending'
 }
 
 export type OwnerTeamMemberRecord = {
@@ -56,6 +57,7 @@ export function buildOwnerCompanyRecord(input: OwnerSignupInput): OwnerCompanyRe
     subscription_status: 'active',
     plan: 'free',
     timezone: input.timezone?.trim() || null,
+    stripe_connect_status: 'pending',
   }
 }
 

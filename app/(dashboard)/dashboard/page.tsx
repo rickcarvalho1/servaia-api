@@ -22,7 +22,7 @@ export default function HomePage() {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
-      const { data: member } = await supabase.from('team_members').select('service_companies(id, stripe_connect_status, timezone, onboarding_dismissed)').eq('user_id', user.id).single()
+      const { data: member } = await supabase.from('team_members').select('service_companies(id, stripe_connect_status, stripe_account_id, timezone, onboarding_dismissed)').eq('user_id', user.id).single()
       const company = member?.service_companies as any
       if (!company?.id) return
       setBusinessId(company.id)
@@ -50,7 +50,7 @@ export default function HomePage() {
       setNeeds(unpaid.length ? [`${unpaid.length} job${unpaid.length === 1 ? '' : 's'} still unpaid`] : [])
 
       const items: CheckItem[] = [
-        { id: 'payouts', title: 'Connect payouts', href: '/dashboard/settings/stripe-connect', done: company.stripe_connect_status === 'active' },
+        { id: 'payouts', title: 'Connect payouts', href: '/dashboard/settings/stripe-connect?first=1', done: company.stripe_connect_status === 'active' && Boolean(company.stripe_account_id) },
         { id: 'customer', title: 'Add a customer', href: '/dashboard/customers/new', done: (customers || []).length > 0 },
         { id: 'job', title: 'Schedule first job', href: '/dashboard/jobs/schedule', done: (scheduled || []).length > 0 || (done || []).length > 0 },
       ]
@@ -88,7 +88,7 @@ export default function HomePage() {
           {checklist.map((item) => (
             <Link key={item.id} href={item.href} className="flex items-center justify-between py-2 border-t border-[var(--line)]">
               <span>{item.title}</span>
-              <span className="sv-muted text-sm">{item.done ? 'Done' : 'Start'}</span>
+              <span className="sv-muted text-sm">{item.done ? 'Done' : 'Not done'}</span>
             </Link>
           ))}
         </div>

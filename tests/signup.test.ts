@@ -5,7 +5,7 @@ import {
   buildOwnerTeamMemberRecord,
   joinedTrade,
 } from '../lib/signup'
-import { servicesForTrades, TRADES } from '../lib/starter-services'
+import { groupedServicesForTrades, servicesForTrades, TRADES } from '../lib/starter-services'
 
 describe('signup record creation', () => {
   const input = {
@@ -68,5 +68,14 @@ describe('signup record creation', () => {
     }
     const snow = servicesForTrades(['Snow Removal']).map((row) => row.name)
     expect(snow).toEqual(expect.arrayContaining(['Driveway plowing', 'Sidewalk shoveling', 'Salting', 'Roof snow removal']))
+  })
+
+  it('groups starter services by category and lists a shared service once', () => {
+    const groups = groupedServicesForTrades(['House Cleaning', 'Window Cleaning'])
+    expect(groups.map((group) => group.trade)).toEqual(['House Cleaning', 'Window Cleaning'])
+    const names = groups.flatMap((group) => group.services.map((service) => service.name.toLowerCase()))
+    expect(names.filter((name) => name === 'interior windows')).toHaveLength(1)
+    expect(groups[0].services.some((service) => service.name === 'Interior windows')).toBe(true)
+    expect(groups[1].services.some((service) => service.name === 'Interior windows')).toBe(false)
   })
 })

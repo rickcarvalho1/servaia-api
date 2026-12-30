@@ -127,18 +127,24 @@ export const STARTER_SERVICES: Record<string, Array<{ name: string; price: numbe
   Other: [],
 }
 
-export function servicesForTrades(trades: string[]): StarterService[] {
+export type StarterGroup = { trade: string; services: StarterService[] }
+
+export function groupedServicesForTrades(trades: string[]): StarterGroup[] {
   const seen = new Set<string>()
-  const rows: StarterService[] = []
-  for (const trade of trades) {
+  return trades.map((trade) => {
+    const services: StarterService[] = []
     for (const service of STARTER_SERVICES[trade] || []) {
       const key = service.name.toLowerCase()
       if (seen.has(key)) continue
       seen.add(key)
-      rows.push({ ...service, checked: true })
+      services.push({ ...service, checked: true })
     }
-  }
-  return rows
+    return { trade, services }
+  }).filter((group) => group.trade === 'Other' || group.services.length > 0 || (STARTER_SERVICES[group.trade] || []).length === 0)
+}
+
+export function servicesForTrades(trades: string[]): StarterService[] {
+  return groupedServicesForTrades(trades).flatMap((group) => group.services)
 }
 
 export function joinTrades(trades: string[]) {

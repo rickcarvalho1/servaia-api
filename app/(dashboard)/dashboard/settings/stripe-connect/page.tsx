@@ -159,14 +159,23 @@ export default function PaymentsPage() {
       )}
 
       <h1 className="sv-title">{firstRun ? 'Connect payouts' : 'Payouts'}</h1>
-      <p className="sv-muted text-sm">{firstRun ? 'Connect your bank so you can get paid. You can skip this and do it later.' : 'Your transaction history and payment settings.'}</p>
-      {firstRun && (
-        <div className="flex gap-3">
-          <Link href="/dashboard/customers/new?first=1" className="sv-btn sv-btn-secondary flex-1">Skip for now</Link>
-          {status === 'active' && <Link href="/dashboard/customers/new?first=1" className="sv-btn sv-btn-primary flex-1">Continue</Link>}
-        </div>
-      )}
+      <p className="sv-muted text-sm">{firstRun ? 'Connect your bank to get paid. Stripe handles this securely. Takes a few minutes.' : 'Your transaction history and payment settings.'}</p>
 
+      {firstRun ? (
+        <div className="space-y-3">
+          {status === 'active' ? (
+            <Link href="/dashboard/customers/new?first=1" className="sv-btn sv-btn-primary w-full">Continue</Link>
+          ) : (
+            <button onClick={handleConnect} disabled={redirecting} className="sv-btn sv-btn-primary w-full">
+              {redirecting ? 'Opening…' : 'Connect payouts'}
+            </button>
+          )}
+          <Link href="/dashboard/customers/new?first=1" className="block text-center text-sm underline sv-muted">Skip for now</Link>
+          {status === 'restricted' && (
+            <p className="sv-error">Your Stripe account is restricted. Complete the remaining requirements to resume payouts.</p>
+          )}
+        </div>
+      ) : (
       <div className="sv-card space-y-3">
         <p className="font-semibold">{connected ? 'Stripe connected' : 'Stripe not connected'}</p>
         <p className="sv-muted text-sm">
@@ -181,6 +190,7 @@ export default function PaymentsPage() {
           <p className="sv-error">Your Stripe account is restricted. Complete the remaining requirements to resume payouts.</p>
         )}
       </div>
+      )}
 
       {!firstRun && <div className="sv-card space-y-4">
         <h2 className="font-semibold">Payment settings</h2>

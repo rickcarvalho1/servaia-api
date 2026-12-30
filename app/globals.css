@@ -137,6 +137,65 @@ body {
   padding: 10px 16px 12px;
 }
 
+.sv-signup-action {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  background: var(--background);
+  border-top: 1px solid var(--line);
+  padding: 10px 16px 16px;
+}
+
+.sv-signup-action > * {
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.sv-service-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 62px 58px;
+  gap: 4px;
+  align-items: center;
+}
+
+.sv-service-row > * {
+  min-width: 0;
+}
+
+.sv-service-row .sv-input {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 6px;
+  font-size: 0.8rem;
+}
+
+.sv-service-row .sv-service-name {
+  border-color: transparent;
+  padding: 0 2px;
+  font-weight: 600;
+}
+
+.sv-services-card {
+  padding: 12px;
+}
+
+@media (min-width: 1024px) {
+  .sv-service-row {
+    grid-template-columns: 22px minmax(0, 1fr) 84px 88px;
+    gap: 8px;
+  }
+  .sv-service-row .sv-input {
+    min-height: 40px;
+    font-size: 0.95rem;
+  }
+  .sv-services-card {
+    padding: 20px;
+  }
+}
+
 .sv-action > * {
   max-width: 720px;
   margin-left: auto;
@@ -148,6 +207,12 @@ body {
     padding-bottom: 48px;
   }
   .sv-action {
+    position: static;
+    border-top: 0;
+    padding: 0;
+    background: transparent;
+  }
+  .sv-signup-action {
     position: static;
     border-top: 0;
     padding: 0;

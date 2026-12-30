@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { joinTrades, servicesForTrades, TRADES } from '@/lib/starter-services'
+import { groupedServicesForTrades, joinTrades, TRADES } from '@/lib/starter-services'
 
-type DraftService = { name: string; price: string; unit: string; checked: boolean }
+type DraftService = { name: string; price: string; unit: string; checked: boolean; trade: string }
+
+const OWNER_STEPS: Step[] = ['account', 'business', 'categories', 'services', 'plan']
 
 const TIMEZONES = [
   'America/New_York',
@@ -100,7 +102,7 @@ export default function SignupForm() {
       setError('Pick at least one category')
       return
     }
-    setServices(servicesForTrades(trades).map((service) => ({ ...service, price: String(service.price) })))
+    setServices(groupedServicesForTrades(trades).flatMap((group) => group.services.map((service) => ({ ...service, price: String(service.price), trade: group.trade }))))
     setError(null)
     setStep('services')
   }
@@ -112,7 +114,7 @@ export default function SignupForm() {
       setError('Add a service name and price')
       return
     }
-    setServices((current) => [...current, { name, price: String(price), unit: customUnit.trim() || 'job', checked: true }])
+    setServices((current) => [...current, { name, price: String(price), unit: customUnit.trim() || 'job', checked: true, trade: 'Added services' }])
     setCustomName('')
     setCustomPrice('')
     setCustomUnit('job')
@@ -177,18 +179,36 @@ export default function SignupForm() {
   }
 
   const passwordsMatch = confirmPw && password !== confirmPw
-  const stepLabel = useMemo(() => {
-    if (inviteData) return step === 'account' ? 'Account' : 'Your details'
-    return ({ account: 'Account', business: 'Business', categories: 'Categories', services: 'Services', plan: 'Plan', invite: 'Account' } as const)[step]
-  }, [inviteData, step])
+  const stepNumber = inviteData ? (step === 'invite' ? 2 : 1) : Math.max(1, OWNER_STEPS.indexOf(step) + 1)
+  const stepTotal = inviteData ? 2 : OWNER_STEPS.length
+  const serviceGroups = useMemo(() => {
+    const order = [...trades, 'Added services']
+    return order.map((trade) => ({
+      trade,
+      rows: services.map((service, index) => ({ service, index })).filter((row) => row.service.trade === trade),
+    })).filter((group) => group.rows.length > 0 || group.trade === 'Other')
+  }, [services, trades])
+
+  function setGroupChecked(trade: string, checked: boolean) {
+    setServices((current) => current.map((service) => service.trade === trade ? { ...service, checked } : service))
+  }
 
   return (
-    <div className="min-h-screen bg-[var(--background)] px-4 py-10">
+    <div className="min-h-screen bg-[var(--background)] py-6">
       <div className="sv-page space-y-5">
         <div>
           <p className="text-sm font-semibold text-[var(--accent)]">Servaia</p>
           <h1 className="sv-title mt-1">{inviteData ? 'Join the team' : 'Start your business'}</h1>
-          <p className="sv-muted text-sm mt-1">{stepLabel}</p>
+          {!(inviteToken && error && !inviteData) && (
+            <div className="mt-3 space-y-2">
+              <p className="text-sm font-semibold">Step {stepNumber} of {stepTotal}</p>
+              <div className="flex gap-2" aria-hidden="true">
+                {Array.from({ length: stepTotal }, (_, index) => (
+                  <span key={index} className={`h-2 flex-1 rounded-full ${index < stepNumber ? 'bg-[var(--accent)]' : 'bg-[var(--line)]'}`} />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {inviteToken && error && !inviteData && (
@@ -270,41 +290,51 @@ export default function SignupForm() {
         )}
 
         {step === 'services' && (
-          <div className="space-y-4">
-            <div className="sv-card space-y-3">
-              <p className="sv-muted text-sm">Check the services you offer. Uncheck anything you do not do. Prices and units can be edited.</p>
-              {services.length === 0 && <p className="sv-empty">No starter services for this category. Add the ones you offer.</p>}
-              {services.map((service, index) => (
-                <div key={`${service.name}-${index}`} className="border-t border-[var(--line)] pt-3 space-y-2">
-                  <label className="flex items-center gap-3 font-semibold">
-                    <input type="checkbox" checked={service.checked} onChange={(e) => setServices((current) => current.map((row, i) => i === index ? { ...row, checked: e.target.checked } : row))} />
-                    <input className="sv-input" value={service.name} onChange={(e) => setServices((current) => current.map((row, i) => i === index ? { ...row, name: e.target.value } : row))} />
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="text-sm">Price
-                      <input className="sv-input mt-1" inputMode="decimal" value={service.price} onChange={(e) => setServices((current) => current.map((row, i) => i === index ? { ...row, price: e.target.value } : row))} />
-                    </label>
-                    <label className="text-sm">Unit
-                      <input className="sv-input mt-1" value={service.unit} onChange={(e) => setServices((current) => current.map((row, i) => i === index ? { ...row, unit: e.target.value } : row))} />
-                    </label>
+          <div className="space-y-4 pb-24 lg:pb-0">
+            <p className="sv-muted text-sm">Check the services you offer. Uncheck anything you do not do. Prices and units can be edited.</p>
+            {serviceGroups.length === 0 && <p className="sv-empty">No starter services for this category. Add the ones you offer.</p>}
+            {serviceGroups.map((group) => {
+              const allOn = group.rows.length > 0 && group.rows.every((row) => row.service.checked)
+              return (
+                <div key={group.trade} className="sv-card sv-services-card space-y-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="font-semibold">{group.trade}</h2>
+                    {group.rows.length > 0 && (
+                      <button type="button" className="text-sm underline" onClick={() => setGroupChecked(group.trade, !allOn)}>
+                        {allOn ? 'Select none' : 'Select all'}
+                      </button>
+                    )}
                   </div>
+                  {group.rows.map(({ service, index }) => (
+                    <div key={`${service.name}-${index}`} className="sv-service-row">
+                      <input type="checkbox" checked={service.checked} aria-label={service.name} onChange={(e) => setServices((current) => current.map((row, i) => i === index ? { ...row, checked: e.target.checked } : row))} />
+                      <input className="sv-input sv-service-name" value={service.name} onChange={(e) => setServices((current) => current.map((row, i) => i === index ? { ...row, name: e.target.value } : row))} />
+                      <label className="flex items-center gap-0.5">
+                        <span className="sv-muted text-xs">$</span>
+                        <input className="sv-input" inputMode="decimal" aria-label={`${service.name} price`} value={service.price} onChange={(e) => setServices((current) => current.map((row, i) => i === index ? { ...row, price: e.target.value } : row))} />
+                      </label>
+                      <input className="sv-input" aria-label={`${service.name} unit`} value={service.unit} onChange={(e) => setServices((current) => current.map((row, i) => i === index ? { ...row, unit: e.target.value } : row))} />
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )
+            })}
             <div className="sv-card space-y-3">
               <h2 className="font-semibold">Add a service</h2>
               <input className="sv-input" placeholder="Service name" value={customName} onChange={(e) => setCustomName(e.target.value)} />
               <div className="grid grid-cols-2 gap-2">
-                <input className="sv-input" placeholder="Price" type="number" min="0" value={customPrice} onChange={(e) => setCustomPrice(e.target.value)} />
+                <input className="sv-input" placeholder="Price" inputMode="decimal" value={customPrice} onChange={(e) => setCustomPrice(e.target.value)} />
                 <input className="sv-input" placeholder="Unit" value={customUnit} onChange={(e) => setCustomUnit(e.target.value)} />
               </div>
               <button type="button" className="sv-btn sv-btn-secondary w-full" onClick={addCustomService}>Add a service</button>
             </div>
             <p className="sv-muted text-sm">You can change these anytime in Settings, Services and prices. Customer-specific prices can be set later.</p>
             {error && <p className="sv-error">{error}</p>}
-            <div className="flex gap-3">
-              <button type="button" className="sv-btn sv-btn-secondary flex-1" onClick={() => setStep('categories')}>Back</button>
-              <button type="button" className="sv-btn sv-btn-primary flex-[2]" onClick={() => { setError(null); setStep('plan') }}>Continue</button>
+            <div className="sv-signup-action">
+              <div className="flex gap-3">
+                <button type="button" className="sv-btn sv-btn-secondary flex-1" onClick={() => setStep('categories')}>Back</button>
+                <button type="button" className="sv-btn sv-btn-primary flex-[2]" onClick={() => { setError(null); setStep('plan') }}>Continue</button>
+              </div>
             </div>
           </div>
         )}
@@ -312,12 +342,17 @@ export default function SignupForm() {
         {step === 'plan' && (
           <div className="space-y-4">
             <button type="button" className={`sv-card w-full text-left ${plan === 'free' ? 'sv-pick-on' : ''}`} onClick={() => setPlan('free')}>
-              <p className="font-semibold">Free</p>
-              <p className="sv-muted text-sm mt-1">$0 a month. Up to 10 customers.</p>
+              <p className="font-semibold">Free · $0 a month</p>
+              <p className="text-sm mt-1">Up to 10 customers, quotes and card payments</p>
             </button>
             <button type="button" className={`sv-card w-full text-left ${plan === 'pro' ? 'sv-pick-on' : ''}`} onClick={() => setPlan('pro')}>
-              <p className="font-semibold">Pro</p>
-              <p className="sv-muted text-sm mt-1">$99 a month. Unlimited customers.</p>
+              <p className="font-semibold">Pro · $99 a month</p>
+              <ul className="text-sm mt-2 space-y-1">
+                <li>Unlimited customers</li>
+                <li>Repeat billing and batch invoicing</li>
+                <li>Bank payments</li>
+                <li>Review requests</li>
+              </ul>
             </button>
             {error && <p className="sv-error">{error}</p>}
             <div className="flex gap-3">
