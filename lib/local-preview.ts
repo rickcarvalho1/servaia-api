@@ -1,0 +1,428 @@
+export function localPreviewEnabled(): boolean {
+  return process.env.NODE_ENV !== 'production' && (
+    process.env.LOCAL_FAKE_DATA === '1' || process.env.NEXT_PUBLIC_LOCAL_FAKE_DATA === '1'
+  )
+}
+
+export const PREVIEW_USER = {
+  id: 'user-fake-owner',
+  email: 'pat.fake@example.test',
+}
+
+export const PREVIEW_BUSINESS_ID = 'biz-fake-lawn'
+
+type Row = Record<string, any>
+
+const today = '2026-12-30'
+
+function store(): Record<string, Row[]> {
+  const g = globalThis as any
+  if (!g.__servaiaPreview) {
+    g.__servaiaPreview = seed()
+  }
+  return g.__servaiaPreview
+}
+
+function seed(): Record<string, Row[]> {
+  return {
+    team_members: [
+      {
+        id: 'tm-owner',
+        user_id: PREVIEW_USER.id,
+        business_id: PREVIEW_BUSINESS_ID,
+        full_name: 'Pat Fakeowner',
+        email: PREVIEW_USER.email,
+        role: 'owner',
+        active: true,
+        service_companies: {
+          id: PREVIEW_BUSINESS_ID,
+          name: 'FAKE Maple Street Lawn',
+          company_name: 'FAKE Maple Street Lawn',
+          logo_url: null,
+          trade: 'landscaping',
+          stripe_connect_status: 'active',
+          stripe_account_id: 'acct_fake',
+          plan: 'pro',
+          subscription_status: 'active',
+          onboarding_dismissed: false,
+          timezone: 'America/New_York',
+          allow_crew_price_edits: false,
+        },
+      },
+      {
+        id: 'tm-crew',
+        user_id: 'user-fake-crew',
+        business_id: PREVIEW_BUSINESS_ID,
+        full_name: 'Casey Crew',
+        email: 'casey.fake@example.test',
+        role: 'tech',
+        active: true,
+      },
+    ],
+    service_companies: [
+      {
+        id: PREVIEW_BUSINESS_ID,
+        name: 'FAKE Maple Street Lawn',
+        company_name: 'FAKE Maple Street Lawn',
+        stripe_connect_status: 'active',
+        stripe_account_id: 'acct_fake',
+        onboarding_dismissed: false,
+        timezone: 'America/New_York',
+        plan: 'pro',
+        subscription_status: 'active',
+        tax_enabled: false,
+        allow_crew_price_edits: false,
+      },
+    ],
+    services: [
+      { id: 'svc-mow', business_id: PREVIEW_BUSINESS_ID, name: 'Mow', emoji: '', unit: 'visit', default_price: 50, active: true, sort_order: 0 },
+      { id: 'svc-edge', business_id: PREVIEW_BUSINESS_ID, name: 'Edge', emoji: '', unit: 'visit', default_price: 20, active: true, sort_order: 1 },
+    ],
+    customers: [
+      {
+        id: 'cust-joe',
+        business_id: PREVIEW_BUSINESS_ID,
+        full_name: 'Joe Fake',
+        name: 'Joe Fake',
+        phone: '555-0100',
+        email: 'joe.fake@example.test',
+        address: '10 Maple Street',
+        card_status: 'active',
+        card_brand: 'visa',
+        card_last4: '4242',
+        payment_method: 'card',
+        stripe_customer_id: 'cus_fake_joe',
+        stripe_payment_method: 'pm_fake_joe',
+        created_at: '2026-12-01T12:00:00.000Z',
+      },
+      {
+        id: 'cust-sam',
+        business_id: PREVIEW_BUSINESS_ID,
+        full_name: 'Sam Fake',
+        name: 'Sam Fake',
+        phone: '555-0101',
+        email: 'sam.fake@example.test',
+        address: '22 Oak Street',
+        card_status: 'pending',
+        payment_method: 'card',
+        created_at: '2026-12-20T12:00:00.000Z',
+      },
+      {
+        id: 'cust-cash',
+        business_id: PREVIEW_BUSINESS_ID,
+        full_name: 'Riley Cash',
+        name: 'Riley Cash',
+        phone: '555-0102',
+        address: '8 Pine Street',
+        card_status: 'not_required',
+        payment_method: 'cash_check',
+        created_at: '2026-11-01T12:00:00.000Z',
+      },
+    ],
+    customer_services: [
+      { id: 'cs-joe-mow', customer_id: 'cust-joe', service_id: 'svc-mow', price: 50 },
+      { id: 'cs-sam-mow', customer_id: 'cust-sam', service_id: 'svc-mow', price: 100 },
+    ],
+    payments: [
+      {
+        id: 'job-today-joe',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-joe',
+        amount: 50,
+        amount_received: 0,
+        payment_status: 'pending',
+        job_status: 'scheduled',
+        scheduled_for: `${today}T13:00:00.000Z`,
+        assigned_to: 'Casey Crew',
+        crew_member: null,
+        created_at: `${today}T12:00:00.000Z`,
+        customers: { id: 'cust-joe', full_name: 'Joe Fake', name: 'Joe Fake', phone: '555-0100', address: '10 Maple Street', card_status: 'active', payment_method: 'card' },
+        job_services: [{ name: 'Mow', price_charged: 50 }],
+      },
+      {
+        id: 'job-today-sam',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-sam',
+        amount: 100,
+        amount_received: 0,
+        payment_status: 'pending',
+        job_status: 'scheduled',
+        scheduled_for: `${today}T15:00:00.000Z`,
+        assigned_to: 'Casey Crew',
+        customers: { id: 'cust-sam', full_name: 'Sam Fake', name: 'Sam Fake', phone: '555-0101', address: '22 Oak Street', card_status: 'pending', payment_method: 'card' },
+        job_services: [{ name: 'Mow', price_charged: 100 }],
+      },
+      {
+        id: 'job-cash-unpaid',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-cash',
+        amount: 40,
+        amount_received: 0,
+        payment_status: 'unpaid',
+        job_status: 'completed',
+        completed_at: '2026-12-28T16:00:00.000Z',
+        created_at: '2026-12-28T16:00:00.000Z',
+        customers: { id: 'cust-cash', full_name: 'Riley Cash', payment_method: 'cash_check' },
+        job_services: [{ name: 'Mow', price_charged: 40 }],
+      },
+      {
+        id: 'job-paid-card',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-joe',
+        amount: 50,
+        amount_received: 50,
+        payment_status: 'charged',
+        job_status: 'completed',
+        completed_at: '2026-12-15T16:00:00.000Z',
+        created_at: '2026-12-15T16:00:00.000Z',
+        payment_method_type: 'card',
+        customers: { id: 'cust-joe', full_name: 'Joe Fake', payment_method: 'card' },
+        job_services: [{ name: 'Mow', price_charged: 50 }],
+      },
+      {
+        id: 'job-refund',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-joe',
+        amount: 20,
+        payment_status: 'refunded',
+        job_status: 'completed',
+        completed_at: '2026-12-10T16:00:00.000Z',
+        created_at: '2026-12-10T16:00:00.000Z',
+        customers: { id: 'cust-joe', full_name: 'Joe Fake', payment_method: 'card' },
+        job_services: [{ name: 'Edge', price_charged: 20 }],
+      },
+      {
+        id: 'job-review',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-cash',
+        amount: 35,
+        amount_received: 0,
+        payment_status: 'needs_review',
+        job_status: 'completed',
+        completed_at: '2026-12-05T16:00:00.000Z',
+        created_at: '2026-12-05T16:00:00.000Z',
+        customers: { id: 'cust-cash', full_name: 'Riley Cash', payment_method: 'cash_check' },
+        job_services: [{ name: 'Mow', price_charged: 35 }],
+      },
+    ],
+    invoices: [],
+    recurring_plans: [
+      {
+        id: 'plan-joe',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-joe',
+        description: 'Weekly mow',
+        amount_cents: 5000,
+        frequency: 'weekly',
+        status: 'active',
+        start_date: '2026-12-01',
+        next_charge_date: '2027-01-05',
+        customers: { full_name: 'Joe Fake' },
+      },
+    ],
+    price_change_batches: [],
+    price_change_items: [],
+    quickbooks_exports: [],
+    offline_payment_events: [],
+    invite_tokens: [],
+    auth_tokens: [],
+  }
+}
+
+function match(row: Row, filters: Array<{ op: string; key: string; value: any }>) {
+  return filters.every((filter) => {
+    const value = row[filter.key]
+    if (filter.op === 'eq') return value === filter.value
+    if (filter.op === 'in') return (filter.value || []).includes(value)
+    if (filter.op === 'gte') return String(value || '') >= String(filter.value)
+    if (filter.op === 'lte') return String(value || '') <= String(filter.value)
+    return true
+  })
+}
+
+class Query {
+  table: string
+  filters: Array<{ op: string; key: string; value: any }> = []
+  orderKey: string | null = null
+  ascending = true
+  limitCount: number | null = null
+  rangeFrom: number | null = null
+  rangeTo: number | null = null
+  mode: 'select' | 'insert' | 'update' | 'delete' | 'upsert' = 'select'
+  payload: any = null
+  wantSingle = false
+  wantMaybe = false
+
+  constructor(table: string) {
+    this.table = table
+  }
+
+  select() { return this }
+  eq(key: string, value: any) { this.filters.push({ op: 'eq', key, value }); return this }
+  in(key: string, value: any) { this.filters.push({ op: 'in', key, value }); return this }
+  gte(key: string, value: any) { this.filters.push({ op: 'gte', key, value }); return this }
+  lte(key: string, value: any) { this.filters.push({ op: 'lte', key, value }); return this }
+  order(key: string, opts?: { ascending?: boolean }) { this.orderKey = key; this.ascending = opts?.ascending !== false; return this }
+  limit(count: number) { this.limitCount = count; return this }
+  range(from: number, to: number) { this.rangeFrom = from; this.rangeTo = to; return this }
+  insert(payload: any) { this.mode = 'insert'; this.payload = payload; return this }
+  update(payload: any) { this.mode = 'update'; this.payload = payload; return this }
+  delete() { this.mode = 'delete'; return this }
+  upsert(payload: any) { this.mode = 'upsert'; this.payload = payload; return this }
+  single() { this.wantSingle = true; return this.then() }
+  maybeSingle() { this.wantMaybe = true; return this.then() }
+
+  then(resolve?: any, reject?: any) {
+    return this.execute().then(resolve, reject)
+  }
+
+  async execute() {
+    const db = store()
+    if (!db[this.table]) db[this.table] = []
+    const rows = db[this.table]
+
+    if (this.mode === 'insert' || this.mode === 'upsert') {
+      const incoming = Array.isArray(this.payload) ? this.payload : [this.payload]
+      const saved = incoming.map((row) => {
+        const next = { id: row.id || `${this.table}-${Math.random().toString(16).slice(2)}`, ...row }
+        if (this.mode === 'upsert' && this.table === 'customer_services') {
+          const idx = rows.findIndex((item) => item.customer_id === next.customer_id && item.service_id === next.service_id)
+          if (idx >= 0) {
+            rows[idx] = { ...rows[idx], ...next }
+            return rows[idx]
+          }
+        }
+        rows.push(next)
+        return next
+      })
+      const data = this.wantSingle || this.wantMaybe ? saved[0] : saved
+      return { data, error: null }
+    }
+
+    if (this.mode === 'update') {
+      const updated: Row[] = []
+      for (let i = 0; i < rows.length; i += 1) {
+        if (!match(rows[i], this.filters)) continue
+        rows[i] = { ...rows[i], ...this.payload }
+        updated.push(rows[i])
+      }
+      const data = this.wantSingle || this.wantMaybe ? updated[0] || null : updated
+      return { data, error: null }
+    }
+
+    if (this.mode === 'delete') {
+      db[this.table] = rows.filter((row) => !match(row, this.filters))
+      return { data: null, error: null }
+    }
+
+    let result = rows.filter((row) => match(row, this.filters))
+    if (this.orderKey) {
+      result = [...result].sort((a, b) => {
+        const left = String(a[this.orderKey!] || '')
+        const right = String(b[this.orderKey!] || '')
+        return this.ascending ? left.localeCompare(right) : right.localeCompare(left)
+      })
+    }
+    if (this.rangeFrom != null && this.rangeTo != null) result = result.slice(this.rangeFrom, this.rangeTo + 1)
+    if (this.limitCount != null) result = result.slice(0, this.limitCount)
+    if (this.wantSingle || this.wantMaybe) return { data: result[0] || null, error: result[0] ? null : (this.wantSingle ? { message: 'not found' } : null) }
+    return { data: result, error: null }
+  }
+}
+
+let previewClient: ReturnType<typeof buildPreviewClient> | null = null
+
+export function createPreviewClient() {
+  if (!previewClient) previewClient = buildPreviewClient()
+  return previewClient
+}
+
+function buildPreviewClient() {
+  return {
+    auth: {
+      async getUser() {
+        return { data: { user: PREVIEW_USER }, error: null }
+      },
+      async signOut() {
+        return { error: null }
+      },
+      async signInWithPassword() {
+        return { data: { user: PREVIEW_USER }, error: null }
+      },
+    },
+    from(table: string) {
+      return new Query(table)
+    },
+    async rpc(name: string, args: any) {
+      const db = store()
+      if (name === 'apply_price_raise') {
+        const existing = db.price_change_batches.find((row) => row.request_id === args.p_request_id)
+        if (existing) return { data: existing.id, error: null }
+        const batchId = `batch-${args.p_request_id}`
+        db.price_change_batches.push({ id: batchId, business_id: args.p_business_id, request_id: args.p_request_id, status: 'applied' })
+        const apply = (oldPrice: number) => {
+          const next = args.p_kind === 'percent' ? oldPrice * (1 + Number(args.p_value) / 100) : oldPrice + Number(args.p_value)
+          if (args.p_rounding === 'nearest_dollar') return Math.max(0, Math.round(next))
+          if (args.p_rounding === 'nearest_five') return Math.max(0, Math.round(next / 5) * 5)
+          return Math.max(0, Math.round(next * 100) / 100)
+        }
+        if (args.p_scope === 'defaults' || args.p_scope === 'both') {
+          for (const service of db.services) {
+            if (args.p_service_ids && !args.p_service_ids.includes(service.id)) continue
+            const oldPrice = Number(service.default_price)
+            const newPrice = apply(oldPrice)
+            service.default_price = newPrice
+            db.price_change_items.push({ batch_id: batchId, target_kind: 'default', service_id: service.id, old_price: oldPrice, new_price: newPrice })
+          }
+        }
+        if (args.p_scope === 'customers' || args.p_scope === 'both') {
+          for (const row of db.customer_services) {
+            if (args.p_service_ids && !args.p_service_ids.includes(row.service_id)) continue
+            const oldPrice = Number(row.price)
+            const newPrice = apply(oldPrice)
+            row.price = newPrice
+            db.price_change_items.push({ batch_id: batchId, target_kind: 'customer', customer_id: row.customer_id, service_id: row.service_id, old_price: oldPrice, new_price: newPrice })
+          }
+        }
+        return { data: batchId, error: null }
+      }
+      if (name === 'undo_price_raise') {
+        const items = db.price_change_items.filter((row) => row.batch_id === args.p_batch_id)
+        for (const item of items) {
+          if (item.target_kind === 'default') {
+            const service = db.services.find((row) => row.id === item.service_id)
+            if (service && Number(service.default_price) === Number(item.new_price)) service.default_price = item.old_price
+          }
+          if (item.target_kind === 'customer') {
+            const row = db.customer_services.find((entry) => entry.customer_id === item.customer_id && entry.service_id === item.service_id)
+            if (row && Number(row.price) === Number(item.new_price)) row.price = item.old_price
+          }
+        }
+        const batch = db.price_change_batches.find((row) => row.id === args.p_batch_id)
+        if (batch) batch.status = 'undone'
+        return { data: items.length, error: null }
+      }
+      return { data: null, error: { message: 'unknown rpc' } }
+    },
+    storage: {
+      from() {
+        return {
+          getPublicUrl() {
+            return { data: { publicUrl: '' } }
+          },
+        }
+      },
+    },
+  }
+}
+
+export function previewMembership() {
+  return {
+    user: PREVIEW_USER,
+    memberId: 'tm-owner',
+    businessId: PREVIEW_BUSINESS_ID,
+    role: 'owner' as const,
+    fullName: 'Pat Fakeowner',
+    email: PREVIEW_USER.email,
+  }
+}

@@ -11,6 +11,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next({ request })
   }
 
+  const localPreview =
+    process.env.NODE_ENV !== 'production' &&
+    (process.env.LOCAL_FAKE_DATA === '1' || process.env.NEXT_PUBLIC_LOCAL_FAKE_DATA === '1')
+  if (localPreview) {
+    return NextResponse.next({ request })
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(

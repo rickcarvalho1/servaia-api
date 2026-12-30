@@ -18,6 +18,8 @@ type AuthFailure = { ok: false; response: NextResponse }
 type AuthSuccess<T> = { ok: true } & T
 
 export async function getSessionUser(): Promise<User | null> {
+  const { localPreviewEnabled, PREVIEW_USER } = await import('@/lib/local-preview')
+  if (localPreviewEnabled()) return PREVIEW_USER as User
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   return user ?? null
@@ -119,7 +121,7 @@ export async function requireJobAccess(jobId: string) {
   const admin = createAdminClient()
   const { data: job } = await admin
     .from('payments')
-    .select('id, business_id, customer_id, payment_status, job_status, stripe_charge_id, quote_id, source, source_id')
+    .select('id, business_id, customer_id, payment_status, job_status, stripe_charge_id, quote_id, source, source_id, assigned_to, crew_member, amount, amount_received')
     .eq('id', jobId)
     .maybeSingle()
 

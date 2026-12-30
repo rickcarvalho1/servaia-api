@@ -2,112 +2,59 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { AppUser } from '@/types'
-import { LayoutDashboard, Users, Briefcase, ClipboardList, Settings, LogOut, ChevronRight, Menu, X, CreditCard, BarChart2, Repeat, FileText, FileCheck } from 'lucide-react'
-
-interface Props { user: AppUser }
 
 const NAV = [
-  { href: '/dashboard',                          label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/dashboard/customers',                label: 'Customers', icon: Users           },
-  { href: '/dashboard/jobs',                     label: 'Jobs',      icon: Briefcase       },
-  { href: '/dashboard/quotes',                   label: 'Quotes',    icon: FileCheck       },
-  { href: '/dashboard/recurring',                label: 'Recurring', icon: Repeat, ownerOnly: true },
-  { href: '/dashboard/invoices/new',             label: 'Invoice',   icon: FileText, ownerOnly: true },
-  { href: '/dashboard/reports',                  label: 'Reports',   icon: BarChart2, ownerOnly: true },
-  { href: '/dashboard/team',                     label: 'Team',      icon: ClipboardList, ownerOnly: true },
-  { href: '/dashboard/settings/stripe-connect',  label: 'Payments',  icon: CreditCard, ownerOnly: true },
-  { href: '/dashboard/billing',                  label: 'Billing',   icon: CreditCard, ownerOnly: true },
-  { href: '/dashboard/settings',                 label: 'Settings',  icon: Settings        },
+  { href: '/dashboard', label: 'Home' },
+  { href: '/dashboard/customers', label: 'Customers' },
+  { href: '/dashboard/jobs', label: 'Jobs' },
+  { href: '/dashboard/money', label: 'Money', ownerOnly: true },
+  { href: '/dashboard/reports', label: 'Reports', ownerOnly: true },
+  { href: '/dashboard/settings', label: 'Settings' },
 ]
 
-export default function Sidebar({ user }: Props) {
+export default function Sidebar({ user }: { user: AppUser }) {
   const pathname = usePathname()
-  const router   = useRouter()
+  const router = useRouter()
   const supabase = createClient()
-
-  const [demo, setDemo] = useState<{name: string, logo: string} | null>(null)
-
-  useEffect(() => {
-    const demoData = localStorage.getItem('demoMode')
-    if (demoData) {
-      try { setDemo(JSON.parse(demoData)) } catch {}
-    }
-  }, [])
-
-  const businessName = demo?.name || user.businessName
-  const logoUrl = demo?.logo || user.logoUrl
+  const items = NAV.filter((item) => !item.ownerOnly || user.role === 'owner' || user.role === 'manager')
 
   async function handleLogout() {
     await supabase.auth.signOut()
     router.push('/login')
   }
 
-  const roleColor = user.role === 'owner' ? '#E8B84B' : user.role === 'manager' ? '#4F8EF7' : '#3DBF7F'
-
   return (
     <>
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-[#DDE1EC] px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          {logoUrl ? <img src={logoUrl} alt={businessName} className="h-6 w-6 rounded object-cover" /> : null}
-          <div style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }} className="text-lg font-bold text-[#0E1117] tracking-tight truncate">{businessName}</div>
+      <aside className="hidden lg:flex w-56 flex-col border-r border-[var(--line)] bg-white">
+        <div className="px-5 py-6 flex items-center gap-3">
+          {user.logoUrl ? <img src={user.logoUrl} alt="" className="h-8 w-8 rounded object-cover" /> : null}
+          <div className="font-semibold truncate">{user.businessName}</div>
         </div>
-        <button onClick={() => { document.getElementById('mobile-sidebar')?.classList.remove('-translate-x-full'); document.getElementById('mobile-sidebar')?.classList.add('translate-x-0'); document.getElementById('mobile-overlay')?.classList.remove('hidden') }} className="p-2 rounded-lg hover:bg-gray-100 transition-colors">
-          <Menu size={20} className="text-[#6B7490]" />
-        </button>
-      </div>
-
-      <div id="mobile-overlay" className="lg:hidden fixed inset-0 bg-black/50 z-40 hidden"
-        onClick={() => { document.getElementById('mobile-sidebar')?.classList.add('-translate-x-full'); document.getElementById('mobile-sidebar')?.classList.remove('translate-x-0'); document.getElementById('mobile-overlay')?.classList.add('hidden') }} />
-
-      <aside id="mobile-sidebar" style={{ background: '#0E1117', borderRight: '1px solid rgba(255,255,255,0.06)' }}
-        className="w-60 flex flex-col h-full flex-shrink-0 fixed lg:static top-0 left-0 z-50 -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out lg:z-auto">
-        <button onClick={() => { document.getElementById('mobile-sidebar')?.classList.add('-translate-x-full'); document.getElementById('mobile-sidebar')?.classList.remove('translate-x-0'); document.getElementById('mobile-overlay')?.classList.add('hidden') }}
-          className="lg:hidden absolute top-4 right-4 p-2 rounded-lg hover:bg-white/10 transition-colors">
-          <X size={20} className="text-white/60" />
-        </button>
-
-        <div style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }} className="px-6 py-5 pt-12 lg:pt-5">
-          <div className="flex items-center gap-3">
-            {logoUrl ? <img src={logoUrl} alt={businessName} className="h-8 w-8 rounded object-cover" /> : null}
-            <div style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }} className="text-2xl font-bold text-white tracking-tight">{businessName}</div>
-          </div>
-        </div>
-
-        <nav className="flex-1 px-3 py-4 space-y-0.5">
-          {NAV.filter(n => !n.ownerOnly || user.role === 'owner' || user.role === 'manager').map(item => {
+        <nav className="flex-1 px-3 space-y-1">
+          {items.map((item) => {
             const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
             return (
-              <Link key={item.href} href={item.href}
-                onClick={() => { document.getElementById('mobile-sidebar')?.classList.add('-translate-x-full'); document.getElementById('mobile-sidebar')?.classList.remove('translate-x-0'); document.getElementById('mobile-overlay')?.classList.add('hidden') }}
-                style={active ? { background: 'rgba(79,142,247,0.15)' } : {}}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group ${active ? 'text-white' : 'text-white/40 hover:text-white hover:bg-white/5'}`}>
-                <item.icon size={16} style={active ? { color: '#4F8EF7' } : {}} className={active ? '' : 'text-white/30 group-hover:text-white/60'} />
+              <Link key={item.href} href={item.href} className={`block rounded-xl px-3 py-3 font-medium ${active ? 'bg-[#e8f5ee] text-[var(--accent)]' : 'text-[var(--foreground)]'}`}>
                 {item.label}
-                {active && <ChevronRight size={12} className="ml-auto" style={{ color: 'rgba(79,142,247,0.6)' }} />}
               </Link>
             )
           })}
         </nav>
-
-        <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }} className="px-3 pb-4 pt-4">
-          <div style={{ background: 'rgba(255,255,255,0.04)' }} className="flex items-center gap-3 px-3 py-2 rounded-lg mb-2">
-            <div style={{ background: 'rgba(79,142,247,0.2)', color: '#4F8EF7' }} className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0">
-              {user.fullName.charAt(0).toUpperCase()}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-xs font-semibold text-white truncate">{user.fullName}</div>
-              <div className="text-xs capitalize" style={{ color: roleColor }}>{user.role}</div>
-            </div>
-          </div>
-          <button onClick={handleLogout} className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-white/30 hover:text-red-400 hover:bg-red-500/10 transition-all">
-            <LogOut size={16} />
-            Sign Out
-          </button>
-        </div>
+        <button onClick={handleLogout} className="m-3 sv-btn sv-btn-secondary">Sign out</button>
       </aside>
+
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[var(--line)] grid grid-cols-6">
+        {items.map((item) => {
+          const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
+          return (
+            <Link key={item.href} href={item.href} className={`py-3 text-center text-sm font-semibold ${active ? 'text-[var(--accent)]' : 'text-[var(--muted)]'}`}>
+              {item.label}
+            </Link>
+          )
+        })}
+      </nav>
     </>
   )
 }
