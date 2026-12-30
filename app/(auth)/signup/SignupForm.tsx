@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { groupedServicesForTrades, joinTrades, TRADES } from '@/lib/starter-services'
+import ServaiaLogo from '@/components/ui/ServaiaLogo'
 
 type DraftService = { name: string; price: string; unit: string; checked: boolean; trade: string }
 
@@ -201,7 +202,7 @@ export default function SignupForm() {
     <div className="min-h-screen bg-[var(--background)] py-6">
       <div className="sv-page space-y-5">
         <div>
-          <p className="text-sm font-semibold text-[var(--accent)]">Servaia</p>
+          <ServaiaLogo />
           <h1 className="sv-title mt-1">{inviteData ? 'Join the team' : 'Start your business'}</h1>
           {!(inviteToken && error && !inviteData) && (
             <div className="mt-3 space-y-2">

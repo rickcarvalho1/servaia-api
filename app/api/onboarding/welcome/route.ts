@@ -30,10 +30,8 @@ export async function POST(request: NextRequest) {
     body { margin: 0; padding: 0; background: #f4f4f5; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; color: #1a1a1a; line-height: 1.6; }
     .wrapper { max-width: 600px; margin: 0 auto; padding: 32px 16px; }
     .card { background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-    .header { background: #0E1117; padding: 40px 32px; text-align: center; }
-    .header .logo { font-size: 28px; font-weight: 900; color: #ffffff; letter-spacing: -0.5px; }
-    .header .logo span { color: #C9A84C; }
-    .header p { margin: 8px 0 0; color: #9ca3af; font-size: 15px; }
+    .header { background: #ffffff; padding: 24px 32px 8px; text-align: left; }
+    .header p { margin: 8px 0 0; color: #5c6370; font-size: 15px; }
     .body { padding: 32px; }
     .greeting { font-size: 17px; margin-bottom: 16px; }
     .intro { color: #4b5563; font-size: 15px; margin-bottom: 32px; }
@@ -70,7 +68,7 @@ export async function POST(request: NextRequest) {
   <div class="wrapper">
     <div class="card">
       <div class="header">
-        <div class="logo"><span>S</span>ervaia</div>
+        <img src="https://servaiapay.com/email-header.png" alt="Servaia" width="300" height="60" />
         <p>No billing night. No chasing checks.</p>
       </div>
       <div class="body">

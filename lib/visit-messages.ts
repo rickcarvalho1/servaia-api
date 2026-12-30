@@ -11,13 +11,65 @@ export function onTheWayMessage(businessName: string, minutes?: number | null) {
   return `${businessName} is on the way.`
 }
 
+export function smsIsEnabled(value = process.env.SMS_ENABLED) {
+  return value === '1' || value === 'true'
+}
+
+export function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+export function visitEmailHtml(body: string) {
+  return `<p>${escapeHtml(body)}</p>`
+}
+
+export async function deliverVisitMessage(input: {
+  channel: 'sms' | 'email'
+  phone?: string | null
+  email?: string | null
+  body: string
+  subject: string
+  sendSms: (args: { to: string; body: string }) => Promise<{ success: boolean }>
+  sendEmail: (args: { to: string; subject: string; html: string }) => Promise<{ success: boolean }>
+}): Promise<{ delivered: boolean; channel: 'sms' | 'email' | null; fallback: boolean }> {
+  if (input.channel === 'sms' && input.phone) {
+    try {
+      const sms = await input.sendSms({ to: input.phone, body: input.body })
+      if (sms.success) return { delivered: true, channel: 'sms', fallback: false }
+    } catch {
+      // Fall through to email when texting fails.
+    }
+    if (!input.email) return { delivered: false, channel: null, fallback: false }
+    try {
+      const mail = await input.sendEmail({ to: input.email, subject: input.subject, html: visitEmailHtml(input.body) })
+      return { delivered: Boolean(mail.success), channel: mail.success ? 'email' : null, fallback: Boolean(mail.success) }
+    } catch {
+      return { delivered: false, channel: null, fallback: false }
+    }
+  }
+  if (input.email) {
+    try {
+      const mail = await input.sendEmail({ to: input.email, subject: input.subject, html: visitEmailHtml(input.body) })
+      return { delivered: Boolean(mail.success), channel: mail.success ? 'email' : null, fallback: false }
+    } catch {
+      return { delivered: false, channel: null, fallback: false }
+    }
+  }
+  return { delivered: false, channel: null, fallback: false }
+}
+
 export function chooseCustomerChannel(customer: {
   email?: string | null
   phone?: string | null
   sms_opt_in?: boolean | null
-}, options: { allowSms: boolean; smsCount: number; smsCap?: number }) {
+}, options: { allowSms: boolean; smsCount: number; smsCap?: number; smsEnabled?: boolean }) {
   const cap = options.smsCap ?? SMS_MONTHLY_CAP
-  const canSms = Boolean(options.allowSms && customer.phone && customer.sms_opt_in && options.smsCount < cap)
+  const smsEnabled = options.smsEnabled ?? smsIsEnabled()
+  const canSms = Boolean(smsEnabled && options.allowSms && customer.phone && customer.sms_opt_in && options.smsCount < cap)
   if (canSms) return { channel: 'sms' as const, fallback: false }
   if (customer.email) return { channel: 'email' as const, fallback: Boolean(customer.phone && customer.sms_opt_in && options.smsCount >= cap) }
   return { channel: null, fallback: false, reason: 'No phone with text permission or email is on file for this customer.' }

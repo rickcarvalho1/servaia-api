@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import ServaiaLogo from '@/components/ui/ServaiaLogo'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -42,7 +43,8 @@ export default function LoginPage() {
 
   return (
     <div className="sv-page min-h-screen flex flex-col justify-center">
-      <h1 className="sv-title mb-2">Servaia</h1>
+      <div className="mb-3"><ServaiaLogo /></div>
+      <h1 className="sr-only">Servaia</h1>
       <p className="sv-muted mb-6">Sign in to your business.</p>
       <form onSubmit={handleLogin} className="sv-card space-y-4">
         <label className="block text-sm">Email

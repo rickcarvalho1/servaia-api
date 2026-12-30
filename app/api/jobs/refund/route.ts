@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
       {
         payment_intent: stripeChargeId,
         reverse_transfer: true,
-        refund_application_fee: true,
+        refund_application_fee: false,
       },
       { idempotencyKey: quote?.id ? quoteChargeKey('refund-balance', jobId) : chargeIdempotencyKey('refund', jobId) },
     )

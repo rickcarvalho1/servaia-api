@@ -183,14 +183,6 @@ export function buildQuickBooksExport(params: {
       const refundDate = payment.refunded_at ? usDate(payment.refunded_at, params.timeZone) : date
       journalRows.push([`${invoiceNumber}-REF`, refundDate, 'Sales', `Refund ${invoiceNumber}`, money(refundAmount), ''])
       journalRows.push([`${invoiceNumber}-REF`, refundDate, 'Servaia Clearing', `Refund ${invoiceNumber}`, '', money(refundAmount)])
-      if (feeAmount === 0) {
-        const originalFee = feeForPayment({ ...payment, payment_status: 'charged', amount_refunded: 0 })
-        if (originalFee.cents > 0) {
-          const feeBack = originalFee.cents / 100
-          journalRows.push([`${invoiceNumber}-FEEBACK`, refundDate, 'Servaia Clearing', `Fee returned ${invoiceNumber}`, money(feeBack), ''])
-          journalRows.push([`${invoiceNumber}-FEEBACK`, refundDate, 'Servaia Fees', `Fee returned ${invoiceNumber}`, '', money(feeBack)])
-        }
-      }
     }
   }
 

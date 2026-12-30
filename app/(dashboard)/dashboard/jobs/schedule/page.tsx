@@ -149,7 +149,7 @@ function ScheduleJobForm() {
             </label>
           )}
           {repeat !== 'never' && (
-            <label className="block text-sm">End date
+            <label className="block text-sm">End date <span className="sv-muted">optional</span>
               <input className="sv-input mt-1" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </label>
           )}

@@ -191,7 +191,7 @@ export async function sendDailyOwnerSummaries(_dayKey?: string) {
   for (const company of companies || []) {
     if ((company.payment_notice || 'daily') !== 'daily' || !company.owner_email) continue
     const timeZone = resolveTimeZone(company.timezone)
-    const dayKey = todayKey(timeZone)
+    const dayKey = addDaysKey(todayKey(timeZone), -1)
     const start = startOfZonedDay(dayKey, timeZone).toISOString()
     const end = startOfZonedDay(addDaysKey(dayKey, 1), timeZone).toISOString()
     const { data: rows } = await admin

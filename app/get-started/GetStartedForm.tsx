@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import ServaiaLogo from '@/components/ui/ServaiaLogo'
 
 const INDUSTRIES = [
   'HVAC',
@@ -117,6 +118,7 @@ export default function GetStartedForm() {
     <div className="min-h-screen bg-[#0E1117] text-white px-4 py-12" style={{ backgroundImage: 'linear-gradient(rgba(79,142,247,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(79,142,247,0.04) 1px, transparent 1px)', backgroundSize: '56px 56px' }}>
       <div className="mx-auto max-w-3xl">
         <div className="mb-10 text-center">
+          <div className="mb-4 flex justify-center"><ServaiaLogo variant="white" /></div>
           <p className="text-sm uppercase tracking-[0.35em] text-blue-300/70">Get started free</p>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight">Get started with Servaia</h1>
           <p className="mt-3 text-base text-slate-300">No monthly fee. No contract.</p>

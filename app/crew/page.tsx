@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import ServaiaLogo from '@/components/ui/ServaiaLogo'
 import MarkPaidForm from '@/components/ui/MarkPaidForm'
 import CardLinkShare from '@/components/ui/CardLinkShare'
 import { remainingBalance } from '@/lib/offline-payments'
@@ -154,6 +155,7 @@ export default function CrewPage() {
 
   return (
     <div className="sv-page space-y-3">
+      <ServaiaLogo />
       <h1 className="sv-title">Today</h1>
       {jobs.length === 0 && <p className="sv-empty">No jobs today.</p>}
       {jobs.map((job) => (

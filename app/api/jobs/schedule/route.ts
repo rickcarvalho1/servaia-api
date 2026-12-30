@@ -10,6 +10,8 @@ export async function PUT() {
   const auth = await requireBusinessMember()
   if (!auth.ok) return auth.response
   const { generateSeriesVisits } = await import('@/lib/visit-series-server')
+  // Generation is limited to the signed-in member's business. The unique
+  // series/date index makes a concurrent cron run skip visits already created.
   const result = await generateSeriesVisits(auth.membership.businessId)
   return NextResponse.json(result)
 }

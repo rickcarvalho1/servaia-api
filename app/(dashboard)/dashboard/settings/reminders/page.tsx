@@ -11,6 +11,7 @@ export default function ReminderSettingsPage() {
   const [sms, setSms] = useState(false)
   const [onTheWay, setOnTheWay] = useState(true)
   const [saved, setSaved] = useState(false)
+  const [smsEnabled, setSmsEnabled] = useState(false)
 
   useEffect(() => {
     async function load() {
@@ -23,6 +24,8 @@ export default function ReminderSettingsPage() {
       setReminders(company?.day_before_reminders !== false)
       setSms(Boolean(company?.sms_reminders_enabled))
       setOnTheWay(company?.on_the_way_enabled !== false)
+      const flags = await fetch('/api/settings/reminders').then((res) => res.ok ? res.json() : null)
+      setSmsEnabled(Boolean(flags?.smsEnabled))
     }
     load()
   }, [])
@@ -30,7 +33,7 @@ export default function ReminderSettingsPage() {
   async function save() {
     await supabase.from('service_companies').update({
       day_before_reminders: reminders,
-      sms_reminders_enabled: sms,
+      sms_reminders_enabled: smsEnabled ? sms : false,
       on_the_way_enabled: onTheWay,
     }).eq('id', businessId)
     setSaved(true)
@@ -42,7 +45,9 @@ export default function ReminderSettingsPage() {
       <h1 className="sv-title">Reminders</h1>
       <div className="sv-card space-y-3">
         <label className="flex items-center justify-between gap-3"><span>Day-before reminder</span><input type="checkbox" checked={reminders} onChange={(e) => setReminders(e.target.checked)} /></label>
-        <label className="flex items-center justify-between gap-3"><span>SMS reminders</span><input type="checkbox" checked={sms} onChange={(e) => setSms(e.target.checked)} /></label>
+        {smsEnabled && (
+          <label className="flex items-center justify-between gap-3"><span>SMS reminders</span><input type="checkbox" checked={sms} onChange={(e) => setSms(e.target.checked)} /></label>
+        )}
         <label className="flex items-center justify-between gap-3"><span>On the way</span><input type="checkbox" checked={onTheWay} onChange={(e) => setOnTheWay(e.target.checked)} /></label>
         <button className="sv-btn sv-btn-primary w-full" onClick={save}>Save</button>
         {saved && <p>Saved.</p>}

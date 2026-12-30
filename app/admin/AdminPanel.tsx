@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import type { AdminDashboardData } from '@/lib/admin-data'
+import ServaiaLogo from '@/components/ui/ServaiaLogo'
 import {
   feeSourceLabel,
   formatUsdFromCents,
@@ -41,6 +42,7 @@ export default function AdminPanel({
     <div className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
         <header className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-3"><ServaiaLogo /></div>
           <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Owner admin</p>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Who needs help, and how Servaia is doing

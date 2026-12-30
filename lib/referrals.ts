@@ -324,14 +324,14 @@ export async function maybeRewardReferral(businessId: string, paymentId: string,
     await sendEmail({
       to: referrer.owner_email,
       subject: 'You earned a free month of Pro',
-      html: `<p>You earned a free month of Pro — ${referredName} just got paid with Servaia.</p><p>Rick Carvalho, Founder</p>`,
+      html: `${(await import('@/lib/owner-email')).ownerEmailHtml(`<p>You earned a free month of Pro — ${referredName} just got paid with Servaia.</p><p>Rick Carvalho, Founder</p>`)}`,
     })
   }
   if (!skipSend() && referred?.owner_email) {
     await sendEmail({
       to: referred.owner_email,
       subject: 'Your free month of Pro is on',
-      html: `<p>Your free month of Pro is on.</p><p>Rick Carvalho, Founder</p>`,
+      html: `${(await import('@/lib/owner-email')).ownerEmailHtml(`<p>Your free month of Pro is on.</p><p>Rick Carvalho, Founder</p>`)}`,
     })
   }
   return { rewarded: true, referrerCapped: capHit }

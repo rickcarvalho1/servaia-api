@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/server'
 import twilio from 'twilio'
 import { Resend } from 'resend'
 import { getFromEmail, getSupportEmail } from '@/lib/email'
+import { ownerEmailHtml } from '@/lib/owner-email'
 
 function getTwilioClient() { return twilio(process.env.TWILIO_ACCOUNT_SID!, process.env.TWILIO_AUTH_TOKEN!) }
 function getResend() { return new Resend(process.env.RESEND_API_KEY!) }
@@ -41,7 +42,7 @@ const DAY8_MESSAGE = `Last one from me [firstName] — servaiapay.com if you eve
 function getDay5Email(firstName: string, industry: string, subject: string) {
   return {
     subject,
-    html: `
+    html: ownerEmailHtml(`
       <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; color: #1a1a1a;">
         <p>Hey ${firstName},</p>
         <p>I reached out a few days ago about Servaia — wanted to follow up with a bit more context.</p>
@@ -61,7 +62,7 @@ function getDay5Email(firstName: string, industry: string, subject: string) {
         <p>Or book a 10-minute demo: <a href="https://calendly.com/rick-servaiapay">calendly.com/rick-servaiapay</a></p>
         <p>— Rick<br>Founder, Servaia</p>
       </div>
-    `
+    `)
   }
 }
 

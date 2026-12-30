@@ -1,3 +1,5 @@
+import { ownerEmailHtml } from '@/lib/owner-email'
+
 export type ReceiptKind = 'card' | 'offline' | 'refund'
 
 export type ReceiptInput = {
@@ -55,7 +57,7 @@ export function receiptEmailHtml(input: ReceiptInput): string {
       ${input.tipUrl ? `<p style="margin:0 0 12px;"><a href="${input.tipUrl}">Add a tip?</a></p>` : ''}
       ${input.policyLine ? `<p style="margin:0 0 12px;color:#5c6370;">${input.policyLine}</p>` : ''}
       <p style="margin:0;color:#5c6370;font-size:13px;">Questions? Contact ${input.businessName}.</p>
-      <p style="margin:24px 0 0;color:#8a8a8a;font-size:12px;text-align:center;">Powered by Servaia</p>
+      <p style="margin:24px 0 0;text-align:center;"><img src="https://servaiapay.com/logo-icon-32.png" alt="Powered by Servaia" width="16" height="16" style="vertical-align:middle;" /> <span style="color:#8a8a8a;font-size:12px;">Powered by Servaia</span></p>
     </div>
   </body></html>`
 }
@@ -63,27 +65,27 @@ export function receiptEmailHtml(input: ReceiptInput): string {
 export function ownerFailedEmail(customerName: string, amount: string, reason: string, willRetry = false): { subject: string; html: string } {
   return {
     subject: `Payment failed: ${customerName}, $${amount}`,
-    html: `<p>The $${amount} payment for ${customerName} did not go through.</p><p>The card company said: ${reason}.</p><p>${willRetry ? 'Servaia will try the card again. You can also ask the customer to save a new card.' : 'Ask the customer to save a new card, or mark the job paid if they paid another way.'}</p><p>This email did not change the payment status.</p>`,
+    html: ownerEmailHtml(`<p>The $${amount} payment for ${customerName} did not go through.</p><p>The card company said: ${reason}.</p><p>${willRetry ? 'Servaia will try the card again. You can also ask the customer to save a new card.' : 'Ask the customer to save a new card, or mark the job paid if they paid another way.'}</p><p>This email did not change the payment status.</p>`),
   }
 }
 
 export function ownerDisputeEmail(customerName: string, amount: string): { subject: string; html: string } {
   return {
     subject: `Dispute opened: ${customerName}, $${amount}`,
-    html: `<p>${customerName} disputed a $${amount} payment with their card company.</p><p>Open the job in Servaia and gather the receipt, the work notes, and any photos. Reply to the dispute from your Stripe account before the deadline Stripe shows.</p>`,
+    html: ownerEmailHtml(`<p>${customerName} disputed a $${amount} payment with their card company.</p><p>Open the job in Servaia and gather the receipt, the work notes, and any photos. Reply to the dispute from your Stripe account before the deadline Stripe shows.</p>`),
   }
 }
 
 export function ownerDailySummary(businessName: string, lines: string[], total: string): { subject: string; html: string } {
   return {
-    subject: `${businessName}: payments today — $${total}`,
-    html: `<p>Here are today's payments for ${businessName}.</p><ul>${lines.map((line) => `<li>${line}</li>`).join('')}</ul><p>Total received: $${total}</p>`,
+    subject: `${businessName}: payments yesterday — $${total}`,
+    html: ownerEmailHtml(`<p>Here are yesterday's payments for ${businessName}.</p><ul>${lines.map((line) => `<li>${line}</li>`).join('')}</ul><p>Total received: $${total}</p>`),
   }
 }
 
 export function ownerEachPayment(businessName: string, customerName: string, amount: string): { subject: string; html: string } {
   return {
     subject: `${businessName} received $${amount} from ${customerName}`,
-    html: `<p>${customerName} paid $${amount}.</p>`,
+    html: ownerEmailHtml(`<p>${customerName} paid $${amount}.</p>`),
   }
 }

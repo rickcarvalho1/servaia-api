@@ -1,10 +1,12 @@
 import Link from 'next/link'
+import ServaiaLogo from '@/components/ui/ServaiaLogo'
 
 export default function TermsPage() {
   return (
     <div className="min-h-screen bg-[#0E1117] text-white px-4 py-16">
       <div className="mx-auto max-w-4xl rounded-[28px] border border-white/10 bg-white/5 p-10 shadow-xl shadow-black/20 backdrop-blur-md">
         <div className="space-y-4">
+          <ServaiaLogo variant="white" />
           <h1 className="text-4xl font-semibold">Terms of Service</h1>
           <p className="text-slate-300">These terms govern your use of Servaia and our service offering.</p>
         </div>
@@ -13,7 +15,7 @@ export default function TermsPage() {
           <div>
             <h2 className="text-xl font-semibold">Pricing</h2>
             <p className="mt-3 leading-8 text-slate-300">Servaia has a Free plan and a paid plan, Servaia Pro. The Free plan is $0 per month and includes up to 10 customers. Servaia Pro is $99 per month, billed monthly until you cancel, and includes unlimited customers and additional features.</p>
-            <p className="mt-3 leading-8 text-slate-300">On either plan, each card payment you collect has a fee of 3.5% + $0.30. On Pro, each bank (ACH) payment has a fee of 1% + $0.50. Fees come out of your payout and are not added to your customer's total. If a job is paid in more than one charge, such as a deposit and a final balance, the fee applies to each charge.</p>
+            <p className="mt-3 leading-8 text-slate-300">On either plan, each card payment you collect has a fee of 3.5% + $0.30. On Pro, each bank (ACH) payment has a fee of 1% + $0.50. Fees come out of your payout and are not added to your customer's total. If a job is paid in more than one charge, such as a deposit and a final balance, the fee applies to each charge. Processing fees are not returned when you refund a payment.</p>
           </div>
 
           <div>

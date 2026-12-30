@@ -1,7 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/server'
 import { sendEmail, sendSMS } from '@/lib/notifications'
 import { formatBusinessTime, resolveTimeZone, todayKey, addDaysKey } from '@/lib/timezone'
-import { chooseCustomerChannel, onTheWayMessage, reminderMessage, smsMonthKey, SMS_MONTHLY_CAP } from '@/lib/visit-messages'
+import { chooseCustomerChannel, deliverVisitMessage, onTheWayMessage, reminderMessage, smsIsEnabled, smsMonthKey, SMS_MONTHLY_CAP } from '@/lib/visit-messages'
 
 function skipSend() {
   return process.env.NODE_ENV !== 'production' || process.env.SERVAIA_SKIP_SEND === '1' || process.env.LOCAL_FAKE_DATA === '1'
@@ -33,8 +33,13 @@ export async function sendVisitMessage(params: {
   minutes?: number | null
 }) {
   const admin = createAdminClient()
-  const { data: existing } = await admin.from('visit_messages').select('id, channel, body').eq('payment_id', params.paymentId).eq('kind', params.kind).maybeSingle()
-  if (existing) return { ok: true as const, already: true, channel: existing.channel, body: existing.body }
+  const { data: existing } = await admin.from('visit_messages').select('id, channel, body, created_at').eq('payment_id', params.paymentId).eq('kind', params.kind).maybeSingle()
+  if (existing && existing.channel !== 'pending') return { ok: true as const, already: true, channel: existing.channel, body: existing.body }
+  if (existing?.channel === 'pending') {
+    const age = Date.now() - new Date(existing.created_at || 0).getTime()
+    if (age < 2 * 60 * 1000) return { ok: false as const, error: 'That message is already being sent.' }
+    await admin.from('visit_messages').delete().eq('id', existing.id).eq('channel', 'pending')
+  }
 
   const { data: job } = await admin
     .from('payments')
@@ -66,31 +71,51 @@ export async function sendVisitMessage(params: {
     ? reminderMessage(businessName, formatBusinessTime(job.scheduled_for, timeZone))
     : onTheWayMessage(businessName, params.minutes)
   const usage = await usageFor(job.business_id)
-  const allowSms = params.kind === 'on_the_way' || company?.sms_reminders_enabled === true
-  const choice = chooseCustomerChannel(customer || {}, { allowSms, smsCount: usage.smsCount, smsCap: SMS_MONTHLY_CAP })
+  const allowSms = smsIsEnabled() && (params.kind === 'on_the_way' || company?.sms_reminders_enabled === true)
+  const choice = chooseCustomerChannel(customer || {}, { allowSms, smsCount: usage.smsCount, smsCap: SMS_MONTHLY_CAP, smsEnabled: smsIsEnabled() })
 
   if (!choice.channel) {
     return { ok: false as const, error: choice.reason || 'No phone with text permission or email is on file for this customer.', channel: 'none' as const }
   }
 
-  if (!skipSend()) {
-    if (choice.channel === 'sms' && customer?.phone) await sendSMS({ to: customer.phone, body })
-    if (choice.channel === 'email' && customer?.email) {
-      await sendEmail({ to: customer.email, subject: params.kind === 'reminder' ? 'Visit reminder' : 'On the way', html: `<p>${body}</p>` })
-    }
-  }
-
-  const { error } = await admin.from('visit_messages').insert({
+  const { data: claimed, error: claimError } = await admin.from('visit_messages').insert({
     business_id: job.business_id,
     payment_id: job.id,
     kind: params.kind,
-    channel: choice.channel,
+    channel: 'pending',
     body,
-  })
-  if (error) return { ok: true as const, already: true, channel: choice.channel, body }
-  if (choice.channel === 'sms') await bumpUsage(job.business_id, 'sms_count')
-  if (choice.fallback) await bumpUsage(job.business_id, 'email_fallback_count')
-  return { ok: true as const, already: false, channel: choice.channel, body, fallback: choice.fallback }
+  }).select('id').maybeSingle()
+  if (claimError || !claimed) {
+    const { data: raced } = await admin.from('visit_messages').select('channel, body').eq('payment_id', job.id).eq('kind', params.kind).maybeSingle()
+    if (raced && raced.channel !== 'pending') return { ok: true as const, already: true, channel: raced.channel, body: raced.body }
+    return { ok: false as const, error: 'That message is already being sent.' }
+  }
+
+  const subject = params.kind === 'reminder' ? 'Visit reminder' : 'On the way'
+  let delivered: { delivered: boolean; channel: 'sms' | 'email' | null; fallback: boolean }
+  if (skipSend()) {
+    delivered = { delivered: true, channel: choice.channel, fallback: choice.fallback }
+  } else {
+    delivered = await deliverVisitMessage({
+      channel: choice.channel,
+      phone: customer?.phone,
+      email: customer?.email,
+      body,
+      subject,
+      sendSms: sendSMS,
+      sendEmail: sendEmail,
+    })
+  }
+
+  if (!delivered.delivered || !delivered.channel) {
+    await admin.from('visit_messages').delete().eq('id', claimed.id)
+    return { ok: false as const, error: 'Could not send that message.' }
+  }
+
+  await admin.from('visit_messages').update({ channel: delivered.channel }).eq('id', claimed.id)
+  if (delivered.channel === 'sms') await bumpUsage(job.business_id, 'sms_count')
+  if (delivered.fallback || choice.fallback) await bumpUsage(job.business_id, 'email_fallback_count')
+  return { ok: true as const, already: false, channel: delivered.channel, body, fallback: delivered.fallback || choice.fallback }
 }
 
 export async function sendDueReminders(now = new Date()) {

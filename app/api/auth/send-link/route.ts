@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
           html: `
             <div style="font-family: -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 40px 24px; background: #fff;">
               <div style="text-align: center; margin-bottom: 32px;">
-                <h1 style="font-size: 24px; font-weight: 800; color: #0E1117; margin: 0;">Servaia</h1>
+                <h1 style="font-size: 24px; font-weight: 800; color: #0E1117; margin: 0;">${businessName}</h1>
               </div>
               <h2 style="font-size: 20px; font-weight: 700; color: #0E1117; margin-bottom: 8px;">
                 Hi ${customerName},

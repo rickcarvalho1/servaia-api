@@ -778,7 +778,7 @@ export async function refundQuoteDeposit(admin: Admin, quoteId: string, business
     {
       payment_intent: quote.deposit_payment_intent_id,
       reverse_transfer: true,
-      refund_application_fee: true,
+      refund_application_fee: false,
     },
     { idempotencyKey: quoteChargeKey('refund-deposit', quote.id) },
   )

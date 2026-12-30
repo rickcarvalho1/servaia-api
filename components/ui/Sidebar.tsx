@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import type { AppUser } from '@/types'
+import ServaiaLogo from '@/components/ui/ServaiaLogo'
 
 const NAV = [
   { href: '/dashboard', label: 'Home' },
@@ -29,9 +30,12 @@ export default function Sidebar({ user }: { user: AppUser }) {
   return (
     <>
       <aside className="hidden lg:flex w-56 flex-col border-r border-[var(--line)] bg-white">
-        <div className="px-5 py-6 flex items-center gap-3">
-          {user.logoUrl ? <img src={user.logoUrl} alt="" className="h-8 w-8 rounded object-cover" /> : null}
-          <div className="font-semibold truncate">{user.businessName}</div>
+        <div className="px-5 py-6 space-y-3">
+          <ServaiaLogo />
+          <div className="flex items-center gap-3">
+            {user.logoUrl ? <img src={user.logoUrl} alt="" className="h-8 w-8 rounded object-cover" /> : null}
+            <div className="font-semibold truncate">{user.businessName}</div>
+          </div>
         </div>
         <nav className="flex-1 px-3 space-y-1">
           {items.map((item) => {

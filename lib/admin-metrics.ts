@@ -358,7 +358,13 @@ export function totalsFromEvents(
     if (event.kind === 'success') {
       totals = addSuccessfulCharge(totals, event.amountCents, event.fees)
     } else {
-      totals = { ...totals, refundCount: totals.refundCount + 1 }
+      totals = {
+        ...totals,
+        feesCollectedCents: totals.feesCollectedCents + event.fees.collectedCents,
+        feesAfterStripeCents: totals.feesAfterStripeCents + event.fees.afterStripeCents,
+        feeSource: mergeFeeSource(totals.feeSource === 'estimate' && totals.successfulCount === 0 && totals.refundCount === 0 ? null : totals.feeSource, event.fees.source),
+        refundCount: totals.refundCount + 1,
+      }
     }
   }
   if (totals.successfulCount === 0 && totals.refundCount === 0) {

@@ -15,6 +15,7 @@ export default function QuoteDetailPage() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirmRefund, setConfirmRefund] = useState(false)
 
   async function load() {
     const res = await fetch(`/api/quotes/${quoteId}`)
@@ -91,14 +92,18 @@ export default function QuoteDetailPage() {
             <span>{money(Math.round(Number(line.quantity) * line.unit_price_cents))}</span>
           </div>
         ))}
-        <div className="border-t border-[var(--line)] pt-3 flex justify-between text-sm">
-          <span>Deposit</span>
-          <span>{money(quote.deposit_cents)} · {quote.deposit_status}</span>
-        </div>
-        <div className="flex justify-between text-sm font-semibold">
-          <span>Remaining after deposit</span>
-          <span>{money(Math.max(0, quote.total_cents - (quote.deposit_status === 'paid' ? quote.deposit_cents : 0)))}</span>
-        </div>
+        {Number(quote.deposit_cents) > 0 && (
+          <>
+            <div className="border-t border-[var(--line)] pt-3 flex justify-between text-sm">
+              <span>Deposit</span>
+              <span>{money(quote.deposit_cents)} · {quote.deposit_status}</span>
+            </div>
+            <div className="flex justify-between text-sm font-semibold">
+              <span>Remaining after deposit</span>
+              <span>{money(Math.max(0, quote.total_cents - (quote.deposit_status === 'paid' ? quote.deposit_cents : 0)))}</span>
+            </div>
+          </>
+        )}
         {quote.notes && <p className="sv-muted text-sm pt-2">{quote.notes}</p>}
       </div>
 
@@ -108,10 +113,19 @@ export default function QuoteDetailPage() {
             {quote.status === 'sent' ? 'Resend link' : 'Send quote'}
           </button>
         )}
-        {quote.deposit_status === 'paid' && (
-          <button onClick={refundDeposit} disabled={busy} className="sv-btn sv-btn-secondary w-full">
+        {quote.deposit_status === 'paid' && !confirmRefund && (
+          <button onClick={() => setConfirmRefund(true)} disabled={busy} className="sv-btn sv-btn-secondary w-full">
             Refund deposit
           </button>
+        )}
+        {quote.deposit_status === 'paid' && confirmRefund && (
+          <div className="sv-card space-y-3">
+            <p className="font-semibold">Refund the deposit?</p>
+            <p className="sv-muted text-sm">This sends the deposit back to the customer.</p>
+            <p className="sv-muted text-sm">The original processing fee isn't returned.</p>
+            <button onClick={refundDeposit} disabled={busy} className="sv-btn sv-btn-primary w-full">{busy ? 'Refunding…' : 'Confirm refund'}</button>
+            <button onClick={() => setConfirmRefund(false)} className="sv-btn sv-btn-secondary w-full">Cancel</button>
+          </div>
         )}
         {quote.status === 'approved' && quote.job_id && (
           <>

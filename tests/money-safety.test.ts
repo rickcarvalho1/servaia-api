@@ -28,10 +28,10 @@ describe('report math', () => {
     expect(report.sales.grossSales).toBe(110)
     expect(report.sales.refunds).toBe(20)
     expect(report.sales.netSales).toBe(90)
-    expect(report.sales.processingFees).toBe(2.05)
+    expect(report.sales.processingFees).toBe(3.05)
     expect(report.sales.totalCollected).toBe(90)
-    expect(report.sales.netTotal).toBe(87.95)
-    expect(report.sales.afterFees).toBe(87.95)
+    expect(report.sales.netTotal).toBe(86.95)
+    expect(report.sales.afterFees).toBe(86.95)
     expect(report.sales.summaryMethods).toEqual([
       { name: 'Card', amount: 50 },
       { name: 'Cash', amount: 40 },
@@ -59,7 +59,7 @@ describe('report math', () => {
       { name: 'Cash', amount: 40 },
       { name: 'Check', amount: 30 },
     ])
-    expect(report.sales.processingFees).toBeCloseTo(2.85 + 1.5, 2)
+    expect(report.sales.processingFees).toBeCloseTo(3.8 + 1.5, 2)
     expect(report.sales.netTotal).toBeCloseTo(245 - report.sales.processingFees, 2)
     expect(report.sales.summaryMethods.reduce((sum, row) => sum + row.amount, 0)).toBe(report.sales.totalCollected)
   })

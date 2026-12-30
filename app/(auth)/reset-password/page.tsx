@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import ServaiaLogo from '@/components/ui/ServaiaLogo'
 
 export default function ResetPasswordPage() {
   const supabase = createClient()
@@ -69,7 +70,7 @@ export default function ResetPasswordPage() {
         <div className="text-center mb-10">
           <h1 
               className="text-4xl font-bold text-white tracking-tight mb-2">
-            Servaia
+            <ServaiaLogo variant="white" />
           </h1>
           <p className="text-sm text-white/40 tracking-widest uppercase">Payment Platform</p>
         </div>

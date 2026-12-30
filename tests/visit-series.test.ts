@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chooseCustomerChannel, onTheWayMessage, reminderMessage, SMS_MONTHLY_CAP } from '../lib/visit-messages'
+import { chooseCustomerChannel, deliverVisitMessage, escapeHtml, onTheWayMessage, reminderMessage, smsIsEnabled, visitEmailHtml, SMS_MONTHLY_CAP } from '../lib/visit-messages'
 import { doubleChargeWarning, nextVisitDate, seriesPriceAtCompletion, visitDatesInHorizon, visitScheduledFor } from '../lib/visit-series'
 import { zonedLocalToIso, zonedDateKey, formatBusinessTime } from '../lib/timezone'
 
@@ -70,9 +70,51 @@ describe('visit messages', () => {
   })
 
   it('texts only when the customer opted in, otherwise emails, and falls back at the cap', () => {
-    expect(chooseCustomerChannel({ phone: '555', sms_opt_in: true, email: 'a@example.test' }, { allowSms: true, smsCount: 0 }).channel).toBe('sms')
-    expect(chooseCustomerChannel({ phone: '555', sms_opt_in: false, email: 'a@example.test' }, { allowSms: true, smsCount: 0 }).channel).toBe('email')
-    expect(chooseCustomerChannel({ phone: '555', sms_opt_in: true, email: 'a@example.test' }, { allowSms: true, smsCount: SMS_MONTHLY_CAP })).toMatchObject({ channel: 'email', fallback: true })
-    expect(chooseCustomerChannel({ phone: '555', sms_opt_in: false }, { allowSms: true, smsCount: 0 }).channel).toBeNull()
+    expect(chooseCustomerChannel({ phone: '555', sms_opt_in: true, email: 'a@example.test' }, { allowSms: true, smsCount: 0, smsEnabled: true }).channel).toBe('sms')
+    expect(chooseCustomerChannel({ phone: '555', sms_opt_in: false, email: 'a@example.test' }, { allowSms: true, smsCount: 0, smsEnabled: true }).channel).toBe('email')
+    expect(chooseCustomerChannel({ phone: '555', sms_opt_in: true, email: 'a@example.test' }, { allowSms: true, smsCount: SMS_MONTHLY_CAP, smsEnabled: true })).toMatchObject({ channel: 'email', fallback: true })
+    expect(chooseCustomerChannel({ phone: '555', sms_opt_in: false }, { allowSms: true, smsCount: 0, smsEnabled: true }).channel).toBeNull()
+    expect(chooseCustomerChannel({ phone: '555', sms_opt_in: true, email: 'a@example.test' }, { allowSms: true, smsCount: 0, smsEnabled: false }).channel).toBe('email')
+  })
+
+  it('keeps SMS off unless SMS_ENABLED is set, escapes email bodies, and falls back when texting fails', async () => {
+    expect(smsIsEnabled(undefined)).toBe(false)
+    expect(smsIsEnabled('')).toBe(false)
+    expect(smsIsEnabled('true')).toBe(true)
+    expect(escapeHtml('<b>A & B</b>')).toBe('&lt;b&gt;A &amp; B&lt;/b&gt;')
+    expect(visitEmailHtml('Maple <Lawn>')).toBe('<p>Maple &lt;Lawn&gt;</p>')
+
+    const failedSms = await deliverVisitMessage({
+      channel: 'sms',
+      phone: '555',
+      email: 'a@example.test',
+      body: 'On the way',
+      subject: 'On the way',
+      sendSms: async () => ({ success: false }),
+      sendEmail: async () => ({ success: true }),
+    })
+    expect(failedSms).toEqual({ delivered: true, channel: 'email', fallback: true })
+
+    const thrownSms = await deliverVisitMessage({
+      channel: 'sms',
+      phone: '555',
+      email: 'a@example.test',
+      body: 'On the way',
+      subject: 'On the way',
+      sendSms: async () => { throw new Error('Twilio down') },
+      sendEmail: async () => ({ success: true }),
+    })
+    expect(thrownSms.channel).toBe('email')
+
+    const nowhere = await deliverVisitMessage({
+      channel: 'sms',
+      phone: '555',
+      email: null,
+      body: 'On the way',
+      subject: 'On the way',
+      sendSms: async () => ({ success: false }),
+      sendEmail: async () => ({ success: true }),
+    })
+    expect(nowhere.delivered).toBe(false)
   })
 })

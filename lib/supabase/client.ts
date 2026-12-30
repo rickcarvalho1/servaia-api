@@ -13,6 +13,7 @@ function createBrowserPreviewClient() {
       lte: (...args: any[]) => { steps.push({ method: 'lte', args }); return query },
       lt: (...args: any[]) => { steps.push({ method: 'lt', args }); return query },
       gt: (...args: any[]) => { steps.push({ method: 'gt', args }); return query },
+      is: (...args: any[]) => { steps.push({ method: 'is', args }); return query },
       order: (...args: any[]) => { steps.push({ method: 'order', args }); return query },
       limit: (...args: any[]) => { steps.push({ method: 'limit', args }); return query },
       range: (...args: any[]) => { steps.push({ method: 'range', args }); return query },

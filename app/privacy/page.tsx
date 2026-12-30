@@ -1,10 +1,12 @@
 import Link from 'next/link'
+import ServaiaLogo from '@/components/ui/ServaiaLogo'
 
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-[#0E1117] text-white px-4 py-16">
       <div className="mx-auto max-w-4xl rounded-[28px] border border-white/10 bg-white/5 p-10 shadow-xl shadow-black/20 backdrop-blur-md">
         <div className="space-y-4">
+          <ServaiaLogo variant="white" />
           <h1 className="text-4xl font-semibold">Privacy Policy</h1>
           <p className="text-slate-300">Servaia is committed to protecting your privacy and handling your data responsibly.</p>
         </div>

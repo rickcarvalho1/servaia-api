@@ -231,8 +231,7 @@ export default function PublicQuotePage() {
     <div className="min-h-screen bg-gray-50 flex items-start sm:items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
-          <span className="text-lg font-bold tracking-tight text-[var(--foreground)]">Servaia</span>
-          <span className="ml-1 text-lg font-light text-gray-400">Pay</span>
+          <img src="/logo-icon-192.png" alt="Powered by Servaia" className="mx-auto h-6 w-6" />
         </div>
         <div className="rounded-2xl bg-white shadow-sm border border-gray-100 px-5 py-7 sm:px-6">
           {state === 'loading' && <p className="text-sm text-gray-400 text-center py-8">Loading quote…</p>}

@@ -203,23 +203,17 @@ export function feeForPayment(payment: ReportPayment): { cents: number; estimate
   if (!CARD_OK.has(String(payment.payment_status || '')) && payment.payment_status !== 'refunded') {
     return { cents: 0, estimated: false }
   }
-  const received = receivedAmount(payment)
-  const refunded = refundedAmount(payment)
-  if (received > 0 && refunded + 0.001 >= received) {
-    return { cents: 0, estimated: false }
-  }
   if (payment.payment_status === 'manual_collection') return { cents: 0, estimated: false }
   const stored = storedFeeCents(payment)
-  const keptRatio = received > 0 ? Math.max(0, 1 - refunded / received) : 1
-  if (stored != null) return { cents: Math.round(stored * keptRatio), estimated: false }
+  if (stored != null) return { cents: stored, estimated: false }
   const amountCents = dollarsToCents(paymentAmount(payment))
   if (isAchPaymentMethod(payment.payment_method_type)) {
-    return { cents: Math.round(calculateAchCharge(amountCents).applicationFeeCents * keptRatio), estimated: true }
+    return { cents: calculateAchCharge(amountCents).applicationFeeCents, estimated: true }
   }
   if (payment.customers?.payment_method === 'cash_check' || payment.customers?.payment_method === 'invoice') {
     return { cents: 0, estimated: false }
   }
-  return { cents: Math.round(calculateApplicationFeeCents(amountCents) * keptRatio), estimated: true }
+  return { cents: calculateApplicationFeeCents(amountCents), estimated: true }
 }
 
 export function methodLabel(payment: ReportPayment): string {

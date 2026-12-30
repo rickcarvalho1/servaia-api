@@ -44,6 +44,7 @@ function store(): Record<string, Row[]> {
     job.created_at = `${nyToday}T12:00:00.000Z`
   }
   const paidCard = (db.payments || []).find((row) => row.id === 'job-paid-card')
+  if (paidCard && !paidCard.stripe_charge_id) paidCard.stripe_charge_id = 'pi_fake_paid_card'
   if (paidCard && paidCard.tip_amount == null) {
     paidCard.tip_amount = 10
     paidCard.tip_crew_member = 'Casey Crew'
@@ -51,6 +52,14 @@ function store(): Record<string, Row[]> {
   if (!(db.payments || []).some((row) => row.id === 'job-cancelled-fee')) {
     const cancelled = fresh.payments.find((row) => row.id === 'job-cancelled-fee')
     if (cancelled) db.payments = [...(db.payments || []), cancelled]
+  }
+  const joeToday = (db.payments || []).find((row) => row.id === 'job-today-joe')
+  if (joeToday && !joeToday.series_id) {
+    joeToday.series_id = 'series-joe-weekly'
+    joeToday.occurrence_date = String(joeToday.scheduled_for || '').slice(0, 10)
+  }
+  if (!(db.visit_series || []).some((row) => row.id === 'series-joe-weekly')) {
+    db.visit_series = [...(db.visit_series || []), ...(fresh.visit_series || [])]
   }
   if (!(db.payments || []).some((row) => row.id === 'job-quote-visit')) {
     const quoteJob = fresh.payments.find((row) => row.id === 'job-quote-visit')
@@ -223,6 +232,8 @@ function seed(): Record<string, Row[]> {
         payment_status: 'pending',
         job_status: 'scheduled',
         scheduled_for: `${today}T13:00:00.000Z`,
+        series_id: 'series-joe-weekly',
+        occurrence_date: today,
         assigned_to: 'Casey Crew',
         crew_member: null,
         created_at: `${today}T12:00:00.000Z`,
@@ -269,6 +280,7 @@ function seed(): Record<string, Row[]> {
         completed_at: '2026-12-15T16:00:00.000Z',
         created_at: '2026-12-15T16:00:00.000Z',
         payment_method_type: 'card',
+        stripe_charge_id: 'pi_fake_paid_card',
         tip_amount: 10,
         tip_crew_member: 'Casey Crew',
         customers: { id: 'cust-joe', full_name: 'Joe Fake', payment_method: 'card' },
@@ -417,7 +429,18 @@ function seed(): Record<string, Row[]> {
         quote_line_items: [{ id: 'qli-1', description: 'Mow', quantity: 1, unit_price_cents: 5000 }],
       },
     ],
-    visit_series: [],
+    visit_series: [
+      {
+        id: 'series-joe-weekly',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-joe',
+        frequency: 'weekly',
+        start_date: today,
+        time_local: '08:00',
+        status: 'active',
+        services: [{ serviceId: 'svc-mow', name: 'Mow', price: 50 }],
+      },
+    ],
     visit_messages: [],
     sms_usage_monthly: [],
     job_tips: [],
@@ -438,6 +461,7 @@ function match(row: Row, filters: Array<{ op: string; key: string; value: any }>
     if (filter.op === 'lte') return String(value || '') <= String(filter.value)
     if (filter.op === 'lt') return String(value || '') < String(filter.value)
     if (filter.op === 'gt') return String(value || '') > String(filter.value)
+    if (filter.op === 'is') return filter.value == null ? value == null : value === filter.value
     return true
   })
 }
@@ -455,6 +479,7 @@ class Query {
   wantSingle = false
   wantMaybe = false
   columns = ''
+  duplicateError: string | null = null
 
   constructor(table: string) {
     this.table = table
@@ -468,6 +493,7 @@ class Query {
   lte(key: string, value: any) { this.filters.push({ op: 'lte', key, value }); return this }
   lt(key: string, value: any) { this.filters.push({ op: 'lt', key, value }); return this }
   gt(key: string, value: any) { this.filters.push({ op: 'gt', key, value }); return this }
+  is(key: string, value: any) { this.filters.push({ op: 'is', key, value }); return this }
   order(key: string, opts?: { ascending?: boolean }) { this.orderKey = key; this.ascending = opts?.ascending !== false; return this }
   limit(count: number) { this.limitCount = count; return this }
   range(from: number, to: number) { this.rangeFrom = from; this.rangeTo = to; return this }
@@ -524,9 +550,24 @@ class Query {
             return rows[idx]
           }
         }
+        if (this.table === 'visit_messages') {
+          const duplicate = rows.find((item) => item.payment_id === next.payment_id && item.kind === next.kind)
+          if (duplicate) {
+            this.duplicateError = 'duplicate visit message'
+            return null
+          }
+        }
+        if (this.table === 'payments' && next.series_id && next.occurrence_date) {
+          const duplicate = rows.find((item) => item.series_id === next.series_id && item.occurrence_date === next.occurrence_date)
+          if (duplicate) {
+            this.duplicateError = 'duplicate series visit'
+            return null
+          }
+        }
         rows.push(next)
         return next
       })
+      if (this.duplicateError) return { data: null, error: { message: this.duplicateError } }
       const data = this.wantSingle || this.wantMaybe ? saved[0] : saved
       return { data, error: null }
     }

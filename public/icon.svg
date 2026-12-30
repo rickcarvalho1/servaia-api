@@ -1,7 +1,6 @@
-<svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Navy Square -->
-  <rect width="60" height="60" rx="8" fill="#0E1117"/>
-  
-  <!-- Gold S -->
-  <text x="30" y="40" font-family="serif" font-size="42" font-weight="bold" fill="#E8B84B" text-anchor="middle" dominant-baseline="middle">S</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-32.93 -82.93 365.85 365.85" role="img" aria-label="Servaia"><title>Servaia</title>
+<path d="M26 5H168.775A100 100 0 0 0 168.775 195H26A26 26 0 0 1 0 169V31A26 26 0 0 1 26 5Z" fill="#1DB954"/>
+<rect x="23" y="33" width="62" height="24" rx="12" fill="#111111"/>
+<circle cx="200" cy="100" r="88" fill="none" stroke="#111111" stroke-width="24"/>
+<path d="M160 102L184 126L240 70" fill="none" stroke="#1DB954" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

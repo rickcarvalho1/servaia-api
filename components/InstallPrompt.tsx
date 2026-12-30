@@ -63,7 +63,7 @@ export default function InstallPrompt() {
     <div className="fixed bottom-0 left-0 right-0 z-50 p-4 lg:p-6 lg:max-w-sm lg:left-auto lg:right-6 lg:bottom-6">
       <div className="sv-card shadow-lg">
         <div className="flex items-start gap-4">
-          <img src="/servaia-icon.jpg" alt="Servaia" className="w-12 h-12 rounded-xl flex-shrink-0" />
+          <img src="/logo-icon-192.png" alt="Servaia" className="w-12 h-12 rounded-xl flex-shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-sm mb-0.5">Add Servaia to Home Screen</p>
             <p className="sv-muted text-xs leading-relaxed">

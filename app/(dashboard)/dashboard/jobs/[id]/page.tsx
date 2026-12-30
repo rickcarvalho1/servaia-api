@@ -7,9 +7,11 @@ import JobPaidActions from '@/components/ui/JobPaidActions'
 import JobDoneButton from '@/components/ui/JobDoneButton'
 import CancelJobButton from '@/components/ui/CancelJobButton'
 import VisitActions from '@/components/ui/VisitActions'
+import RefundButton from './RefundButton'
 import JobLiveRefresh from '@/components/ui/JobLiveRefresh'
 import { collectionLabel, remainingBalance } from '@/lib/offline-payments'
 import { formatBusinessDate, formatBusinessTime, resolveTimeZone } from '@/lib/timezone'
+import { repeatPatternLabel } from '@/lib/jobs-board'
 
 function paidLine(job: any, timeZone: string) {
   if (!['paid', 'partial'].includes(job.payment_status)) return collectionLabel(job)
@@ -36,6 +38,10 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
   const customer = job.customers as any
   const services = (job.job_services as any[]) ?? []
   const total = services.reduce((sum: number, line: any) => sum + Number(line.price_charged || 0), 0) || Number(job.amount || 0)
+  const { data: series } = job.series_id
+    ? await supabase.from('visit_series').select('frequency, custom_interval_days').eq('id', job.series_id).maybeSingle()
+    : { data: null }
+  const repeatLabel = repeatPatternLabel(series?.frequency, series?.custom_interval_days)
 
   return (
     <div className="sv-page space-y-4">
@@ -47,6 +53,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         <p>{paidLine(job, timeZone)}</p>
         {job.scheduled_for && <p>{formatBusinessDate(job.scheduled_for, timeZone)} · {formatBusinessTime(job.scheduled_for, timeZone)}</p>}
         {job.assigned_to && <p>{job.assigned_to}</p>}
+        {repeatLabel && <p>{repeatLabel}</p>}
         {customer?.address && <p>{customer.address}</p>}
       </div>
       <div className="sv-card space-y-2">
@@ -63,6 +70,9 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
       {job.payment_status === 'needs_review' && <NeedsReviewCard jobId={job.id} />}
       {['unpaid', 'partial'].includes(job.payment_status) && (
         <MarkPaidForm jobId={job.id} remaining={remainingBalance(job)} />
+      )}
+      {member?.role !== 'tech' && job.stripe_charge_id && job.payment_status !== 'refunded' && ['charged', 'succeeded'].includes(job.payment_status) && (
+        <RefundButton jobId={job.id} stripeChargeId={job.stripe_charge_id} amount={Number(job.amount_received || job.amount || 0)} />
       )}
       <JobPaidActions
         jobId={job.id}

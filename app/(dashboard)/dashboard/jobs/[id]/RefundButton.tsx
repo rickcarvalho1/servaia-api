@@ -43,6 +43,7 @@ export default function RefundButton({
     <div className="sv-card space-y-3">
       <p className="font-semibold">Refund ${amount.toFixed(2)}?</p>
       <p className="sv-muted text-sm">This sends the money back to the customer.</p>
+      <p className="sv-muted text-sm">The original processing fee isn't returned.</p>
       {error && <p className="sv-error">{error}</p>}
       <button onClick={handleRefund} disabled={loading} className="sv-btn sv-btn-primary w-full">{loading ? 'Refunding…' : 'Confirm refund'}</button>
       <button onClick={() => setShowConfirm(false)} className="sv-btn sv-btn-secondary w-full">Cancel</button>

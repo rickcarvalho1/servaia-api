@@ -63,6 +63,11 @@ async function generateOneSeries(series: any) {
       email_sent: false,
     }).select('id').maybeSingle()
     if (error || !job) continue
+    const { data: confirmed } = await admin.from('payments').select('id').eq('series_id', series.id).eq('occurrence_date', date).maybeSingle()
+    if (confirmed?.id && confirmed.id !== job.id) {
+      await admin.from('payments').delete().eq('id', job.id)
+      continue
+    }
     if (services.length) {
       await admin.from('job_services').insert(services.map((line: any) => ({
         job_id: job.id,

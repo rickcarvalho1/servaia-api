@@ -52,7 +52,7 @@ export async function notifyOwnerPayoutsNeeded(businessId: string, detail: strin
     await sendEmail({
       to: company.owner_email,
       subject: 'Connect payouts to get paid',
-      html: `<p>${detail}</p><p>Connect your bank to get paid. Stripe handles this securely. Takes a few minutes.</p>`,
+      html: (await import('@/lib/owner-email')).ownerEmailHtml(`<p>${detail}</p><p>Connect your bank to get paid. Stripe handles this securely. Takes a few minutes.</p>`),
     })
   }
   return { sent: true }
