@@ -1,0 +1,290 @@
+import {
+  calculateAchCharge,
+  calculateApplicationFeeCents,
+  dollarsToCents,
+  isAchPaymentMethod,
+} from '@/lib/fees'
+import {
+  collectedAmount,
+  isCollectedPayment,
+  isUnpaidPayment,
+} from '@/lib/offline-payments'
+import { inDateRange, zonedDateKey } from '@/lib/timezone'
+
+export const REPORT_DEFINITIONS = {
+  collected: 'Money actually received: card or bank charges that went through, plus cash, check, Zelle, Venmo, or other amounts marked paid. Unpaid jobs and jobs that still need review are not counted.',
+  refunds: 'Money sent back to a customer after a completed job.',
+  servaiaFees: 'Servaia fees on card and bank payments. Cash and check have no Servaia fee. If the exact fee was not stored, the amount is estimated from the current fee schedule.',
+  afterFees: 'Collected minus refunds minus Servaia fees.',
+  byService: 'Completed job line items, using the price charged on that job.',
+  byMethod: 'Collected amounts grouped by card, bank, cash/check, or invoice.',
+  topCustomers: 'Customers ranked by collected job amounts in the selected dates.',
+  newCustomers: 'Customers added during the selected dates.',
+  notSeen: 'Customers with no completed job in the last 60 days.',
+  cardsOnFile: 'Customers with a saved card or bank account.',
+  completedJobs: 'Jobs marked done in the selected dates, including cash and check.',
+  averageJob: 'Collected divided by completed jobs.',
+  byCrew: 'Completed jobs grouped by the crew member on the job.',
+  failedPayments: 'Card or bank charges that did not go through.',
+  unpaidInvoices: 'Invoices that are not charged yet.',
+  cashToCollect: 'Completed jobs that are unpaid, partly paid, or still need review.',
+} as const
+
+export type ReportPayment = {
+  id: string
+  amount?: number | string | null
+  payment_status?: string | null
+  job_status?: string | null
+  completed_at?: string | null
+  created_at?: string | null
+  assigned_to?: string | null
+  crew_member?: string | null
+  payment_method_type?: string | null
+  application_fee_cents?: number | string | null
+  platform_fee_cents?: number | string | null
+  application_fee?: number | string | null
+  amount_received?: number | string | null
+  customer_id?: string | null
+  customers?: { id?: string; full_name?: string | null; name?: string | null; payment_method?: string | null; card_status?: string | null } | null
+  job_services?: Array<{ name?: string | null; price_charged?: number | string | null }> | null
+}
+
+export type ReportCustomer = {
+  id: string
+  full_name?: string | null
+  name?: string | null
+  card_status?: string | null
+  payment_method?: string | null
+  created_at?: string | null
+}
+
+export type ReportInvoice = {
+  id: string
+  status?: string | null
+  total_cents?: number | null
+  customer_id?: string | null
+  created_at?: string | null
+}
+
+const CARD_OK = new Set(['charged', 'succeeded'])
+
+export function paymentAmount(payment: ReportPayment): number {
+  return collectedAmount(payment)
+}
+
+export function isCollected(payment: ReportPayment): boolean {
+  return isCollectedPayment(payment)
+}
+
+export function isRefund(payment: ReportPayment): boolean {
+  return payment.payment_status === 'refunded'
+}
+
+export function storedFeeCents(payment: ReportPayment): number | null {
+  const candidates = [payment.application_fee_cents, payment.platform_fee_cents, payment.application_fee]
+  for (const raw of candidates) {
+    if (raw == null || raw === '') continue
+    const value = Number(raw)
+    if (!Number.isFinite(value)) continue
+    if (raw === payment.application_fee && payment.application_fee_cents == null && payment.platform_fee_cents == null) {
+      return Math.max(0, dollarsToCents(value))
+    }
+    return Math.max(0, Math.round(value))
+  }
+  return null
+}
+
+export function feeForPayment(payment: ReportPayment): { cents: number; estimated: boolean } {
+  if (!CARD_OK.has(String(payment.payment_status || '')) && payment.payment_status !== 'refunded') {
+    return { cents: 0, estimated: false }
+  }
+  if (payment.payment_status === 'manual_collection') return { cents: 0, estimated: false }
+  const stored = storedFeeCents(payment)
+  if (stored != null) return { cents: stored, estimated: false }
+  const amountCents = dollarsToCents(paymentAmount(payment))
+  if (isAchPaymentMethod(payment.payment_method_type)) {
+    return { cents: calculateAchCharge(amountCents).applicationFeeCents, estimated: true }
+  }
+  if (payment.customers?.payment_method === 'cash_check' || payment.customers?.payment_method === 'invoice') {
+    return { cents: 0, estimated: false }
+  }
+  return { cents: calculateApplicationFeeCents(amountCents), estimated: true }
+}
+
+export function methodLabel(payment: ReportPayment): string {
+  if (payment.payment_status === 'manual_collection' || payment.customers?.payment_method === 'cash_check') return 'Cash or check'
+  if (payment.customers?.payment_method === 'invoice') return 'Invoice'
+  if (isAchPaymentMethod(payment.payment_method_type)) return 'Bank'
+  return 'Card'
+}
+
+export function customerName(customer?: { full_name?: string | null; name?: string | null } | null): string {
+  return customer?.full_name || customer?.name || 'Customer'
+}
+
+export async function fetchAllRows<T>(
+  loadPage: (from: number, to: number) => Promise<T[]>,
+  pageSize = 1000,
+): Promise<T[]> {
+  const rows: T[] = []
+  let from = 0
+  while (true) {
+    const page = await loadPage(from, from + pageSize - 1)
+    rows.push(...page)
+    if (page.length < pageSize) break
+    from += pageSize
+  }
+  return rows
+}
+
+export function buildReports(params: {
+  payments: ReportPayment[]
+  customers: ReportCustomer[]
+  invoices: ReportInvoice[]
+  timeZone: string
+  start: string | null
+  end: string | null
+  previousStart: string | null
+  previousEnd: string | null
+  now?: Date
+}) {
+  const inRange = (payment: ReportPayment) =>
+    inDateRange(payment.completed_at || payment.created_at, params.timeZone, params.start, params.end)
+  const inPrev = (payment: ReportPayment) =>
+    inDateRange(payment.completed_at || payment.created_at, params.timeZone, params.previousStart, params.previousEnd)
+
+  const current = params.payments.filter(inRange)
+  const previous = params.payments.filter(inPrev)
+  const collectedRows = current.filter(isCollected)
+  const refundRows = current.filter(isRefund)
+  const prevCollected = previous.filter(isCollected)
+
+  const collected = collectedRows.reduce((sum, row) => sum + paymentAmount(row), 0)
+  const refunds = refundRows.reduce((sum, row) => sum + Math.max(0, Number(row.amount || 0)), 0)
+  let feeCents = 0
+  let feesEstimated = false
+  for (const row of collectedRows) {
+    const fee = feeForPayment(row)
+    feeCents += fee.cents
+    if (fee.estimated) feesEstimated = true
+  }
+  const servaiaFees = feeCents / 100
+  const afterFees = collected - refunds - servaiaFees
+  const prevCollectedTotal = prevCollected.reduce((sum, row) => sum + paymentAmount(row), 0)
+
+  const byDay: Record<string, number> = {}
+  const byWeek: Record<string, number> = {}
+  const byMonth: Record<string, number> = {}
+  for (const row of collectedRows) {
+    const key = zonedDateKey(row.completed_at || row.created_at || '', params.timeZone)
+    byDay[key] = (byDay[key] || 0) + paymentAmount(row)
+    const weekStart = key
+    byWeek[weekStart] = (byWeek[weekStart] || 0) + paymentAmount(row)
+    const month = key.slice(0, 7)
+    byMonth[month] = (byMonth[month] || 0) + paymentAmount(row)
+  }
+
+  const byService: Record<string, { revenue: number; count: number }> = {}
+  for (const row of collectedRows) {
+    for (const line of row.job_services || []) {
+      const name = line.name || 'Service'
+      if (!byService[name]) byService[name] = { revenue: 0, count: 0 }
+      byService[name].revenue += Number(line.price_charged || 0)
+      byService[name].count += 1
+    }
+  }
+
+  const byMethod: Record<string, { revenue: number; count: number }> = {}
+  for (const row of collectedRows) {
+    const label = methodLabel(row)
+    if (!byMethod[label]) byMethod[label] = { revenue: 0, count: 0 }
+    byMethod[label].revenue += paymentAmount(row)
+    byMethod[label].count += 1
+  }
+
+  const customerSales: Record<string, { id: string; name: string; revenue: number; jobs: number; lastJob: string | null }> = {}
+  for (const row of collectedRows) {
+    const id = row.customer_id || row.customers?.id || customerName(row.customers)
+    if (!customerSales[id]) {
+      customerSales[id] = { id, name: customerName(row.customers), revenue: 0, jobs: 0, lastJob: null }
+    }
+    customerSales[id].revenue += paymentAmount(row)
+    customerSales[id].jobs += 1
+    const when = row.completed_at || row.created_at || null
+    if (when && (!customerSales[id].lastJob || when > customerSales[id].lastJob!)) customerSales[id].lastJob = when
+  }
+
+  const lastJobByCustomer: Record<string, string> = {}
+  for (const row of params.payments) {
+    if (!isCollected(row) && !isRefund(row)) continue
+    const id = row.customer_id || row.customers?.id
+    const when = row.completed_at || row.created_at
+    if (!id || !when) continue
+    if (!lastJobByCustomer[id] || when > lastJobByCustomer[id]) lastJobByCustomer[id] = when
+  }
+
+  const now = params.now || new Date()
+  const sixty = new Date(now.getTime() - 60 * 86400000).toISOString()
+  const notSeen = params.customers.filter((customer) => {
+    const last = lastJobByCustomer[customer.id]
+    return !last || last < sixty
+  })
+
+  const newCustomers = params.customers.filter((customer) =>
+    inDateRange(customer.created_at, params.timeZone, params.start, params.end),
+  )
+
+  const cardsOnFile = params.customers.filter((customer) =>
+    ['authorized', 'active'].includes(String(customer.card_status || '')),
+  )
+
+  const completedJobs = collectedRows.length
+  const averageJob = completedJobs > 0 ? collected / completedJobs : 0
+
+  const byCrew: Record<string, { name: string; jobs: number; revenue: number }> = {}
+  for (const row of collectedRows) {
+    const name = row.crew_member || row.assigned_to || 'Unassigned'
+    if (!byCrew[name]) byCrew[name] = { name, jobs: 0, revenue: 0 }
+    byCrew[name].jobs += 1
+    byCrew[name].revenue += paymentAmount(row)
+  }
+
+  const failedPayments = current.filter((row) => row.payment_status === 'failed')
+  const unpaidInvoices = params.invoices.filter((invoice) =>
+    ['draft', 'failed', 'processing'].includes(String(invoice.status || '')),
+  )
+  const cashToCollect = current.filter((row) => isUnpaidPayment(row) && row.job_status === 'completed')
+
+  return {
+    definitions: REPORT_DEFINITIONS,
+    sales: {
+      collected,
+      refunds,
+      servaiaFees,
+      feesEstimated,
+      afterFees,
+      previousCollected: prevCollectedTotal,
+      byDay: Object.entries(byDay).map(([date, amount]) => ({ date, amount })).sort((a, b) => a.date.localeCompare(b.date)),
+      byMonth: Object.entries(byMonth).map(([month, amount]) => ({ month, amount })).sort((a, b) => a.month.localeCompare(b.month)),
+      byService: Object.entries(byService).map(([name, data]) => ({ name, ...data })).sort((a, b) => b.revenue - a.revenue),
+      byMethod: Object.entries(byMethod).map(([name, data]) => ({ name, ...data })).sort((a, b) => b.revenue - a.revenue),
+    },
+    customers: {
+      top: Object.values(customerSales).sort((a, b) => b.revenue - a.revenue),
+      history: Object.values(customerSales).sort((a, b) => b.revenue - a.revenue),
+      newCustomers,
+      notSeen,
+      cardsOnFile,
+    },
+    jobs: {
+      completedJobs,
+      averageJob,
+      byCrew: Object.values(byCrew).sort((a, b) => b.revenue - a.revenue),
+    },
+    unpaid: {
+      failedPayments,
+      unpaidInvoices,
+      cashToCollect,
+    },
+  }
+}
