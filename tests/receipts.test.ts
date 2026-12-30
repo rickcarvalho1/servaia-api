@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { receiptEmailHtml, receiptSms } from '../lib/receipt-copy'
-import { todayKey } from '../lib/timezone'
+import { ownerDisputeEmail, ownerFailedEmail, receiptEmailHtml, receiptEmailSubject, receiptSms } from '../lib/receipt-copy'
+import { formatBusinessDate, monthKey, todayKey } from '../lib/timezone'
+import { cardChargeBlocked, remainingBalance } from '../lib/offline-payments'
 import QRCode from 'qrcode'
 import jsQR from 'jsqr'
 import { PNG } from 'pngjs'
@@ -41,7 +42,32 @@ describe('receipt wording', () => {
 
 describe('business day', () => {
   it('keeps an Eastern evening on the same local day', () => {
-    expect(todayKey('America/New_York', new Date('2026-12-31T01:30:00.000Z'))).toBe('2026-12-30')
+    const evening = new Date('2026-12-30T01:54:00.000Z')
+    expect(todayKey('America/New_York', evening)).toBe('2026-12-29')
+    expect(formatBusinessDate(evening, 'America/New_York')).toBe('Dec 29, 2026')
+  })
+
+  it('keeps a Pacific evening on the same local day', () => {
+    const evening = new Date('2026-12-30T04:54:00.000Z')
+    expect(todayKey('America/Los_Angeles', evening)).toBe('2026-12-29')
+    expect(formatBusinessDate(evening, 'America/Los_Angeles')).toBe('Dec 29, 2026')
+  })
+
+  it('keeps month-end evening in the business month', () => {
+    const evening = new Date('2027-01-01T01:54:00.000Z')
+    expect(todayKey('America/New_York', evening)).toBe('2026-12-31')
+    expect(monthKey('America/New_York', evening)).toBe('2026-12')
+    expect(formatBusinessDate(evening, 'America/New_York')).toBe('Dec 31, 2026')
+  })
+})
+
+describe('money safety helpers', () => {
+  it('blocks a card charge after cash is marked paid', () => {
+    expect(cardChargeBlocked({ amount: 100, amount_received: 100, payment_status: 'paid' })).toContain('already marked paid')
+  })
+
+  it('tracks a partial cash payment', () => {
+    expect(remainingBalance({ amount: 100, amount_received: 40, payment_status: 'partial' })).toBe(60)
   })
 })
 
@@ -66,7 +92,19 @@ describe('one receipt wording stays distinct', () => {
       date: 'Dec 30, 2026',
     })
     expect(card).toContain('charged $100.00')
-    expect(card).toContain('ending in 4242')
+    expect(card).toContain('Visa ending in 4242')
+    expect(receiptEmailSubject({
+      kind: 'card',
+      customerName: 'Sam',
+      businessName: 'Maple Lawn',
+      services: 'Mow',
+      amount: '100.00',
+      date: 'Dec 29, 2026',
+    })).toBe('Your receipt from Maple Lawn')
+    expect(ownerFailedEmail('Sam', '100.00', 'card declined').subject).toBe('Payment failed: Sam, $100.00')
+    expect(ownerDisputeEmail('Sam', '100.00').subject).toBe('Dispute opened: Sam, $100.00')
+    expect(ownerFailedEmail('Sam', '100.00', 'card declined').html).toContain('did not go through')
+    expect(ownerDisputeEmail('Sam', '100.00').html).toContain('disputed')
     expect(refund).toContain('refunded $100.00')
     expect(refund).not.toContain('charged')
   })

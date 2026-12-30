@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import Sidebar from '@/components/ui/Sidebar'
 import InstallPrompt from '@/components/InstallPrompt'
+import TimezoneSync from '@/components/ui/TimezoneSync'
 import { localPreviewEnabled, previewMembership } from '@/lib/local-preview'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -36,6 +37,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="flex h-screen overflow-hidden bg-[var(--background)]">
+      <TimezoneSync />
       <Sidebar user={appUser} />
       <main className="flex-1 overflow-y-auto pb-20 lg:pb-0">
         {preview && (

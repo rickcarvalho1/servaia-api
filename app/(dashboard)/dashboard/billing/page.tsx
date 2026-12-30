@@ -86,8 +86,8 @@ function BillingPageInner() {
   const pro = Boolean(status?.proActive)
 
   return (
-    <div className="p-6 max-w-4xl">
-      <h1 className="text-3xl font-bold mb-8">Billing</h1>
+    <div className="sv-page space-y-4">
+      <h1 className="sv-title">Billing</h1>
 
       {searchParams.get('upgraded') === '1' && (
         <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800">
@@ -172,14 +172,14 @@ function BillingPageInner() {
         <div className="mb-8 flex flex-wrap gap-3">
           {!pro && (
             <button onClick={startCheckout} disabled={busy}
-              className="px-5 py-3 bg-[#0E1117] text-white font-semibold rounded-lg disabled:opacity-50">
-              {busy ? 'Redirecting…' : 'Upgrade to Pro — $99/month'}
+              className="sv-btn sv-btn-primary">
+              {busy ? 'Redirecting…' : 'Upgrade to Pro'}
             </button>
           )}
           {pro && (
             <button onClick={openPortal} disabled={busy}
-              className="px-5 py-3 bg-[#0E1117] text-white font-semibold rounded-lg disabled:opacity-50">
-              {busy ? 'Redirecting…' : 'Manage or cancel subscription'}
+              className="sv-btn sv-btn-primary">
+              {busy ? 'Redirecting…' : 'Manage subscription'}
             </button>
           )}
         </div>

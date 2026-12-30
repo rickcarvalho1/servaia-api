@@ -357,7 +357,7 @@ export async function applyVerifiedQuoteDeposit(admin: Admin, paymentIntent: Str
         kind: 'card',
         amount: centsToDollars(quote.deposit_cents || paymentIntent.amount),
         services: 'Quote deposit',
-        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        date: (await import('@/lib/timezone')).formatBusinessDate(new Date(), (await import('@/lib/timezone')).resolveTimeZone((await admin.from('service_companies').select('timezone').eq('id', quote.business_id).maybeSingle()).data?.timezone)),
       })
       await recordOwnerActivity({
         businessId: quote.business_id,

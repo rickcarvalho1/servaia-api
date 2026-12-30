@@ -42,6 +42,28 @@ export function todayKey(timeZone: string, now = new Date()): string {
   return zonedDateKey(now.toISOString(), timeZone)
 }
 
+export function formatBusinessDate(iso: string | Date, timeZone: string): string {
+  const date = typeof iso === 'string' ? new Date(iso) : iso
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(date)
+}
+
+export function monthKey(timeZone: string, now = new Date()): string {
+  return todayKey(timeZone, now).slice(0, 7)
+}
+
+export function browserTimeZone(): string {
+  try {
+    return resolveTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
+  } catch {
+    return DEFAULT_TIMEZONE
+  }
+}
+
 export function zonedDateKey(iso: string, timeZone: string): string {
   const parts = zonedParts(iso, timeZone)
   return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`

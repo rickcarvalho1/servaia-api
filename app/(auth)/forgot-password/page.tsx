@@ -31,7 +31,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0E1117] flex flex-col items-center justify-center px-4"
+    <div className="min-h-screen bg-[var(--foreground)] flex flex-col items-center justify-center px-4"
          style={{
            backgroundImage: 'linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px)',
            backgroundSize: '60px 60px'

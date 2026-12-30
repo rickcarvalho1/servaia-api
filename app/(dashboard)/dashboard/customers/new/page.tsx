@@ -130,11 +130,11 @@ export default function NewCustomerPage() {
     const isCard = newCustomer.payment_method === 'card'
     return (
       <div className="p-8 max-w-lg mx-auto">
-        <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-8 text-center">
+        <div className="bg-white rounded-xl border border-[var(--line)] shadow-sm p-8 text-center">
           <div className="w-16 h-16 bg-[rgba(61,191,127,0.1)] rounded-full flex items-center justify-center mx-auto mb-4">
             <span className="text-3xl">✅</span>
           </div>
-          <h2 className="text-2xl font-bold text-[#0E1117] mb-2"
+          <h2 className="text-2xl font-bold text-[var(--foreground)] mb-2"
               >
             Customer Added!
           </h2>
@@ -148,7 +148,7 @@ export default function NewCustomerPage() {
             </p>
           )}
           {isCard && (
-            <p className="text-xs text-[#6B7490] bg-[#F8F9FC] border border-[#DDE1EC] rounded-lg px-4 py-3 mb-4">
+            <p className="text-xs text-[#6B7490] bg-[#F8F9FC] border border-[var(--line)] rounded-lg px-4 py-3 mb-4">
               📱 Send the card authorization link from the customer detail page.
             </p>
           )}
@@ -157,7 +157,7 @@ export default function NewCustomerPage() {
             View All Customers
           </Link>
           <Link href="/dashboard/customers/new"
-            className="block w-full py-3 border border-[#DDE1EC] text-[#6B7490] text-sm rounded-lg hover:bg-[#F8F9FC] transition-colors text-center">
+            className="block w-full py-3 border border-[var(--line)] text-[#6B7490] text-sm rounded-lg hover:bg-[#F8F9FC] transition-colors text-center">
             Add Another Customer
           </Link>
         </div>
@@ -166,13 +166,13 @@ export default function NewCustomerPage() {
   }
 
   return (
-    <div className="p-8 max-w-lg mx-auto">
+    <div className="sv-page">
       <Link href="/dashboard/customers"
-        className="flex items-center gap-2 text-[#6B7490] text-sm hover:text-[#0E1117] transition-colors mb-6">
+        className="flex items-center gap-2 text-[#6B7490] text-sm hover:text-[var(--foreground)] transition-colors mb-6">
         <ArrowLeft size={16} /> Back to Customers
       </Link>
 
-      <h1 className="text-3xl font-bold text-[#0E1117] tracking-tight mb-1"
+      <h1 className="text-3xl font-bold text-[var(--foreground)] tracking-tight mb-1"
           >
         Add Customer
       </h1>
@@ -180,35 +180,35 @@ export default function NewCustomerPage() {
         Add a new customer and choose how they pay.
       </p>
 
-      <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-6">
+      <div className="bg-white rounded-xl border border-[var(--line)] shadow-sm p-6">
         <form onSubmit={handleSubmit} className="space-y-5">
 
           <div>
             <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Full Name *</label>
             <input type="text" value={form.full_name} onChange={e => set('full_name', e.target.value)} required
               placeholder="Sarah Johnson"
-              className="w-full px-4 py-3 border border-[#DDE1EC] rounded-lg text-sm text-[#0E1117] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white transition-colors" />
+              className="w-full px-4 py-3 border border-[var(--line)] rounded-lg text-sm text-[var(--foreground)] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white transition-colors" />
           </div>
 
           <div>
             <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Phone Number *</label>
             <input type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} required
               placeholder="(555) 000-0000"
-              className="w-full px-4 py-3 border border-[#DDE1EC] rounded-lg text-sm text-[#0E1117] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white transition-colors" />
+              className="w-full px-4 py-3 border border-[var(--line)] rounded-lg text-sm text-[var(--foreground)] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white transition-colors" />
           </div>
 
           <div>
             <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Email Address</label>
             <input type="email" value={form.email} onChange={e => set('email', e.target.value)}
               placeholder="sarah@email.com"
-              className="w-full px-4 py-3 border border-[#DDE1EC] rounded-lg text-sm text-[#0E1117] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white transition-colors" />
+              className="w-full px-4 py-3 border border-[var(--line)] rounded-lg text-sm text-[var(--foreground)] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white transition-colors" />
           </div>
 
           <div>
             <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Service Address</label>
             <input type="text" value={form.address} onChange={e => set('address', e.target.value)}
               placeholder="123 Main St, Newton MA 02468"
-              className="w-full px-4 py-3 border border-[#DDE1EC] rounded-lg text-sm text-[#0E1117] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white transition-colors" />
+              className="w-full px-4 py-3 border border-[var(--line)] rounded-lg text-sm text-[var(--foreground)] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white transition-colors" />
           </div>
 
           <div>
@@ -218,17 +218,17 @@ export default function NewCustomerPage() {
                 <button key={pm.value} type="button" onClick={() => set('payment_method', pm.value)}
                   className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${
                     form.payment_method === pm.value
-                      ? 'border-[#0E1117] bg-[#0E1117]/5'
-                      : 'border-[#DDE1EC] bg-white hover:border-gray-300'
+                      ? 'border-[var(--foreground)] bg-[var(--foreground)]/5'
+                      : 'border-[var(--line)] bg-white hover:border-gray-300'
                   }`}>
                   <div className="flex items-center gap-3">
                     <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center ${
-                      form.payment_method === pm.value ? 'border-[#0E1117]' : 'border-gray-300'
+                      form.payment_method === pm.value ? 'border-[var(--foreground)]' : 'border-gray-300'
                     }`}>
-                      {form.payment_method === pm.value && <div className="w-2 h-2 rounded-full bg-[#0E1117]" />}
+                      {form.payment_method === pm.value && <div className="w-2 h-2 rounded-full bg-[var(--foreground)]" />}
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-[#0E1117]">{pm.label}</p>
+                      <p className="text-sm font-semibold text-[var(--foreground)]">{pm.label}</p>
                       <p className="text-xs text-[#6B7490]">{pm.description}</p>
                     </div>
                   </div>
@@ -265,11 +265,11 @@ export default function NewCustomerPage() {
                     return (
                       <div key={svc.id}
                         className={`flex items-center gap-3 px-4 py-3 rounded-lg border transition-all ${
-                          selected ? 'border-[#4F8EF7] bg-[rgba(79,142,247,0.04)]' : 'border-[#DDE1EC]'
+                          selected ? 'border-[#4F8EF7] bg-[rgba(79,142,247,0.04)]' : 'border-[var(--line)]'
                         }`}>
                         <button type="button" onClick={() => toggleService(svc)} className="flex items-center gap-3 flex-1 text-left">
                           <span className="text-lg">{svc.emoji}</span>
-                          <span className="text-sm font-medium text-[#0E1117]">{svc.name}</span>
+                          <span className="text-sm font-medium text-[var(--foreground)]">{svc.name}</span>
                         </button>
                         {selected ? (
                           <div className="flex items-center gap-1">
@@ -279,7 +279,7 @@ export default function NewCustomerPage() {
                               value={selected.price}
                               onChange={e => updatePrice(svc.id, e.target.value)}
                               onClick={e => e.stopPropagation()}
-                              className="w-20 px-2 py-1 border border-[#DDE1EC] rounded text-sm text-right font-mono text-[#0E1117] outline-none focus:border-[#4F8EF7] bg-white"
+                              className="w-20 px-2 py-1 border border-[var(--line)] rounded text-sm text-right font-mono text-[var(--foreground)] outline-none focus:border-[#4F8EF7] bg-white"
                             />
                           </div>
                         ) : (
@@ -287,7 +287,7 @@ export default function NewCustomerPage() {
                         )}
                         <button type="button" onClick={() => toggleService(svc)}
                           className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
-                            selected ? 'bg-[#4F8EF7] border-[#4F8EF7] text-white' : 'border-[#DDE1EC]'
+                            selected ? 'bg-[#4F8EF7] border-[#4F8EF7] text-white' : 'border-[var(--line)]'
                           }`}>
                           {selected && <span className="text-xs">✓</span>}
                         </button>
@@ -304,7 +304,7 @@ export default function NewCustomerPage() {
             <textarea value={form.notes} onChange={e => set('notes', e.target.value)}
               placeholder="e.g. Large corner lot, gate code is 1234..."
               rows={3}
-              className="w-full px-4 py-3 border border-[#DDE1EC] rounded-lg text-sm text-[#0E1117] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white transition-colors resize-none" />
+              className="w-full px-4 py-3 border border-[var(--line)] rounded-lg text-sm text-[var(--foreground)] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white transition-colors resize-none" />
           </div>
 
           {error && (
@@ -319,8 +319,8 @@ export default function NewCustomerPage() {
           )}
 
           <button type="submit" disabled={loading}
-            className="w-full py-3.5 bg-[#0E1117] text-white font-bold text-sm rounded-lg hover:bg-[#4F8EF7] transition-colors disabled:opacity-50 tracking-wide">
-            {loading ? 'Adding...' : 'Add Customer →'}
+            className="sv-btn sv-btn-primary w-full">
+            {loading ? 'Adding...' : 'Add customer'}
           </button>
         </form>
       </div>

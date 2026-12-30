@@ -6,6 +6,7 @@ export type OwnerSignupInput = {
   companyName: string
   trade?: string | null
   industry?: string | null
+  timezone?: string | null
 }
 
 export type OwnerCompanyRecord = {
@@ -20,6 +21,7 @@ export type OwnerCompanyRecord = {
   status: 'active'
   subscription_status: 'active'
   plan: 'free'
+  timezone: string | null
 }
 
 export type OwnerTeamMemberRecord = {
@@ -46,6 +48,7 @@ export function buildOwnerCompanyRecord(input: OwnerSignupInput): OwnerCompanyRe
     status: 'active',
     subscription_status: 'active',
     plan: 'free',
+    timezone: input.timezone?.trim() || null,
   }
 }
 

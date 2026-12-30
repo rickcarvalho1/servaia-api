@@ -162,19 +162,24 @@ export async function notifyOwnerDispute(businessId: string, customerName: strin
   }
 }
 
-export async function sendDailyOwnerSummaries(dayKey: string) {
+export async function sendDailyOwnerSummaries(_dayKey?: string) {
   const admin = createAdminClient()
-  const { data: companies } = await admin.from('service_companies').select('id, name, company_name, owner_email, payment_notice')
+  const { resolveTimeZone, todayKey, startOfZonedDay, addDaysKey } = await import('@/lib/timezone')
+  const { data: companies } = await admin.from('service_companies').select('id, name, company_name, owner_email, payment_notice, timezone')
   let sent = 0
   for (const company of companies || []) {
     if ((company.payment_notice || 'daily') !== 'daily' || !company.owner_email) continue
+    const timeZone = resolveTimeZone(company.timezone)
+    const dayKey = todayKey(timeZone)
+    const start = startOfZonedDay(dayKey, timeZone).toISOString()
+    const end = startOfZonedDay(addDaysKey(dayKey, 1), timeZone).toISOString()
     const { data: rows } = await admin
       .from('owner_activity')
       .select('label, amount, created_at, kind')
       .eq('business_id', company.id)
       .eq('kind', 'paid')
-      .gte('created_at', `${dayKey}T00:00:00.000Z`)
-      .lte('created_at', `${dayKey}T23:59:59.999Z`)
+      .gte('created_at', start)
+      .lt('created_at', end)
     if (!rows?.length) continue
     const { data: already } = await admin
       .from('owner_notice_log')

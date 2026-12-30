@@ -20,10 +20,12 @@ export default function HomePage() {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
-      const { data: member } = await supabase.from('team_members').select('service_companies(id, stripe_connect_status)').eq('user_id', user.id).single()
+      const { data: member } = await supabase.from('team_members').select('service_companies(id, stripe_connect_status, timezone)').eq('user_id', user.id).single()
       const company = member?.service_companies as any
       if (!company?.id) return
-      const today = new Date().toISOString().slice(0, 10)
+      const { resolveTimeZone, todayKey, monthKey, zonedDateKey } = await import('@/lib/timezone')
+      const timeZone = resolveTimeZone(company.timezone, Intl.DateTimeFormat().resolvedOptions().timeZone)
+      const today = todayKey(timeZone)
       const [{ data: jobs }, { data: customers }, { data: cards }, { data: done }, { data: notes }] = await Promise.all([
         supabase.from('payments').select('id, amount, amount_received, payment_status, job_status, scheduled_for, customers(full_name), job_services(name)').eq('business_id', company.id).eq('job_status', 'scheduled').gte('scheduled_for', `${today}T00:00:00`).lte('scheduled_for', `${today}T23:59:59`),
         supabase.from('customers').select('id, card_status, payment_method').eq('business_id', company.id),
@@ -33,8 +35,8 @@ export default function HomePage() {
       ])
       setActivity(notes || [])
       setTodayJobs(jobs || [])
-      const month = new Date().toISOString().slice(0, 7)
-      setMade((done || []).filter((row: any) => String(row.completed_at || '').startsWith(month)).reduce((sum: number, row: any) => sum + collectedAmount(row), 0))
+      const month = monthKey(timeZone)
+      setMade((done || []).filter((row: any) => row.completed_at && zonedDateKey(row.completed_at, timeZone).startsWith(month)).reduce((sum: number, row: any) => sum + collectedAmount(row), 0))
       const unpaid = (done || []).filter((row: any) => ['unpaid', 'partial', 'needs_review'].includes(row.payment_status))
       setNeeds(unpaid.length ? [`${unpaid.length} job${unpaid.length === 1 ? '' : 's'} still unpaid`] : [])
 

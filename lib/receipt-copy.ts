@@ -12,6 +12,12 @@ export type ReceiptInput = {
   paidHow?: string | null
 }
 
+export function displayCardBrand(brand?: string | null): string {
+  const value = String(brand || '').trim()
+  if (!value) return 'Card'
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
+}
+
 export function receiptSms(input: ReceiptInput): string {
   if (input.kind === 'refund') {
     return `${input.businessName} refunded $${input.amount} for ${input.services} on ${input.date}.`
@@ -19,13 +25,13 @@ export function receiptSms(input: ReceiptInput): string {
   if (input.kind === 'offline') {
     return `${input.businessName} received $${input.amount} by ${input.paidHow || 'cash'} for ${input.services} on ${input.date}. Thank you.`
   }
-  const card = input.cardBrand && input.cardLast4 ? ` ${input.cardBrand} ending in ${input.cardLast4}` : ' the card on file'
+  const card = input.cardBrand && input.cardLast4 ? ` ${displayCardBrand(input.cardBrand)} ending in ${input.cardLast4}` : ' the card on file'
   return `${input.businessName} charged $${input.amount} to${card} for ${input.services} on ${input.date}. Thank you.`
 }
 
 export function receiptEmailSubject(input: ReceiptInput): string {
-  if (input.kind === 'refund') return `Refund from ${input.businessName} — $${input.amount}`
-  return `Receipt from ${input.businessName} — $${input.amount}`
+  if (input.kind === 'refund') return `Your refund from ${input.businessName}`
+  return `Your receipt from ${input.businessName}`
 }
 
 export function receiptEmailHtml(input: ReceiptInput): string {
@@ -33,7 +39,7 @@ export function receiptEmailHtml(input: ReceiptInput): string {
     ? `This payment was refunded.`
     : input.kind === 'offline'
       ? `Paid by ${input.paidHow || 'cash'}.`
-      : `Paid with ${input.cardBrand || 'card'}${input.cardLast4 ? ` ending in ${input.cardLast4}` : ''}.`
+      : `Paid with ${displayCardBrand(input.cardBrand)}${input.cardLast4 ? ` ending in ${input.cardLast4}` : ''}.`
   return `<!DOCTYPE html><html><body style="font-family:ui-sans-serif,system-ui,sans-serif;background:#f6f6f4;padding:32px;">
     <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:28px;">
       <p style="margin:0 0 8px;font-size:20px;font-weight:700;">${input.businessName}</p>
@@ -48,17 +54,17 @@ export function receiptEmailHtml(input: ReceiptInput): string {
   </body></html>`
 }
 
-export function ownerFailedEmail(customerName: string, amount: string, reason: string): { subject: string; html: string } {
+export function ownerFailedEmail(customerName: string, amount: string, reason: string, willRetry = false): { subject: string; html: string } {
   return {
-    subject: `Payment failed for ${customerName} — $${amount}`,
-    html: `<p>A payment for <strong>${customerName}</strong> did not go through.</p><p>Amount: $${amount}</p><p>Reason: ${reason}</p><p>The payment status was not changed by this email.</p>`,
+    subject: `Payment failed: ${customerName}, $${amount}`,
+    html: `<p>The $${amount} payment for ${customerName} did not go through.</p><p>The card company said: ${reason}.</p><p>${willRetry ? 'Servaia will try the card again. You can also ask the customer to save a new card.' : 'Ask the customer to save a new card, or mark the job paid if they paid another way.'}</p><p>This email did not change the payment status.</p>`,
   }
 }
 
 export function ownerDisputeEmail(customerName: string, amount: string): { subject: string; html: string } {
   return {
-    subject: `Dispute opened for ${customerName} — $${amount}`,
-    html: `<p>A customer disputed a payment of $${amount} for <strong>${customerName}</strong>.</p><p>Open Servaia to review the job.</p>`,
+    subject: `Dispute opened: ${customerName}, $${amount}`,
+    html: `<p>${customerName} disputed a $${amount} payment with their card company.</p><p>Open the job in Servaia and gather the receipt, the work notes, and any photos. Reply to the dispute from your Stripe account before the deadline Stripe shows.</p>`,
   }
 }
 

@@ -13,7 +13,7 @@ export const PREVIEW_BUSINESS_ID = 'biz-fake-lawn'
 
 type Row = Record<string, any>
 
-const today = '2026-12-30'
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 
 function store(): Record<string, Row[]> {
   const g = globalThis as any
@@ -258,12 +258,13 @@ class Query {
   payload: any = null
   wantSingle = false
   wantMaybe = false
+  columns = ''
 
   constructor(table: string) {
     this.table = table
   }
 
-  select() { return this }
+  select(columns?: string) { this.columns = columns || ''; return this }
   eq(key: string, value: any) { this.filters.push({ op: 'eq', key, value }); return this }
   in(key: string, value: any) { this.filters.push({ op: 'in', key, value }); return this }
   gte(key: string, value: any) { this.filters.push({ op: 'gte', key, value }); return this }
@@ -280,6 +281,18 @@ class Query {
 
   then(resolve?: any, reject?: any) {
     return this.execute().then(resolve, reject)
+  }
+
+  withJoins(row: Row, db: Record<string, Row[]>) {
+    if (this.table !== 'payments') return row
+    const next = { ...row }
+    if (this.columns.includes('customers') && !next.customers && next.customer_id) {
+      next.customers = (db.customers || []).find((customer) => customer.id === next.customer_id) || null
+    }
+    if (this.columns.includes('job_services') && !next.job_services) {
+      next.job_services = (db.job_services || []).filter((line) => line.job_id === next.id)
+    }
+    return next
   }
 
   async execute() {
@@ -321,7 +334,7 @@ class Query {
       return { data: null, error: null }
     }
 
-    let result = rows.filter((row) => match(row, this.filters))
+    let result = rows.filter((row) => match(row, this.filters)).map((row) => this.withJoins(row, db))
     if (this.orderKey) {
       result = [...result].sort((a, b) => {
         const left = String(a[this.orderKey!] || '')

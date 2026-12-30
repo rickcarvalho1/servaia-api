@@ -2,6 +2,7 @@ import crypto from 'crypto'
 import { createAdminClient } from '@/lib/supabase/server'
 import { sendEmail } from '@/lib/notifications'
 import { appUrl, getCompanyPlan } from '@/lib/company'
+import { ownerFailedEmail } from '@/lib/receipt-copy'
 import { isProActive } from '@/lib/pro'
 import { nextRetryAt } from '@/lib/retries'
 
@@ -93,9 +94,10 @@ export async function handleSuccessfulCharge(params: {
       if (payment && ['charged', 'succeeded', 'paid'].includes(status)) {
         const { sendCustomerReceipt, recordOwnerActivity } = await import('@/lib/receipts')
         const services = (payment.job_services || []).map((line: { name?: string }) => line.name).filter(Boolean).join(', ') || 'Service'
-        const date = payment.completed_at
-          ? new Date(payment.completed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-          : new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        const company = await getCompanyPlan(params.businessId)
+        const { resolveTimeZone, formatBusinessDate } = await import('@/lib/timezone')
+        const timeZone = resolveTimeZone(company?.timezone)
+        const date = formatBusinessDate(payment.completed_at || new Date(), timeZone)
         await sendCustomerReceipt({
           businessId: params.businessId,
           customerId: params.customerId,
@@ -195,15 +197,8 @@ export async function notifyFailedPayment(params: {
   if (company?.owner_email) {
     await sendEmail({
       to: company.owner_email,
-      subject: `Payment failed for ${customerName} — $${amount}`,
-      html: `
-        <div style="font-family:ui-sans-serif,system-ui,sans-serif;max-width:520px;margin:0 auto;padding:32px 24px;">
-          <p>A payment for <strong>${customerName}</strong> did not go through.</p>
-          <p>${params.description}<br/>Amount: $${amount}<br/>Reason: ${params.errorMessage}</p>
-          <p>${params.willRetry ? 'Servaia will retry this payment automatically.' : 'Automatic retries are available on Servaia Pro.'}</p>
-          <p>The customer was sent a link to update the payment method on file.</p>
-        </div>
-      `,
+      subject: ownerFailedEmail(customerName, amount, params.errorMessage, params.willRetry).subject,
+      html: ownerFailedEmail(customerName, amount, params.errorMessage, params.willRetry).html,
     })
   }
 

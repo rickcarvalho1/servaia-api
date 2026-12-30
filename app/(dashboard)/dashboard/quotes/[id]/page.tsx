@@ -75,7 +75,7 @@ export default function QuoteDetailPage() {
       <Link href="/dashboard/quotes" className="text-sm text-[#6B7490]">← Quotes</Link>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-[#0E1117]" >
+          <h1 className="text-3xl font-bold text-[var(--foreground)]" >
             {customer.full_name || customer.name || 'Quote'}
           </h1>
           <p className="text-sm text-[#6B7490] capitalize mt-1">{quote.status}{locked ? ' · locked' : ''}</p>
@@ -86,14 +86,14 @@ export default function QuoteDetailPage() {
       {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
       {message && <div className="p-3 rounded-lg bg-green-50 text-green-800 text-sm break-all">{message}</div>}
 
-      <div className="bg-white rounded-xl border border-[#DDE1EC] p-5 space-y-3">
+      <div className="bg-white rounded-xl border border-[var(--line)] p-5 space-y-3">
         {lines.map((line: any) => (
           <div key={line.id} className="flex justify-between text-sm">
             <span>{line.description}{Number(line.quantity) !== 1 ? ` × ${line.quantity}` : ''}</span>
             <span className="font-mono">{money(Math.round(Number(line.quantity) * line.unit_price_cents))}</span>
           </div>
         ))}
-        <div className="border-t border-[#DDE1EC] pt-3 flex justify-between text-sm">
+        <div className="border-t border-[var(--line)] pt-3 flex justify-between text-sm">
           <span>Deposit</span>
           <span className="font-mono">{money(quote.deposit_cents)} · {quote.deposit_status}</span>
         </div>
@@ -106,17 +106,17 @@ export default function QuoteDetailPage() {
 
       <div className="flex flex-wrap gap-2">
         {(quote.status === 'draft' || quote.status === 'sent') && (
-          <button onClick={send} disabled={busy} className="px-4 py-2.5 bg-[#0E1117] text-white rounded-lg text-sm font-semibold disabled:opacity-50">
+          <button onClick={send} disabled={busy} className="px-4 py-2.5 bg-[var(--foreground)] text-white rounded-lg text-sm font-semibold disabled:opacity-50">
             {quote.status === 'sent' ? 'Resend link' : 'Send quote'}
           </button>
         )}
         {quote.deposit_status === 'paid' && (
-          <button onClick={refundDeposit} disabled={busy} className="px-4 py-2.5 border border-[#DDE1EC] rounded-lg text-sm font-semibold disabled:opacity-50">
+          <button onClick={refundDeposit} disabled={busy} className="px-4 py-2.5 border border-[var(--line)] rounded-lg text-sm font-semibold disabled:opacity-50">
             Refund deposit
           </button>
         )}
         {quote.job_id && (
-          <Link href={`/dashboard/jobs/${quote.job_id}`} className="px-4 py-2.5 border border-[#DDE1EC] rounded-lg text-sm font-semibold">
+          <Link href={`/dashboard/jobs/${quote.job_id}`} className="px-4 py-2.5 border border-[var(--line)] rounded-lg text-sm font-semibold">
             View job
           </Link>
         )}

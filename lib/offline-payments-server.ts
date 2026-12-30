@@ -71,7 +71,11 @@ export async function recordOfflinePayment(params: {
   const received = money(Number(job.amount_received || 0) + Number(params.amount))
   const total = money(Number(job.amount || 0))
   const status = nextStatusAfterReceipt(total, received)
-  const receivedOn = params.receivedOn || new Date().toISOString().slice(0, 10)
+  const { resolveTimeZone, todayKey, formatBusinessDate } = await import('@/lib/timezone')
+  const adminForZone = (await import('@/lib/supabase/server')).createAdminClient()
+  const { data: zoneCompany } = await adminForZone.from('service_companies').select('timezone').eq('id', params.membership.businessId).maybeSingle()
+  const timeZone = resolveTimeZone(zoneCompany?.timezone)
+  const receivedOn = params.receivedOn || todayKey(timeZone)
 
   const { error: eventError } = await admin.from('offline_payment_events').insert({
     business_id: params.membership.businessId,
@@ -118,7 +122,7 @@ export async function recordOfflinePayment(params: {
       kind: 'offline',
       amount: money(Number(params.amount)).toFixed(2),
       services: 'Service',
-      date: receivedOn,
+      date: formatBusinessDate(`${receivedOn}T12:00:00.000Z`, 'UTC'),
       paidHow: params.method,
     })
     await recordOwnerActivity({

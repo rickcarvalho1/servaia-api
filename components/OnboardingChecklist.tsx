@@ -151,17 +151,17 @@ export default function OnboardingChecklist({ businessId, companyData }: { busin
   const progressPct = Math.round((doneCount / totalCount) * 100)
 
   return (
-    <div className="mb-6 bg-white rounded-xl shadow-sm overflow-hidden" style={{ border: '1px solid #DDE1EC' }}>
+    <div className="mb-6 bg-white rounded-xl shadow-sm overflow-hidden" style={{ border: '1px solid var(--line)' }}>
       {/* Header */}
       <div
         className="flex items-center justify-between px-6 py-4 cursor-pointer hover:bg-gray-50 transition-colors"
         onClick={() => setCollapsed(!collapsed)}
-        style={{ borderBottom: collapsed ? 'none' : '1px solid #DDE1EC' }}
+        style={{ borderBottom: collapsed ? 'none' : '1px solid var(--line)' }}
       >
         <div className="flex items-center gap-4 flex-1 min-w-0">
           <div>
             <div className="flex items-center gap-2">
-              <p className="font-semibold text-[#0E1117] text-sm">
+              <p className="font-semibold text-[var(--foreground)] text-sm">
                 {allDone ? '🎉 Setup complete!' : 'Get started with Servaia'}
               </p>
               <span className="text-xs font-medium px-2 py-0.5 rounded-full"
@@ -173,7 +173,7 @@ export default function OnboardingChecklist({ businessId, companyData }: { busin
               </span>
             </div>
             {/* Progress bar */}
-            <div className="mt-1.5 w-48 lg:w-64 h-1.5 rounded-full bg-[#DDE1EC] overflow-hidden">
+            <div className="mt-1.5 w-48 lg:w-64 h-1.5 rounded-full bg-[var(--line)] overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-500"
                 style={{
@@ -188,7 +188,7 @@ export default function OnboardingChecklist({ businessId, companyData }: { busin
           {allDone && (
             <button
               onClick={e => { e.stopPropagation(); handleDismiss(); }}
-              className="text-xs text-[#6B7490] hover:text-[#0E1117] px-2 py-1 rounded transition-colors"
+              className="text-xs text-[#6B7490] hover:text-[var(--foreground)] px-2 py-1 rounded transition-colors"
             >
               Dismiss
             </button>
@@ -202,17 +202,17 @@ export default function OnboardingChecklist({ businessId, companyData }: { busin
 
       {/* Steps */}
       {!collapsed && (
-        <div className="divide-y divide-[#DDE1EC]">
+        <div className="divide-y divide-[var(--line)]">
           {steps.map((step, i) => (
             <div key={step.id} className={`flex items-start gap-4 px-6 py-4 ${step.done ? 'opacity-60' : ''}`}>
               <div className="flex-shrink-0 mt-0.5">
                 {step.done
                   ? <CheckCircle2 size={18} style={{ color: '#3DBF7F' }} />
-                  : <Circle size={18} style={{ color: '#DDE1EC' }} />
+                  : <Circle size={18} style={{ color: 'var(--line)' }} />
                 }
               </div>
               <div className="flex-1 min-w-0">
-                <p className={`text-sm font-medium ${step.done ? 'line-through text-[#6B7490]' : 'text-[#0E1117]'}`}>
+                <p className={`text-sm font-medium ${step.done ? 'line-through text-[#6B7490]' : 'text-[var(--foreground)]'}`}>
                   {step.label}
                 </p>
                 {!step.done && (

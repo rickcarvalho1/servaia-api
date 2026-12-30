@@ -90,15 +90,15 @@ export default function NewQuotePage() {
     <div className="p-4 lg:p-8 max-w-3xl mx-auto space-y-6">
       <Link href="/dashboard/quotes" className="text-sm text-[#6B7490]">← Quotes</Link>
       <div>
-        <h1 className="text-3xl font-bold text-[#0E1117]" >New quote</h1>
+        <h1 className="text-3xl font-bold text-[var(--foreground)]" >New quote</h1>
         <p className="text-sm text-[#6B7490] mt-1">Add line items for an existing customer. Totals are calculated on the server. Available on Free and Pro.</p>
       </div>
 
       {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
-      <div className="bg-white rounded-xl border border-[#DDE1EC] p-5 space-y-4">
+      <div className="bg-white rounded-xl border border-[var(--line)] p-5 space-y-4">
         <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490]">Customer</label>
-        <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="w-full px-3 py-2 border border-[#DDE1EC] rounded-lg">
+        <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="w-full px-3 py-2 border border-[var(--line)] rounded-lg">
           <option value="">Select customer</option>
           {customers.map((customer) => (
             <option key={customer.id} value={customer.id}>{customer.full_name || customer.name}</option>
@@ -109,8 +109,8 @@ export default function NewQuotePage() {
         )}
       </div>
 
-      <div className="bg-white rounded-xl border border-[#DDE1EC] p-5 space-y-3">
-        <h2 className="font-semibold text-[#0E1117]">Line items</h2>
+      <div className="bg-white rounded-xl border border-[var(--line)] p-5 space-y-3">
+        <h2 className="font-semibold text-[var(--foreground)]">Line items</h2>
         {catalog.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {catalog.map((item) => (
@@ -123,11 +123,11 @@ export default function NewQuotePage() {
         {lines.map((line, index) => (
           <div key={index} className="grid grid-cols-12 gap-2">
             <input value={line.description} onChange={(e) => updateLine(index, 'description', e.target.value)} placeholder="Description"
-              className="col-span-12 sm:col-span-6 px-3 py-2 border border-[#DDE1EC] rounded-lg" />
+              className="col-span-12 sm:col-span-6 px-3 py-2 border border-[var(--line)] rounded-lg" />
             <input value={line.quantity} onChange={(e) => updateLine(index, 'quantity', e.target.value)} placeholder="Qty"
-              className="col-span-4 sm:col-span-2 px-3 py-2 border border-[#DDE1EC] rounded-lg" />
+              className="col-span-4 sm:col-span-2 px-3 py-2 border border-[var(--line)] rounded-lg" />
             <input value={line.price} onChange={(e) => updateLine(index, 'price', e.target.value)} placeholder="Price"
-              className="col-span-6 sm:col-span-3 px-3 py-2 border border-[#DDE1EC] rounded-lg" />
+              className="col-span-6 sm:col-span-3 px-3 py-2 border border-[var(--line)] rounded-lg" />
             <button type="button" onClick={() => setLines((prev) => prev.filter((_, i) => i !== index))} className="col-span-2 sm:col-span-1 text-sm text-[#6B7490]">✕</button>
           </div>
         ))}
@@ -136,30 +136,30 @@ export default function NewQuotePage() {
         </button>
       </div>
 
-      <div className="bg-white rounded-xl border border-[#DDE1EC] p-5 space-y-4">
+      <div className="bg-white rounded-xl border border-[var(--line)] p-5 space-y-4">
         <div>
           <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Optional deposit</label>
           <input value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="0.00"
-            className="w-full px-3 py-2 border border-[#DDE1EC] rounded-lg" />
+            className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" />
           <p className="text-xs text-[#6B7490] mt-2">If you set a deposit, the customer pays it when they approve. The remaining balance is charged when the job is marked done.</p>
         </div>
         <div>
           <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Notes</label>
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3}
-            className="w-full px-3 py-2 border border-[#DDE1EC] rounded-lg" />
+            className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" />
         </div>
-        <div className="flex items-center justify-between border-t border-[#DDE1EC] pt-4">
+        <div className="flex items-center justify-between border-t border-[var(--line)] pt-4">
           <div>
             <div className="text-xs text-[#6B7490]">Preview total</div>
             <div className="text-2xl font-bold font-mono">${total.toFixed(2)}</div>
           </div>
           <div className="flex gap-2">
             <button onClick={() => save(false)} disabled={busy || !customerId || total <= 0}
-              className="px-4 py-2.5 border border-[#DDE1EC] rounded-lg text-sm font-semibold disabled:opacity-50">
+              className="text-sm underline disabled:opacity-50">
               Save draft
             </button>
             <button onClick={() => save(true)} disabled={busy || !customerId || total <= 0}
-              className="px-4 py-2.5 bg-[#0E1117] text-white rounded-lg text-sm font-semibold disabled:opacity-50">
+              className="sv-btn sv-btn-primary">
               {busy ? 'Saving…' : 'Save and send'}
             </button>
           </div>

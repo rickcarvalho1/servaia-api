@@ -90,7 +90,7 @@ export default function NewInvoicePage() {
       <div className="p-8 max-w-2xl">
         <h1 className="text-3xl font-bold mb-3">Batch invoice</h1>
         <p className="text-[#6B7490] mb-4">Batch invoicing is included with Servaia Pro.</p>
-        <Link href="/dashboard/billing" className="inline-block px-4 py-2 bg-[#0E1117] text-white rounded-lg">Upgrade to Pro</Link>
+        <Link href="/dashboard/billing" className="inline-block px-4 py-2 bg-[var(--foreground)] text-white rounded-lg">Upgrade to Pro</Link>
       </div>
     )
   }
@@ -141,8 +141,8 @@ export default function NewInvoicePage() {
       <div className="flex items-center justify-between border-t pt-4">
         <p className="text-xl font-bold">Total ${total.toFixed(2)}</p>
         <button onClick={charge} disabled={busy || !customerId || total <= 0}
-          className="px-5 py-3 bg-[#0E1117] text-white rounded-lg disabled:opacity-50">
-          {busy ? 'Charging…' : 'Charge card on file'}
+          className="sv-btn sv-btn-primary">
+          {busy ? 'Charging…' : 'Charge card'}
         </button>
       </div>
     </div>

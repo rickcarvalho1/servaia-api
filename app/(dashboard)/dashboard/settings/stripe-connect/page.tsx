@@ -31,7 +31,7 @@ export default function PaymentsPage() {
 
         const { data: member, error: memberError } = await supabase
           .from('team_members')
-          .select('service_companies(id, name, stripe_account_id, stripe_connect_status, surcharge_enabled, surcharge_percentage, tax_enabled, tax_percentage, subscription_status)')
+          .select('service_companies(id, name, stripe_account_id, stripe_connect_status, surcharge_enabled, surcharge_percentage, tax_enabled, tax_percentage, subscription_status, timezone)')
           .eq('user_id', user.id)
           .eq('active', true)
           .single()
@@ -101,21 +101,16 @@ export default function PaymentsPage() {
   const connected = !!company?.stripe_account_id
 
   const totalRevenue = payments.reduce((s, p) => s + Number(p.amount || 0), 0)
-  const thisMonth = new Date().getMonth()
-  const thisYear = new Date().getFullYear()
+  const timeZone = company?.timezone || 'America/New_York'
+  const monthNow = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit' }).format(new Date())
   const monthRevenue = payments
-    .filter(p => {
-      const d = new Date(p.completed_at)
-      return d.getMonth() === thisMonth && d.getFullYear() === thisYear
-    })
+    .filter(p => p.completed_at && new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit' }).format(new Date(p.completed_at)) === monthNow)
     .reduce((s, p) => s + Number(p.amount || 0), 0)
-  const lastMonth = thisMonth === 0 ? 11 : thisMonth - 1
-  const lastMonthYear = thisMonth === 0 ? thisYear - 1 : thisYear
+  const [yearNow, monthNowNum] = monthNow.split('-').map(Number)
+  const lastMonthDate = new Date(Date.UTC(yearNow, monthNowNum - 2, 1))
+  const lastMonthKey = `${lastMonthDate.getUTCFullYear()}-${String(lastMonthDate.getUTCMonth() + 1).padStart(2, '0')}`
   const lastMonthRevenue = payments
-    .filter(p => {
-      const d = new Date(p.completed_at)
-      return d.getMonth() === lastMonth && d.getFullYear() === lastMonthYear
-    })
+    .filter(p => p.completed_at && new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit' }).format(new Date(p.completed_at)) === lastMonthKey)
     .reduce((s, p) => s + Number(p.amount || 0), 0)
 
   return (
@@ -129,21 +124,21 @@ export default function PaymentsPage() {
               <div className="w-14 h-14 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
                 <CheckCircle2 size={28} className="text-[#3DBF7F]" />
               </div>
-              <h2 className="text-xl font-bold text-[#0E1117]">Stripe Connected!</h2>
+              <h2 className="text-xl font-bold text-[var(--foreground)]">Stripe Connected!</h2>
               <p className="text-sm text-[#6B7490] mt-1">Let's set up your payment preferences before you start charging.</p>
             </div>
-            <div className="bg-[#F8F9FC] rounded-xl border border-[#DDE1EC] p-5 mb-4">
-              <p className="text-sm font-semibold text-[#0E1117]">Card surcharge — coming soon</p>
+            <div className="bg-[#F8F9FC] rounded-xl border border-[var(--line)] p-5 mb-4">
+              <p className="text-sm font-semibold text-[var(--foreground)]">Card surcharge — coming soon</p>
               <p className="text-xs text-[#6B7490] mt-1">Surcharging is off. Customers pay the job total, and your business absorbs the 3.5% + $0.30 card fee.</p>
             </div>
-            <div className="bg-[#F8F9FC] rounded-xl border border-[#DDE1EC] p-5 mb-6">
+            <div className="bg-[#F8F9FC] rounded-xl border border-[var(--line)] p-5 mb-6">
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <p className="text-sm font-semibold text-[#0E1117]">Sales Tax</p>
+                  <p className="text-sm font-semibold text-[var(--foreground)]">Sales Tax</p>
                   <p className="text-xs text-[#6B7490] mt-0.5">Collect sales tax on services if required in your state</p>
                 </div>
                 <button onClick={() => setTaxEnabled(!taxEnabled)}
-                  className={`relative w-11 h-6 rounded-full transition-colors ${taxEnabled ? 'bg-[#3DBF7F]' : 'bg-[#DDE1EC]'}`}>
+                  className={`relative w-11 h-6 rounded-full transition-colors ${taxEnabled ? 'bg-[#3DBF7F]' : 'bg-[var(--line)]'}`}>
                   <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${taxEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
                 </button>
               </div>
@@ -151,18 +146,18 @@ export default function PaymentsPage() {
                 <div className="flex items-center gap-2">
                   <input type="number" step="0.1" min="0" max="20" value={taxPercentage}
                     onChange={e => setTaxPercentage(e.target.value)}
-                    className="w-24 bg-white border border-[#DDE1EC] rounded-lg px-3 py-2 text-sm text-[#0E1117] focus:outline-none focus:border-[#4F8EF7]" />
+                    className="w-24 bg-white border border-[var(--line)] rounded-lg px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:border-[#4F8EF7]" />
                   <span className="text-sm text-[#6B7490]">% sales tax rate</span>
                 </div>
               )}
               <p className="text-xs text-[#6B7490] mt-2">🏛️ NH, FL, and TX have no sales tax on most services. Check your state's rules.</p>
             </div>
             <button onClick={handleSaveSetup} disabled={setupSaving}
-              className="w-full py-3 bg-[#0E1117] text-white font-semibold rounded-xl text-sm disabled:opacity-50">
+              className="w-full py-3 bg-[var(--foreground)] text-white font-semibold rounded-xl text-sm disabled:opacity-50">
               {setupSaving ? 'Saving...' : 'Save & Go to Dashboard →'}
             </button>
             <button onClick={() => { setShowSetup(false); router.replace('/dashboard/settings/stripe-connect') }}
-              className="w-full py-2 text-xs text-[#6B7490] hover:text-[#0E1117] mt-2">
+              className="w-full py-2 text-xs text-[#6B7490] hover:text-[var(--foreground)] mt-2">
               Skip for now
             </button>
           </div>
@@ -170,17 +165,17 @@ export default function PaymentsPage() {
       )}
 
       <div className="mb-8">
-        <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-[#0E1117]">Payments</h1>
+        <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-[var(--foreground)]">Payments</h1>
         <p className="text-sm text-[#6B7490] mt-1">Your transaction history and payment settings.</p>
       </div>
 
       {/* Stripe Connection */}
-      <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-6 mb-6">
+      <div className="bg-white rounded-xl border border-[var(--line)] shadow-sm p-6 mb-6">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-3">
             {connected ? <CheckCircle2 size={20} className="text-[#3DBF7F]" /> : <AlertTriangle size={20} className="text-[#F59E0B]" />}
             <div>
-              <p className="text-sm font-semibold text-[#0E1117]">{connected ? 'Stripe connected' : 'Stripe not connected'}</p>
+              <p className="text-sm font-semibold text-[var(--foreground)]">{connected ? 'Stripe connected' : 'Stripe not connected'}</p>
               <p className="text-xs text-[#6B7490]">
                 {connected
                   ? `Account ${company.stripe_account_id} — ${status === 'active' ? 'Payouts active' : 'Setup incomplete'}`
@@ -189,8 +184,8 @@ export default function PaymentsPage() {
             </div>
           </div>
           <button onClick={handleConnect} disabled={redirecting}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0E1117] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#111827] disabled:opacity-50">
-            {connected ? status === 'active' ? 'Manage account' : 'Complete setup' : 'Connect Stripe'}
+            className="sv-btn sv-btn-primary">
+            {connected ? status === 'active' ? 'Manage account' : 'Complete setup' : 'Connect payouts'}
             <ArrowRight size={14} />
           </button>
         </div>
@@ -202,34 +197,34 @@ export default function PaymentsPage() {
       </div>
 
       {/* Surcharge + Tax Settings */}
-      <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-6 mb-6">
-        <h2 className="font-semibold text-[#0E1117] mb-4">Payment Settings</h2>
+      <div className="bg-white rounded-xl border border-[var(--line)] shadow-sm p-6 mb-6">
+        <h2 className="font-semibold text-[var(--foreground)] mb-4">Payment Settings</h2>
         <div className="space-y-4">
-          <div className="pb-4 border-b border-[#DDE1EC]">
-            <p className="text-sm font-medium text-[#0E1117]">Card surcharge — coming soon</p>
+          <div className="pb-4 border-b border-[var(--line)]">
+            <p className="text-sm font-medium text-[var(--foreground)]">Card surcharge — coming soon</p>
             <p className="text-xs text-[#6B7490] mt-0.5">Surcharging is off. Customers pay the job total, and your business absorbs the 3.5% + $0.30 card fee.</p>
           </div>
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">
-              <p className="text-sm font-medium text-[#0E1117]">Sales Tax</p>
+              <p className="text-sm font-medium text-[var(--foreground)]">Sales Tax</p>
               <p className="text-xs text-[#6B7490] mt-0.5">Collect sales tax on services if required in your state</p>
               {taxEnabled && (
                 <div className="flex items-center gap-2 mt-2">
                   <input type="number" step="0.1" min="0" max="20" value={taxPercentage}
                     onChange={e => setTaxPercentage(e.target.value)}
-                    className="w-20 bg-white border border-[#DDE1EC] rounded-lg px-3 py-1.5 text-sm text-[#0E1117] focus:outline-none focus:border-[#4F8EF7]" />
+                    className="w-20 bg-white border border-[var(--line)] rounded-lg px-3 py-1.5 text-sm text-[var(--foreground)] focus:outline-none focus:border-[#4F8EF7]" />
                   <span className="text-xs text-[#6B7490]">%</span>
                 </div>
               )}
             </div>
             <button onClick={() => setTaxEnabled(!taxEnabled)}
-              className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${taxEnabled ? 'bg-[#3DBF7F]' : 'bg-[#DDE1EC]'}`}>
+              className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${taxEnabled ? 'bg-[#3DBF7F]' : 'bg-[var(--line)]'}`}>
               <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${taxEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
           </div>
           <div className="pt-2">
             <button onClick={handleSaveSetup} disabled={setupSaving}
-              className="px-5 py-2.5 bg-[#0E1117] text-white text-sm font-semibold rounded-lg hover:bg-[#111827] disabled:opacity-50">
+              className="px-5 py-2.5 bg-[var(--foreground)] text-white text-sm font-semibold rounded-lg hover:bg-[#111827] disabled:opacity-50">
               {setupSaving ? 'Saving...' : 'Save Settings'}
             </button>
           </div>
@@ -238,47 +233,47 @@ export default function PaymentsPage() {
 
       {/* Revenue Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-xl border border-[#DDE1EC] p-5">
+        <div className="bg-white rounded-xl border border-[var(--line)] p-5">
           <div className="flex items-center gap-2 mb-2">
             <DollarSign size={16} style={{ color: '#3DBF7F' }} />
             <span className="text-xs text-[#6B7490] font-medium">Total Revenue</span>
           </div>
-          <div className="text-2xl font-bold font-mono text-[#0E1117]">${totalRevenue.toFixed(2)}</div>
+          <div className="text-2xl font-bold font-mono text-[var(--foreground)]">${totalRevenue.toFixed(2)}</div>
           <div className="text-xs text-[#6B7490] mt-1">{payments.length} transactions</div>
         </div>
-        <div className="bg-white rounded-xl border border-[#DDE1EC] p-5">
+        <div className="bg-white rounded-xl border border-[var(--line)] p-5">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp size={16} style={{ color: '#4F8EF7' }} />
             <span className="text-xs text-[#6B7490] font-medium">This Month</span>
           </div>
-          <div className="text-2xl font-bold font-mono text-[#0E1117]">${monthRevenue.toFixed(2)}</div>
+          <div className="text-2xl font-bold font-mono text-[var(--foreground)]">${monthRevenue.toFixed(2)}</div>
           <div className="text-xs text-[#6B7490] mt-1">{new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
         </div>
-        <div className="bg-white rounded-xl border border-[#DDE1EC] p-5">
+        <div className="bg-white rounded-xl border border-[var(--line)] p-5">
           <div className="flex items-center gap-2 mb-2">
             <Clock size={16} style={{ color: '#E8B84B' }} />
             <span className="text-xs text-[#6B7490] font-medium">Last Month</span>
           </div>
-          <div className="text-2xl font-bold font-mono text-[#0E1117]">${lastMonthRevenue.toFixed(2)}</div>
-          <div className="text-xs text-[#6B7490] mt-1">{new Date(lastMonthYear, lastMonth).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
+          <div className="text-2xl font-bold font-mono text-[var(--foreground)]">${lastMonthRevenue.toFixed(2)}</div>
+          <div className="text-xs text-[#6B7490] mt-1">{lastMonthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</div>
         </div>
       </div>
 
       {/* Transaction History */}
-      <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm mb-6">
-        <div className="px-6 py-4 border-b border-[#DDE1EC]">
-          <h2 className="font-semibold text-[#0E1117]">Transaction History</h2>
+      <div className="bg-white rounded-xl border border-[var(--line)] shadow-sm mb-6">
+        <div className="px-6 py-4 border-b border-[var(--line)]">
+          <h2 className="font-semibold text-[var(--foreground)]">Transaction History</h2>
         </div>
         <div>
           {payments.length === 0 ? (
             <div className="px-6 py-12 text-center">
-              <DollarSign size={32} className="mx-auto mb-3 text-[#DDE1EC]" />
+              <DollarSign size={32} className="mx-auto mb-3 text-[var(--line)]" />
               <p className="text-sm text-[#6B7490]">No transactions yet.</p>
             </div>
           ) : (
             <>
               <div className="hidden lg:block">
-                <div className="grid px-6 py-2 text-xs font-medium text-[#6B7490] border-b border-[#DDE1EC]"
+                <div className="grid px-6 py-2 text-xs font-medium text-[#6B7490] border-b border-[var(--line)]"
                      style={{ gridTemplateColumns: '1fr 1fr 1fr auto' }}>
                   <span>Customer</span>
                   <span>Services</span>
@@ -286,24 +281,24 @@ export default function PaymentsPage() {
                   <span className="text-right">Amount</span>
                 </div>
                 {payments.map(p => (
-                  <div key={p.id} className="grid px-6 py-4 border-b border-[#DDE1EC] last:border-0 items-center"
+                  <div key={p.id} className="grid px-6 py-4 border-b border-[var(--line)] last:border-0 items-center"
                        style={{ gridTemplateColumns: '1fr 1fr 1fr auto' }}>
                     <div className="flex items-center gap-2">
                       <CheckCircle size={14} style={{ color: '#3DBF7F' }} />
-                      <span className="text-sm font-medium text-[#0E1117]">{(p.customers as any)?.full_name || 'Unknown'}</span>
+                      <span className="text-sm font-medium text-[var(--foreground)]">{(p.customers as any)?.full_name || 'Unknown'}</span>
                     </div>
                     <span className="text-xs text-[#6B7490] truncate">{(p.job_services as any[])?.map((s: any) => s.name).join(', ') || '—'}</span>
                     <span className="text-xs text-[#6B7490]">{p.completed_at ? new Date(p.completed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}</span>
-                    <span className="text-sm font-bold font-mono text-[#0E1117] text-right">${Number(p.amount).toFixed(2)}</span>
+                    <span className="text-sm font-bold font-mono text-[var(--foreground)] text-right">${Number(p.amount).toFixed(2)}</span>
                   </div>
                 ))}
               </div>
-              <div className="lg:hidden divide-y divide-[#DDE1EC]">
+              <div className="lg:hidden divide-y divide-[var(--line)]">
                 {payments.map(p => (
                   <div key={p.id} className="px-4 py-4">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm font-semibold text-[#0E1117]">{(p.customers as any)?.full_name || 'Unknown'}</span>
-                      <span className="text-sm font-bold font-mono text-[#0E1117]">${Number(p.amount).toFixed(2)}</span>
+                      <span className="text-sm font-semibold text-[var(--foreground)]">{(p.customers as any)?.full_name || 'Unknown'}</span>
+                      <span className="text-sm font-bold font-mono text-[var(--foreground)]">${Number(p.amount).toFixed(2)}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-[#6B7490]">{(p.job_services as any[])?.map((s: any) => s.name).join(', ') || '—'}</span>

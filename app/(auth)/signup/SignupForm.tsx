@@ -164,7 +164,7 @@ export default function SignupForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(inviteData
           ? { inviteToken, ownerName, phone }
-          : { companyName: bizName, ownerName, phone, trade, services }),
+          : { companyName: bizName, ownerName, phone, trade, services, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
       })
       const onboardData = await onboardRes.json()
       if (!onboardRes.ok) throw new Error(onboardData.error || 'Could not finish signup')
@@ -189,7 +189,7 @@ export default function SignupForm() {
   const passwordsMatch = confirmPw && password !== confirmPw
 
   return (
-    <div className="min-h-screen bg-[#0E1117] flex flex-col items-center justify-center px-4 py-12"
+    <div className="min-h-screen bg-[var(--foreground)] flex flex-col items-center justify-center px-4 py-12"
          style={{
            backgroundImage: 'linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px)',
            backgroundSize: '60px 60px'

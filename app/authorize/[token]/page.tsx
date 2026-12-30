@@ -97,7 +97,7 @@ function CardSetupForm({
             type="checkbox"
             checked={smsOptIn}
             onChange={e => setSmsOptIn(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[#0E1117] cursor-pointer flex-shrink-0"
+            className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[var(--foreground)] cursor-pointer flex-shrink-0"
           />
           <span className="text-xs text-gray-600 leading-relaxed">
             By checking this box, I agree to receive SMS notifications from{" "}
@@ -117,7 +117,7 @@ function CardSetupForm({
       <button
         type="submit"
         disabled={submitting || !stripe}
-        className="w-full rounded-xl bg-[#0E1117] text-white py-3.5 text-sm font-semibold tracking-wide transition hover:bg-[#1a2130] disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full rounded-xl bg-[var(--foreground)] text-white py-3.5 text-sm font-semibold tracking-wide transition hover:bg-[#1a2130] disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {submitting ? (
           <span className="flex items-center justify-center gap-2">
@@ -195,7 +195,7 @@ export default function AuthorizePage() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 className="text-xl font-bold text-[#0E1117]">
+          <h2 className="text-xl font-bold text-[var(--foreground)]">
             {state === "pending" ? "Verify your bank account" : "Payment method saved!"}
           </h2>
           <p className="text-sm text-gray-500">
@@ -252,9 +252,9 @@ export default function AuthorizePage() {
     appearance: {
       theme: "stripe",
       variables: {
-        colorPrimary: "#0E1117",
+        colorPrimary: "var(--foreground)",
         colorBackground: "#ffffff",
-        colorText: "#0E1117",
+        colorText: "var(--foreground)",
         colorDanger: "#df1b41",
         fontFamily: "ui-sans-serif, system-ui, sans-serif",
         spacingUnit: "4px",
@@ -266,12 +266,12 @@ export default function AuthorizePage() {
   return (
     <PageShell>
       <div className="mb-6 space-y-1 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#0E1117]">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--foreground)]">
           <svg className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
           </svg>
         </div>
-        <h1 className="text-xl font-bold text-[#0E1117]">Save a payment method on file</h1>
+        <h1 className="text-xl font-bold text-[var(--foreground)]">Save a payment method on file</h1>
         {customerName && <p className="text-sm text-gray-500">Hi {customerName} 👋</p>}
         <p className="text-sm text-gray-500">
           {businessName} uses Servaia to charge for completed services. Save a card, or a bank account if offered, for seamless billing.
@@ -290,7 +290,7 @@ function PageShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
-          <span className="text-lg font-bold tracking-tight text-[#0E1117]">Servaia</span>
+          <span className="text-lg font-bold tracking-tight text-[var(--foreground)]">Servaia</span>
           <span className="ml-1 text-lg font-light text-gray-400">Pay</span>
         </div>
         <div className="rounded-2xl bg-white shadow-sm border border-gray-100 px-6 py-8">
@@ -318,7 +318,7 @@ function StatusCard({ icon, title, message, color }: { icon: string; title: stri
   return (
     <div className={`rounded-xl ${bg} p-6 text-center space-y-3`}>
       <div className="text-3xl">{icon}</div>
-      <h2 className="font-bold text-[#0E1117]">{title}</h2>
+      <h2 className="font-bold text-[var(--foreground)]">{title}</h2>
       <p className="text-sm text-gray-600">{message}</p>
     </div>
   );

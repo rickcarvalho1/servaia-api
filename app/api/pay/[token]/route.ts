@@ -15,18 +15,21 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
   }
   const { data: job } = await admin
     .from('payments')
-    .select('id, amount, payment_status, job_status, job_services(name, price_charged), customers(full_name, name, card_status)')
+    .select('id, amount, payment_status, job_status, completed_at, paid_at, job_services(name, price_charged), customers(full_name, name, card_status, card_brand, card_last4)')
     .eq('id', row.job_id)
     .maybeSingle()
   const { data: company } = await admin
     .from('service_companies')
-    .select('name, company_name')
+    .select('name, company_name, timezone')
     .eq('id', row.business_id)
     .maybeSingle()
   const customer = Array.isArray(job?.customers) ? job?.customers[0] : job?.customers
   const services = (job?.job_services || []).map((line: any) => line.name).join(', ')
   const amount = Number(job?.amount || 0) || (job?.job_services || []).reduce((sum: number, line: any) => sum + Number(line.price_charged || 0), 0)
   const paid = ['charged', 'succeeded', 'paid'].includes(String(job?.payment_status || ''))
+  const { resolveTimeZone, formatBusinessDate } = await import('@/lib/timezone')
+  const { displayCardBrand } = await import('@/lib/receipt-copy')
+  const timeZone = resolveTimeZone(company?.timezone)
   return NextResponse.json({
     businessName: company?.company_name || company?.name || 'Your service provider',
     customerName: customer?.full_name || customer?.name || 'Customer',
@@ -37,5 +40,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
     processing: job?.payment_status === 'processing',
     failed: job?.payment_status === 'failed',
     preview: localPreviewEnabled(),
+    cardBrand: customer?.card_brand ? displayCardBrand(customer.card_brand) : null,
+    cardLast4: customer?.card_last4 || null,
+    paidDate: paid ? formatBusinessDate(job?.completed_at || job?.paid_at || new Date().toISOString(), timeZone) : null,
   })
 }

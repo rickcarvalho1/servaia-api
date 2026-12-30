@@ -16,7 +16,7 @@ export default function RecurringPage() {
     amount: '',
     frequency: 'monthly',
     customIntervalDays: '30',
-    startDate: new Date().toISOString().slice(0, 10),
+    startDate: '',
     endDate: '',
     description: 'Recurring service',
   })
@@ -43,6 +43,11 @@ export default function RecurringPage() {
   }
 
   useEffect(() => { load() }, [])
+  useEffect(() => {
+    fetch('/api/timezone').then((res) => res.ok ? res.json() : null).then((data) => {
+      if (data?.today) setForm((prev) => ({ ...prev, startDate: prev.startDate || data.today }))
+    }).catch(() => {})
+  }, [])
 
   async function createPlan(e: React.FormEvent) {
     e.preventDefault()
@@ -78,7 +83,7 @@ export default function RecurringPage() {
       <div className="p-8 max-w-2xl">
         <h1 className="text-3xl font-bold mb-3">Recurring billing</h1>
         <p className="text-[#6B7490] mb-4">{error}</p>
-        <Link href="/dashboard/billing" className="inline-block px-4 py-2 bg-[#0E1117] text-white rounded-lg">Upgrade to Pro</Link>
+        <Link href="/dashboard/billing" className="inline-block px-4 py-2 bg-[var(--foreground)] text-white rounded-lg">Upgrade to Pro</Link>
       </div>
     )
   }
@@ -86,13 +91,13 @@ export default function RecurringPage() {
   return (
     <div className="p-8 max-w-4xl mx-auto space-y-8">
       <div>
-        <h1 className="text-3xl font-bold text-[#0E1117]">Recurring billing</h1>
+        <h1 className="text-3xl font-bold text-[var(--foreground)]">Recurring billing</h1>
         <p className="text-sm text-[#6B7490] mt-1">Charge a saved card or bank account on a schedule. Servaia runs the charge; Stripe Billing is not used for customer jobs.</p>
       </div>
 
       {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
-      <form onSubmit={createPlan} className="bg-white border border-[#DDE1EC] rounded-xl p-6 space-y-4">
+      <form onSubmit={createPlan} className="bg-white border border-[var(--line)] rounded-xl p-6 space-y-4">
         <h2 className="font-semibold">New recurring plan</h2>
         <select required value={form.customerId} onChange={e => {
           const customerId = e.target.value
@@ -103,18 +108,18 @@ export default function RecurringPage() {
             if (first) setForm(prev => ({ ...prev, customerId, amount: String(first.price), description: first.name }))
           }).catch(() => {})
         }}
-          className="w-full px-3 py-2 border border-[#DDE1EC] rounded-lg">
+          className="w-full px-3 py-2 border border-[var(--line)] rounded-lg">
           <option value="">Select customer</option>
           {customers.map(c => (
             <option key={c.id} value={c.id}>{c.full_name}{c.stripe_payment_method ? '' : ' (no payment method)'}</option>
           ))}
         </select>
         <input required value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}
-          className="w-full px-3 py-2 border border-[#DDE1EC] rounded-lg" placeholder="Description" />
+          className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" placeholder="Description" />
         <input required type="number" min="0.50" step="0.01" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })}
-          className="w-full px-3 py-2 border border-[#DDE1EC] rounded-lg" placeholder="Amount" />
+          className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" placeholder="Amount" />
         <select value={form.frequency} onChange={e => setForm({ ...form, frequency: e.target.value })}
-          className="w-full px-3 py-2 border border-[#DDE1EC] rounded-lg">
+          className="w-full px-3 py-2 border border-[var(--line)] rounded-lg">
           <option value="weekly">Weekly</option>
           <option value="biweekly">Biweekly</option>
           <option value="monthly">Monthly</option>
@@ -122,20 +127,20 @@ export default function RecurringPage() {
         </select>
         {form.frequency === 'custom' && (
           <input type="number" min="1" max="365" value={form.customIntervalDays} onChange={e => setForm({ ...form, customIntervalDays: e.target.value })}
-            className="w-full px-3 py-2 border border-[#DDE1EC] rounded-lg" placeholder="Interval in days" />
+            className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" placeholder="Interval in days" />
         )}
         <div className="grid grid-cols-2 gap-3">
           <input required type="date" value={form.startDate} onChange={e => setForm({ ...form, startDate: e.target.value })}
-            className="w-full px-3 py-2 border border-[#DDE1EC] rounded-lg" />
+            className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" />
           <input type="date" value={form.endDate} onChange={e => setForm({ ...form, endDate: e.target.value })}
-            className="w-full px-3 py-2 border border-[#DDE1EC] rounded-lg" />
+            className="w-full px-3 py-2 border border-[var(--line)] rounded-lg" />
         </div>
-        <button disabled={saving} className="px-4 py-2 bg-[#0E1117] text-white rounded-lg disabled:opacity-50">
+        <button disabled={saving} className="px-4 py-2 bg-[var(--foreground)] text-white rounded-lg disabled:opacity-50">
           {saving ? 'Saving…' : 'Create plan'}
         </button>
       </form>
 
-      <div className="bg-white border border-[#DDE1EC] rounded-xl divide-y">
+      <div className="bg-white border border-[var(--line)] rounded-xl divide-y">
         {plans.length === 0 && <p className="p-6 text-sm text-[#6B7490]">No recurring plans yet.</p>}
         {plans.map(plan => (
           <div key={plan.id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">

@@ -6,7 +6,6 @@ export async function GET(request: Request) {
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
-  const dayKey = new Date().toISOString().slice(0, 10)
-  const result = await sendDailyOwnerSummaries(dayKey)
+  const result = await sendDailyOwnerSummaries()
   return NextResponse.json(result)
 }

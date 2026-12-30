@@ -23,7 +23,9 @@ export default function CrewPage() {
     if (!user) return
     const { data: member } = await supabase.from('team_members').select('full_name, service_companies(id)').eq('user_id', user.id).single()
     const bizId = (member?.service_companies as any)?.id
-    const today = new Date().toISOString().slice(0, 10)
+    const zoneRes = await fetch('/api/timezone')
+    const zone = zoneRes.ok ? await zoneRes.json() : { today: new Date().toISOString().slice(0, 10) }
+    const today = zone.today
     const { data } = await supabase.from('payments').select('id, scheduled_for, assigned_to, amount, amount_received, payment_status, customers(full_name, address, card_status, payment_method), job_services(name, price_charged)').eq('business_id', bizId).eq('job_status', 'scheduled').gte('scheduled_for', `${today}T00:00:00`).lte('scheduled_for', `${today}T23:59:59`)
     setJobs(data || [])
   }, [supabase])
@@ -81,9 +83,19 @@ export default function CrewPage() {
     const total = (selected.job_services || []).reduce((sum: number, line: any) => sum + Number(line.price_charged || 0), 0)
     const hasCard = cardSaved || selected.customers?.card_status === 'active' || selected.customers?.card_status === 'authorized'
     const cashCustomer = selected.customers?.payment_method === 'cash_check' || selected.customers?.payment_method === 'invoice'
+    const paid = Boolean(paidLabel && paidLabel.startsWith('Paid'))
     return (
       <div className="sv-page space-y-4">
         <button className="text-sm" onClick={() => { setSelected(null); setResult(null); setCardLink(null); setShowPaidForm(false); setPaidLabel(null) }}>Back</button>
+        {paid ? (
+          <div className="sv-card space-y-4 text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#e8f5ee] text-3xl text-[var(--accent)]">✓</div>
+            <p className="text-3xl font-bold">{paidLabel}</p>
+            <p>{selected.customers?.full_name}</p>
+            <button className="sv-btn sv-btn-primary w-full" onClick={() => { setSelected(null); setResult(null); setCardLink(null); setShowPaidForm(false); setPaidLabel(null); load() }}>Next job</button>
+          </div>
+        ) : (
+          <>
         <h1 className="sv-title">{selected.customers?.full_name}</h1>
         <p className="text-lg">{selected.customers?.address}</p>
         <p className="text-3xl font-bold">${total.toFixed(2)}</p>
@@ -95,9 +107,8 @@ export default function CrewPage() {
         {!paidLabel && !hasCard && !cashCustomer && (
           <div className="sv-card space-y-3">
             <p>No card saved. Job Done will not charge a card until one is saved.</p>
-            <button className="sv-btn sv-btn-primary w-full min-h-16 text-xl" onClick={showCardLink}>Show card code</button>
+            {!cardLink && <button className="sv-btn sv-btn-primary w-full min-h-16 text-xl" onClick={showCardLink}>Show card code</button>}
             {cardLink && <CardLinkShare url={cardLink} />}
-            {cardSaved && <p>Card saved</p>}
           </div>
         )}
 
@@ -119,6 +130,8 @@ export default function CrewPage() {
             compact
             onDone={() => setPaidLabel(`Paid $${total.toFixed(2)}`)}
           />
+        )}
+          </>
         )}
       </div>
     )

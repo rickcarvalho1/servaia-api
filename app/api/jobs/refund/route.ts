@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
         kind: 'refund',
         amount: Number(access.job.amount || 0).toFixed(2),
         services: 'Service',
-        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        date: (await import('@/lib/timezone')).formatBusinessDate(new Date(), (await import('@/lib/timezone')).resolveTimeZone((await (await import('@/lib/supabase/server')).createAdminClient().from('service_companies').select('timezone').eq('id', access.membership.businessId).maybeSingle()).data?.timezone)),
       })
     } catch (err) {
       console.error('Refund confirmation failed', err)

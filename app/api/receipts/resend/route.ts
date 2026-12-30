@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     kind: job.payment_status === 'refunded' ? 'refund' : ['paid', 'partial'].includes(job.payment_status) ? 'offline' : 'card',
     amount: Number(job.amount || 0).toFixed(2),
     services: 'Service',
-    date: job.completed_at ? new Date(job.completed_at).toLocaleDateString('en-US') : '',
+    date: job.completed_at ? (await import('@/lib/timezone')).formatBusinessDate(job.completed_at, (await import('@/lib/timezone')).resolveTimeZone((await admin.from('service_companies').select('timezone').eq('id', access.membership.businessId).maybeSingle()).data?.timezone)) : '',
     paidHow: job.paid_method,
     resend: true,
   })

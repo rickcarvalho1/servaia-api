@@ -5,11 +5,12 @@ import MarkPaidForm from '@/components/ui/MarkPaidForm'
 import JobPaidActions from '@/components/ui/JobPaidActions'
 import JobLiveRefresh from '@/components/ui/JobLiveRefresh'
 import { collectionLabel, remainingBalance } from '@/lib/offline-payments'
+import { formatBusinessDate, resolveTimeZone } from '@/lib/timezone'
 
-function paidLine(job: any) {
+function paidLine(job: any, timeZone: string) {
   if (!['paid', 'partial'].includes(job.payment_status)) return collectionLabel(job)
   const how = job.paid_method ? `by ${job.paid_method}` : ''
-  const when = job.paid_at ? new Date(job.paid_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''
+  const when = job.paid_at ? formatBusinessDate(job.paid_at, timeZone) : ''
   const who = job.paid_by_name ? `marked by ${job.paid_by_name}` : ''
   const check = job.paid_note ? ` · ${job.paid_note}` : ''
   return [`Paid ${how}`.trim(), when, who].filter(Boolean).join(', ') + check
@@ -20,7 +21,8 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
-  const { data: member } = await supabase.from('team_members').select('role').eq('user_id', user.id).single()
+  const { data: member } = await supabase.from('team_members').select('role, service_companies(timezone)').eq('user_id', user.id).single()
+  const timeZone = resolveTimeZone((member?.service_companies as any)?.timezone)
   const { data: job, error } = await supabase
     .from('payments')
     .select('*, customers(id, full_name, name, email, phone, address), job_services(id, name, price_charged)')
@@ -38,7 +40,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
       <h1 className="sv-title">{customer?.full_name || customer?.name || 'Job'}</h1>
       <div className="sv-card space-y-2">
         <p className="text-3xl font-bold">${total.toFixed(2)}</p>
-        <p>{paidLine(job)}</p>
+        <p>{paidLine(job, timeZone)}</p>
         {customer?.address && <p>{customer.address}</p>}
       </div>
       <div className="sv-card space-y-2">

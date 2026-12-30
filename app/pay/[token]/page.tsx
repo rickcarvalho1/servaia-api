@@ -102,9 +102,12 @@ export default function PayPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ consent: true, smsOptIn: false }),
     })
+    const data = await res.json()
     if (res.ok) {
       setSaved(true)
       load()
+    } else {
+      setError(data.error === 'used' ? 'This code was already used.' : data.error || 'The card was not saved.')
     }
   }
 
@@ -114,19 +117,21 @@ export default function PayPage() {
   return (
     <div className="sv-page space-y-4">
       <h1 className="sv-title">{info.businessName}</h1>
-      <div className="sv-card space-y-2">
-        <p>{info.services || 'Service'}</p>
-        <p className="text-3xl font-bold">${info.amount}</p>
-      </div>
       {info.paid ? (
-        <div className="sv-card">
+        <div className="sv-card space-y-2">
           <p className="text-2xl font-bold">Paid</p>
-          <p>Receipt</p>
-          <p>{info.services}</p>
-          <p>${info.amount}</p>
-          <p>{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+          <p>{info.services || 'Service'}</p>
+          <p className="text-3xl font-bold">${info.amount}</p>
+          {info.cardBrand && info.cardLast4 && <p>{info.cardBrand} ending in {info.cardLast4}</p>}
+          {info.paidDate && <p>{info.paidDate}</p>}
         </div>
-      ) : info.processing ? (
+      ) : (
+        <div className="sv-card space-y-2">
+          <p>{info.services || 'Service'}</p>
+          <p className="text-3xl font-bold">${info.amount}</p>
+        </div>
+      )}
+      {info.paid ? null : info.processing ? (
         <div className="sv-card"><p className="font-semibold">Processing</p></div>
       ) : info.failed ? (
         <div className="sv-card"><p className="font-semibold">The card was declined</p><p className="sv-muted text-sm">This job is not paid.</p></div>

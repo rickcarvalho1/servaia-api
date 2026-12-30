@@ -113,6 +113,7 @@ export async function POST(request: NextRequest) {
     companyName,
     trade: body.trade,
     industry: body.industry,
+    timezone: body.timezone,
   })
 
   const { data: company, error: companyError } = await admin

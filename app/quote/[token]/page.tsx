@@ -120,7 +120,7 @@ function CardForm({
       <button
         type="submit"
         disabled={submitting || !stripe || !consent}
-        className="w-full rounded-xl bg-[#0E1117] text-white py-3.5 text-sm font-semibold disabled:opacity-50"
+        className="w-full rounded-xl bg-[var(--foreground)] text-white py-3.5 text-sm font-semibold disabled:opacity-50"
       >
         {submitting
           ? 'Working…'
@@ -186,7 +186,7 @@ export default function PublicQuotePage() {
     if (!clientSecret) return undefined
     return {
       clientSecret,
-      appearance: { theme: 'stripe', variables: { colorPrimary: '#0E1117', borderRadius: '10px' } },
+      appearance: { theme: 'stripe', variables: { colorPrimary: 'var(--foreground)', borderRadius: '10px' } },
     }
   }, [clientSecret])
 
@@ -229,7 +229,7 @@ export default function PublicQuotePage() {
     <div className="min-h-screen bg-gray-50 flex items-start sm:items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
-          <span className="text-lg font-bold tracking-tight text-[#0E1117]">Servaia</span>
+          <span className="text-lg font-bold tracking-tight text-[var(--foreground)]">Servaia</span>
           <span className="ml-1 text-lg font-light text-gray-400">Pay</span>
         </div>
         <div className="rounded-2xl bg-white shadow-sm border border-gray-100 px-5 py-7 sm:px-6">
@@ -249,7 +249,7 @@ export default function PublicQuotePage() {
             <div className="space-y-5">
               <div>
                 <p className="text-xs uppercase tracking-widest text-gray-400">Quote from</p>
-                <h1 className="text-xl font-bold text-[#0E1117]">{quote.businessName}</h1>
+                <h1 className="text-xl font-bold text-[var(--foreground)]">{quote.businessName}</h1>
                 {quote.customerName && <p className="text-sm text-gray-500 mt-1">Prepared for {quote.customerName}</p>}
               </div>
 
@@ -296,7 +296,7 @@ export default function PublicQuotePage() {
                 <button
                   onClick={approveExistingCard}
                   disabled={!consent || busy}
-                  className="w-full rounded-xl bg-[#0E1117] text-white py-3.5 text-sm font-semibold disabled:opacity-50"
+                  className="w-full rounded-xl bg-[var(--foreground)] text-white py-3.5 text-sm font-semibold disabled:opacity-50"
                 >
                   {busy ? 'Approving…' : `Approve with ${quote.cardLabel || 'card on file'}`}
                 </button>
@@ -328,7 +328,7 @@ export default function PublicQuotePage() {
 function Status({ title, message }: { title: string; message: string }) {
   return (
     <div className="text-center space-y-3 py-4">
-      <h2 className="text-lg font-bold text-[#0E1117]">{title}</h2>
+      <h2 className="text-lg font-bold text-[var(--foreground)]">{title}</h2>
       <p className="text-sm text-gray-600">{message}</p>
     </div>
   )

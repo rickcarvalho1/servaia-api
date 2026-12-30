@@ -26,8 +26,16 @@ export default function MarkPaidForm({
   const [amount, setAmount] = useState(remaining.toFixed(2))
   const [receivedOn, setReceivedOn] = useState('')
   useEffect(() => {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    setReceivedOn(new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()))
+    fetch('/api/timezone').then((res) => res.ok ? res.json() : null).then((data) => {
+      if (data?.today) setReceivedOn(data.today)
+      else {
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+        setReceivedOn(new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()))
+      }
+    }).catch(() => {
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+      setReceivedOn(new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()))
+    })
   }, [])
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)

@@ -177,11 +177,11 @@ export default function NewJobPage() {
   if (success) {
     return (
       <div className="p-8 max-w-lg mx-auto">
-        <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-8 text-center">
+        <div className="bg-white rounded-xl border border-[var(--line)] shadow-sm p-8 text-center">
           <div className="w-20 h-20 rounded-full bg-[rgba(61,191,127,0.1)] border-2 border-[#3DBF7F] flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 size={40} className="text-[#3DBF7F]" />
           </div>
-          <h2 className="text-3xl font-bold text-[#0E1117] mb-2"
+          <h2 className="text-3xl font-bold text-[var(--foreground)] mb-2"
               >
             {isManualPayment ? 'Job Complete!' : 'Payment Sent!'}
           </h2>
@@ -197,13 +197,13 @@ export default function NewJobPage() {
           <div className="bg-[#F8F9FC] rounded-lg p-4 text-left mb-6">
             <div className="text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-3">Services</div>
             {allLineItems.map((item, i) => (
-              <div key={i} className="flex justify-between text-sm py-1.5 border-b border-[#DDE1EC] last:border-0">
-                <span className="text-[#0E1117]">{item.name}</span>
-                <span className="font-mono font-semibold text-[#0E1117]">${parseFloat(item.price).toFixed(2)}</span>
+              <div key={i} className="flex justify-between text-sm py-1.5 border-b border-[var(--line)] last:border-0">
+                <span className="text-[var(--foreground)]">{item.name}</span>
+                <span className="font-mono font-semibold text-[var(--foreground)]">${parseFloat(item.price).toFixed(2)}</span>
               </div>
             ))}
             <div className="flex justify-between text-sm pt-2 mt-1">
-              <span className="font-bold text-[#0E1117]">Total</span>
+              <span className="font-bold text-[var(--foreground)]">Total</span>
               <span className="font-bold font-mono text-[#3DBF7F]">${success.amount}</span>
             </div>
           </div>
@@ -216,11 +216,11 @@ export default function NewJobPage() {
               setNotes('')
               setCustomerPrices({})
             }}
-              className="flex-1 py-3 border border-[#DDE1EC] text-[#6B7490] text-sm rounded-lg hover:bg-[#F8F9FC]">
+              className="flex-1 py-3 border border-[var(--line)] text-[#6B7490] text-sm rounded-lg hover:bg-[#F8F9FC]">
               New Job
             </button>
             <Link href="/dashboard/jobs"
-              className="flex-[2] py-3 bg-[#0E1117] text-white text-sm font-bold rounded-lg hover:bg-[#4F8EF7] transition-colors text-center">
+              className="flex-[2] py-3 bg-[var(--foreground)] text-white text-sm font-bold rounded-lg hover:bg-[#4F8EF7] transition-colors text-center">
               View All Jobs →
             </Link>
           </div>
@@ -232,19 +232,19 @@ export default function NewJobPage() {
   return (
     <div className="p-4 lg:p-8 max-w-2xl mx-auto">
       <Link href="/dashboard/jobs"
-        className="flex items-center gap-2 text-[#6B7490] text-sm hover:text-[#0E1117] transition-colors mb-6">
+        className="flex items-center gap-2 text-[#6B7490] text-sm hover:text-[var(--foreground)] transition-colors mb-6">
         <ArrowLeft size={16} /> Back to Jobs
       </Link>
 
-      <h1 className="text-2xl lg:text-3xl font-bold text-[#0E1117] tracking-tight mb-1"
+      <h1 className="text-2xl lg:text-3xl font-bold text-[var(--foreground)] tracking-tight mb-1"
           >
         Mark Job Done
       </h1>
       <p className="text-[#6B7490] text-sm mb-8">Select customer and services, then charge their card on file.</p>
 
       {/* Customer Select */}
-      <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-6 mb-4">
-        <h2 className="font-semibold text-[#0E1117] mb-4">Select Customer</h2>
+      <div className="bg-white rounded-xl border border-[var(--line)] shadow-sm p-6 mb-4">
+        <h2 className="font-semibold text-[var(--foreground)] mb-4">Select Customer</h2>
         {customers.length === 0 ? (
           <div className="text-center py-6">
             <p className="text-[#6B7490] text-sm mb-3">No customers yet.</p>
@@ -262,13 +262,13 @@ export default function NewJobPage() {
                   className={`flex items-center gap-3 px-4 py-3 rounded-lg border text-left transition-all ${
                     selectedCustomer?.id === c.id
                       ? 'border-[#4F8EF7] bg-[rgba(79,142,247,0.06)]'
-                      : 'border-[#DDE1EC] hover:border-[#4F8EF7]/50'
+                      : 'border-[var(--line)] hover:border-[#4F8EF7]/50'
                   }`}>
                   <div className="w-9 h-9 rounded-full bg-[rgba(79,142,247,0.1)] text-[#4F8EF7] flex items-center justify-center text-sm font-bold flex-shrink-0">
                     {(c.full_name || c.name)?.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-[#0E1117]">{c.full_name || c.name}</div>
+                    <div className="text-sm font-semibold text-[var(--foreground)]">{c.full_name || c.name}</div>
                     <div className="text-xs text-[#6B7490]">{c.address || c.phone}</div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
@@ -286,8 +286,8 @@ export default function NewJobPage() {
 
       {/* Services */}
       {selectedCustomer && (
-        <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-6 mb-4">
-          <h2 className="font-semibold text-[#0E1117] mb-1">Select Services</h2>
+        <div className="bg-white rounded-xl border border-[var(--line)] shadow-sm p-6 mb-4">
+          <h2 className="font-semibold text-[var(--foreground)] mb-1">Select Services</h2>
           {Object.keys(customerPrices).length > 0 && (
             <p className="text-xs text-[#4F8EF7] mb-4">Custom pricing applied for {selectedCustomer.full_name || selectedCustomer.name}</p>
           )}
@@ -299,12 +299,12 @@ export default function NewJobPage() {
               return (
                 <div key={svc.id}
                   className={`flex items-center gap-3 px-4 py-3 rounded-lg border transition-all ${
-                    selected ? 'border-[#4F8EF7] bg-[rgba(79,142,247,0.06)]' : 'border-[#DDE1EC]'
+                    selected ? 'border-[#4F8EF7] bg-[rgba(79,142,247,0.06)]' : 'border-[var(--line)]'
                   }`}>
                   <button onClick={() => toggleService(svc)} className="flex items-center gap-3 flex-1 text-left">
                     <span className="text-xl">{svc.emoji}</span>
                     <div>
-                      <span className="text-sm font-medium text-[#0E1117]">{svc.name}</span>
+                      <span className="text-sm font-medium text-[var(--foreground)]">{svc.name}</span>
                       {hasCustomPrice && <span className="ml-2 text-xs text-[#4F8EF7]">custom</span>}
                     </div>
                   </button>
@@ -315,7 +315,7 @@ export default function NewJobPage() {
                         type="number"
                         value={selected.price}
                         onChange={e => updateServicePrice(svc.id, e.target.value)}
-                        className="w-20 px-2 py-1 border border-[#DDE1EC] rounded text-sm text-right font-mono text-[#0E1117] outline-none focus:border-[#4F8EF7] bg-white"
+                        className="w-20 px-2 py-1 border border-[var(--line)] rounded text-sm text-right font-mono text-[var(--foreground)] outline-none focus:border-[#4F8EF7] bg-white"
                         onClick={e => e.stopPropagation()}
                       />
                     </div>
@@ -330,7 +330,7 @@ export default function NewJobPage() {
                   )}
                   <button onClick={() => toggleService(svc)}
                     className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
-                      selected ? 'bg-[#4F8EF7] border-[#4F8EF7] text-white' : 'border-[#DDE1EC]'
+                      selected ? 'bg-[#4F8EF7] border-[#4F8EF7] text-white' : 'border-[var(--line)]'
                     }`}>
                     {selected && <span className="text-xs">✓</span>}
                   </button>
@@ -343,12 +343,12 @@ export default function NewJobPage() {
             <div key={i} className="flex items-center gap-2 mb-2">
               <input type="text" value={addon.name} onChange={e => updateAddon(i, 'name', e.target.value)}
                 placeholder="Custom item name"
-                className="flex-1 px-3 py-2 border border-[#DDE1EC] rounded-lg text-sm text-[#0E1117] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white" />
+                className="flex-1 px-3 py-2 border border-[var(--line)] rounded-lg text-sm text-[var(--foreground)] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white" />
               <div className="flex items-center gap-1">
                 <span className="text-[#6B7490] text-sm">$</span>
                 <input type="number" value={addon.price} onChange={e => updateAddon(i, 'price', e.target.value)}
                   placeholder="0"
-                  className="w-20 px-3 py-2 border border-[#DDE1EC] rounded-lg text-sm text-right font-mono text-[#0E1117] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white" />
+                  className="w-20 px-3 py-2 border border-[var(--line)] rounded-lg text-sm text-right font-mono text-[var(--foreground)] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white" />
               </div>
               <button onClick={() => removeAddon(i)} className="text-[#6B7490] hover:text-[#E05252]">
                 <Trash2 size={15} />
@@ -364,21 +364,21 @@ export default function NewJobPage() {
 
       {/* Crew + Notes */}
       {selectedCustomer && (
-        <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-6 mb-4">
-          <h2 className="font-semibold text-[#0E1117] mb-4">Job Details</h2>
+        <div className="bg-white rounded-xl border border-[var(--line)] shadow-sm p-6 mb-4">
+          <h2 className="font-semibold text-[var(--foreground)] mb-4">Job Details</h2>
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Crew Member</label>
               <input type="text" value={crewMember} onChange={e => setCrewMember(e.target.value)}
                 placeholder="Who completed this job?"
-                className="w-full px-4 py-3 border border-[#DDE1EC] rounded-lg text-sm text-[#0E1117] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white" />
+                className="w-full px-4 py-3 border border-[var(--line)] rounded-lg text-sm text-[var(--foreground)] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white" />
             </div>
             <div>
               <label className="block text-xs font-bold tracking-widest uppercase text-[#6B7490] mb-2">Notes (optional)</label>
               <textarea value={notes} onChange={e => setNotes(e.target.value)}
                 placeholder="Any notes about this job..."
                 rows={2}
-                className="w-full px-4 py-3 border border-[#DDE1EC] rounded-lg text-sm text-[#0E1117] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white resize-none" />
+                className="w-full px-4 py-3 border border-[var(--line)] rounded-lg text-sm text-[var(--foreground)] placeholder-[#9BA3B8] outline-none focus:border-[#4F8EF7] bg-white resize-none" />
             </div>
           </div>
         </div>
@@ -386,10 +386,10 @@ export default function NewJobPage() {
 
       {/* Total + Charge */}
       {selectedCustomer && (
-        <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-6">
+        <div className="bg-white rounded-xl border border-[var(--line)] shadow-sm p-6">
           <div className="flex items-center justify-between mb-4">
             <span className="text-[#6B7490] text-sm font-medium">Total to Charge</span>
-            <span className="text-3xl font-bold text-[#0E1117] font-mono">${total.toFixed(2)}</span>
+            <span className="text-3xl font-bold text-[var(--foreground)] font-mono">${total.toFixed(2)}</span>
           </div>
 
           {!canCharge && (
@@ -407,12 +407,10 @@ export default function NewJobPage() {
           <button
             onClick={handleCharge}
             disabled={charging || total === 0 || !canCharge}
-            className={`w-full py-4 text-white font-bold text-base rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed tracking-wide ${
-              isManualPayment ? 'bg-[#E8B84B] hover:bg-yellow-500' : 'bg-[#3DBF7F] hover:bg-green-500'
-            }`}>
-            {charging ? 'Processing...' : isManualPayment
-              ? `✓ Mark Complete — $${total.toFixed(2)}`
-              : `💳 Charge $${total.toFixed(2)}`}
+            className="sv-btn sv-btn-primary w-full">
+            {charging ? 'Working…' : isManualPayment
+              ? `Mark done · $${total.toFixed(2)}`
+              : `Charge $${total.toFixed(2)}`}
           </button>
           <p className="text-xs text-[#6B7490] text-center mt-3">
             {isManualPayment

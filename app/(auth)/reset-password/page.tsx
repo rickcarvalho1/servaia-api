@@ -44,7 +44,7 @@ export default function ResetPasswordPage() {
   }
 
   if (done) return (
-    <div className="min-h-screen bg-[#0E1117] flex flex-col items-center justify-center px-4">
+    <div className="min-h-screen bg-[var(--foreground)] flex flex-col items-center justify-center px-4">
       <div className="w-full max-w-md text-center">
         <div className="w-16 h-16 rounded-full bg-green-500/10 border-2 border-green-500/30 flex items-center justify-center mx-auto mb-6">
           <svg className="h-8 w-8 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -59,7 +59,7 @@ export default function ResetPasswordPage() {
   )
 
   return (
-    <div className="min-h-screen bg-[#0E1117] flex flex-col items-center justify-center px-4"
+    <div className="min-h-screen bg-[var(--foreground)] flex flex-col items-center justify-center px-4"
          style={{
            backgroundImage: 'linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px)',
            backgroundSize: '60px 60px'
