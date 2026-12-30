@@ -296,8 +296,11 @@ class Query {
   }
 
   withJoins(row: Row, db: Record<string, Row[]>) {
-    if (this.table !== 'payments') return row
     const next = { ...row }
+    if (this.table === 'customers' && this.columns.includes('service_companies') && !next.service_companies && next.business_id) {
+      next.service_companies = (db.service_companies || []).find((company) => company.id === next.business_id) || null
+    }
+    if (this.table !== 'payments') return next
     if (this.columns.includes('customers') && !next.customers && next.customer_id) {
       next.customers = (db.customers || []).find((customer) => customer.id === next.customer_id) || null
     }

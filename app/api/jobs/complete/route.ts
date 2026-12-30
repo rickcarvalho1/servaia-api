@@ -45,9 +45,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Customer not found' }, { status: 404 })
     }
 
-    const company = customer.service_companies as any
+    const company = Array.isArray(customer.service_companies) ? customer.service_companies[0] : customer.service_companies
     const businessName = company?.name || 'Servaia'
-    const businessId = company?.id
+    const businessId = company?.id || access.membership.businessId
     const customerName = customer.full_name || customer.name || 'Valued Customer'
     const paymentMethod = customer.payment_method || 'card'
     const payOffline = Boolean(body.payOffline)
