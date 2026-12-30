@@ -20,7 +20,7 @@ describe('cancellation fees', () => {
   it('uses the normal card application fee and a plain receipt', () => {
     expect(cancellationChargeBreakdown(4000).applicationFeeCents).toBe(calculateApplicationFeeCents(4000))
     expect(cancellationReceiptText('Maple Clean', '40.00', 'Standard clean', 'Dec 30')).toBe(
-      'Maple Clean charged $40.00 cancellation fee for Standard clean on Dec 30.',
+      'Maple Clean charged $40.00 cancellation fee for Standard clean on Dec 30. Sent via Servaia.',
     )
   })
 

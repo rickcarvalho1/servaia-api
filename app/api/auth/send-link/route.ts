@@ -60,38 +60,7 @@ export async function POST(req: NextRequest) {
     let emailSent = false;
     let smsSent = false;
 
-    if (phone) {
-      const twilioSid   = process.env.TWILIO_ACCOUNT_SID;
-      const twilioAuth  = process.env.TWILIO_AUTH_TOKEN;
-      const twilioPhone = process.env.TWILIO_PHONE_NUMBER;
-
-      if (twilioSid && twilioAuth && twilioPhone) {
-        try {
-          const smsBody = `Hi ${customerName}, ${businessName} has requested you save a card on file via Servaia. Tap to authorize: ${authLink}\n\nExpires in 72 hours. Reply STOP to opt out.`;
-          const formData = new URLSearchParams();
-          formData.append("To", phone);
-          formData.append("From", twilioPhone);
-          formData.append("Body", smsBody);
-
-          const twilioRes = await fetch(
-            `https://api.twilio.com/2010-04-01/Accounts/${twilioSid}/Messages.json`,
-            {
-              method: "POST",
-              headers: {
-                Authorization: "Basic " + Buffer.from(`${twilioSid}:${twilioAuth}`).toString("base64"),
-                "Content-Type": "application/x-www-form-urlencoded",
-              },
-              body: formData.toString(),
-            }
-          );
-
-          if (twilioRes.ok) smsSent = true;
-        } catch (err) {
-          console.error("SMS send error:", err);
-        }
-      }
-    }
-
+    // Card-save links are not covered by the text opt-in, so they are never sent by Twilio.
     if (email) {
       try {
         const result = await resend.emails.send({
@@ -136,11 +105,14 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (!emailSent && !smsSent) {
-      return NextResponse.json(
-        { error: "Failed to send authorization link" },
-        { status: 500 }
-      );
+    if (!emailSent) {
+      return NextResponse.json({
+        success: true,
+        emailSent: false,
+        smsSent: false,
+        authLink,
+        message: "Card link is ready to copy or text from your phone.",
+      });
     }
 
     return NextResponse.json({

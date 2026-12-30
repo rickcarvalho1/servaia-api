@@ -102,7 +102,7 @@ export async function sendVisitMessage(params: {
       email: customer?.email,
       body,
       subject,
-      sendSms: sendSMS,
+      sendSms: (args) => sendSMS({ ...args, skipFooter: true }),
       sendEmail: sendEmail,
     })
   }

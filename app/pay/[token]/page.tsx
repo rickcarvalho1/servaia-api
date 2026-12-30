@@ -4,14 +4,16 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { loadStripe } from '@stripe/stripe-js'
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
+import SmsOptIn from '@/components/ui/SmsOptIn'
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_test_preview')
 
-function CardForm({ token, onSaved }: { token: string; onSaved: () => void }) {
+function CardForm({ token, businessName, phoneOnFile, onSaved }: { token: string; businessName: string; phoneOnFile: boolean; onSaved: () => void }) {
   const stripe = useStripe()
   const elements = useElements()
   const [consent, setConsent] = useState(false)
   const [smsOptIn, setSmsOptIn] = useState(false)
+  const [smsPhone, setSmsPhone] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -32,7 +34,7 @@ function CardForm({ token, onSaved }: { token: string; onSaved: () => void }) {
     const res = await fetch('/api/auth/confirm', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, setupIntentId: result.setupIntent?.id, smsOptIn }),
+      body: JSON.stringify({ token, setupIntentId: result.setupIntent?.id, smsOptIn, smsPhone }),
     })
     if (!res.ok) {
       const data = await res.json()
@@ -50,10 +52,7 @@ function CardForm({ token, onSaved }: { token: string; onSaved: () => void }) {
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         I agree to save this card for this business. Saving it does not charge it. The card is charged only after the job is done.
       </label>
-      <label className="flex gap-2 text-sm">
-        <input type="checkbox" checked={smsOptIn} onChange={(e) => setSmsOptIn(e.target.checked)} />
-        Text me a receipt. Message rates may apply. Reply STOP to stop.
-      </label>
+      <SmsOptIn businessName={businessName} checked={smsOptIn} onChecked={setSmsOptIn} phoneOnFile={phoneOnFile} phone={smsPhone} onPhone={setSmsPhone} />
       {error && <p className="sv-error">{error}</p>}
       <button className="sv-btn sv-btn-primary w-full" disabled={busy}>{busy ? 'Saving…' : 'Save card'}</button>
     </form>
@@ -71,6 +70,8 @@ export default function PayPage() {
   const [tipChoice, setTipChoice] = useState('none')
   const [customTip, setCustomTip] = useState('')
   const [standing, setStanding] = useState('none')
+  const [smsOptIn, setSmsOptIn] = useState(false)
+  const [smsPhone, setSmsPhone] = useState('')
 
   async function load() {
     const res = await fetch(`/api/pay/${token}`)
@@ -105,7 +106,8 @@ export default function PayPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         consent: true,
-        smsOptIn: false,
+        smsOptIn,
+        smsPhone,
         tipCents: tipChoice === 'custom' ? Math.round(Number(customTip || 0) * 100) : tipChoice === 'none' ? 0 : Math.round(Number(info.amount) * Number(tipChoice)),
         standingTipPercent: standing === 'none' || standing === 'custom' ? null : Number(standing),
       }),
@@ -172,11 +174,12 @@ export default function PayPage() {
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             I agree to save this card for {info.businessName}.
           </label>
+          <SmsOptIn businessName={info.businessName} checked={smsOptIn} onChecked={setSmsOptIn} phoneOnFile={info.hasPhone !== false} phone={smsPhone} onPhone={setSmsPhone} />
           <button className="sv-btn sv-btn-primary w-full" disabled={!consent} onClick={previewSave}>Save card</button>
         </div>
       ) : secret ? (
         <Elements stripe={stripePromise} options={{ clientSecret: secret }}>
-          <CardForm token={token} onSaved={() => { setSaved(true); load() }} />
+          <CardForm token={token} businessName={info.businessName} phoneOnFile={info.hasPhone !== false} onSaved={() => { setSaved(true); load() }} />
         </Elements>
       ) : (
         <p className="sv-muted">Loading the card form…</p>

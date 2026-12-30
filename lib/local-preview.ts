@@ -420,6 +420,20 @@ function seed(): Record<string, Row[]> {
     ],
     quotes: [
       {
+        id: 'quote-sent-preview',
+        business_id: PREVIEW_BUSINESS_ID,
+        customer_id: 'cust-sam',
+        status: 'sent',
+        token: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        token_expires_at: '2027-12-31T00:00:00.000Z',
+        total_cents: 10000,
+        deposit_cents: 0,
+        deposit_status: 'none',
+        notes: 'Sample quote for text opt-in.',
+        customers: { id: 'cust-sam', full_name: 'Sam Fake', name: 'Sam Fake', phone: '555-0101', email: 'sam.fake@example.test', business_id: PREVIEW_BUSINESS_ID, card_status: 'pending' },
+        quote_line_items: [{ id: 'qli-preview', description: 'Mow', quantity: 1, unit_price_cents: 10000 }],
+      },
+      {
         id: 'quote-approved',
         business_id: PREVIEW_BUSINESS_ID,
         customer_id: 'cust-joe',
@@ -520,6 +534,9 @@ class Query {
       next.service_companies = (db.service_companies || []).find((company) => company.id === next.business_id) || null
     }
     if (this.table === 'team_members' && this.columns.includes('service_companies') && !next.service_companies && next.business_id) {
+      next.service_companies = (db.service_companies || []).find((company) => company.id === next.business_id) || null
+    }
+    if (this.table === 'quotes' && this.columns.includes('service_companies') && !next.service_companies && next.business_id) {
       next.service_companies = (db.service_companies || []).find((company) => company.id === next.business_id) || null
     }
     if (this.table !== 'payments') return next

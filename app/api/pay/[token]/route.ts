@@ -15,7 +15,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
   }
   const { data: job } = await admin
     .from('payments')
-    .select('id, amount, payment_status, job_status, completed_at, paid_at, job_services(name, price_charged), customers(full_name, name, card_status, card_brand, card_last4)')
+    .select('id, amount, payment_status, job_status, completed_at, paid_at, job_services(name, price_charged), customers(full_name, name, phone, card_status, card_brand, card_last4)')
     .eq('id', row.job_id)
     .maybeSingle()
   const { data: company } = await admin
@@ -33,6 +33,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
   return NextResponse.json({
     businessName: company?.company_name || company?.name || 'Your service provider',
     customerName: customer?.full_name || customer?.name || 'Customer',
+    hasPhone: Boolean(customer?.phone),
     services,
     amount: amount.toFixed(2),
     cardSaved: customer?.card_status === 'active' || customer?.card_status === 'authorized',

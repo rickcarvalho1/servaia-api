@@ -9,6 +9,8 @@ export async function POST(request: Request) {
       token: String(body.token || ''),
       setupIntentId: body.setupIntentId ? String(body.setupIntentId) : null,
       consent: Boolean(body.consent),
+      smsOptIn: Boolean(body.smsOptIn),
+      smsPhone: body.smsPhone ? String(body.smsPhone) : null,
     })
     if (!result.ok) {
       return NextResponse.json(

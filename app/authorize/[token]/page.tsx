@@ -12,6 +12,7 @@ import {
   useStripe,
   useElements,
 } from "@stripe/react-stripe-js";
+import SmsOptIn from "@/components/ui/SmsOptIn";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!
@@ -22,12 +23,14 @@ function CardSetupForm({
   clientSecret,
   businessName,
   policyLine,
+  phoneOnFile,
   onSuccess,
 }: {
   token: string;
   clientSecret: string;
   businessName: string;
   policyLine?: string | null;
+  phoneOnFile: boolean;
   onSuccess: (pendingVerification?: boolean) => void;
 }) {
   const stripe = useStripe();
@@ -35,6 +38,7 @@ function CardSetupForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [smsOptIn, setSmsOptIn] = useState(false);
+  const [smsPhone, setSmsPhone] = useState("");
   const [standingTip, setStandingTip] = useState("none");
   const [customTip, setCustomTip] = useState("");
 
@@ -68,6 +72,7 @@ function CardSetupForm({
           token,
           setupIntentId: setupIntent.id,
           smsOptIn,
+          smsPhone,
           standingTipPercent: standingTip === "none" || standingTip === "custom" ? null : Number(standingTip),
           standingTipCents: standingTip === "custom" ? Math.round(Number(customTip || 0) * 100) : null,
         }),
@@ -111,23 +116,14 @@ function CardSetupForm({
       )}
       {policyLine && <p className="text-sm text-gray-600">{policyLine}</p>}
 
-      {/* SMS Opt-In */}
-      <div className="rounded-xl bg-gray-50 border border-gray-200 px-4 py-4">
-        <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={smsOptIn}
-            onChange={e => setSmsOptIn(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[var(--foreground)] cursor-pointer flex-shrink-0"
-          />
-          <span className="text-xs text-gray-600 leading-relaxed">
-            By checking this box, I agree to receive SMS notifications from{" "}
-            <strong>{businessName}</strong> via Servaia regarding job completions
-            and payment receipts. Message and data rates may apply. Reply{" "}
-            <strong>STOP</strong> to unsubscribe at any time.
-          </span>
-        </label>
-      </div>
+      <SmsOptIn
+        businessName={businessName}
+        checked={smsOptIn}
+        onChecked={setSmsOptIn}
+        phoneOnFile={phoneOnFile}
+        phone={smsPhone}
+        onPhone={setSmsPhone}
+      />
 
       {error && (
         <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
@@ -175,6 +171,9 @@ export default function AuthorizePage() {
   const [customerName, setCustomerName] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [preview, setPreview] = useState(false);
+  const [phoneOnFile, setPhoneOnFile] = useState(true);
+  const [smsOptIn, setSmsOptIn] = useState(false);
+  const [smsPhone, setSmsPhone] = useState("");
   const [standingTip, setStandingTip] = useState("none");
 
   useEffect(() => {
@@ -202,6 +201,7 @@ export default function AuthorizePage() {
         setPolicyLine(data.policyLine || null);
         setCustomerName(data.customerName ?? "");
         setPreview(Boolean(data.preview));
+        setPhoneOnFile(data.hasPhone !== false);
         setState("ready");
       } catch {
         setErrorMessage("Unable to load page. Please try again.");
@@ -318,10 +318,18 @@ export default function AuthorizePage() {
           </label>
           {policyLine && <p className="text-sm text-gray-600">{policyLine}</p>}
           <p className="text-sm text-gray-500">Saving this card does not charge it. The card is charged only after the job is done.</p>
+          <SmsOptIn
+            businessName={businessName}
+            checked={smsOptIn}
+            onChecked={setSmsOptIn}
+            phoneOnFile={phoneOnFile}
+            phone={smsPhone}
+            onPhone={setSmsPhone}
+          />
         </div>
       ) : (
         <Elements stripe={stripePromise} options={elementsOptions}>
-          <CardSetupForm token={token} clientSecret={clientSecret} businessName={businessName} policyLine={policyLine} onSuccess={(pending) => setState(pending ? "pending" : "success")} />
+          <CardSetupForm token={token} clientSecret={clientSecret} businessName={businessName} policyLine={policyLine} phoneOnFile={phoneOnFile} onSuccess={(pending) => setState(pending ? "pending" : "success")} />
         </Elements>
       )}
     </PageShell>

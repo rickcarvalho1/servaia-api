@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 
-export default function CardLinkShare({ url }: { url: string }) {
+export default function CardLinkShare({ url, text }: { url: string; text?: string }) {
   const [src, setSrc] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
@@ -17,7 +17,7 @@ export default function CardLinkShare({ url }: { url: string }) {
   }
 
   function textLink() {
-    window.location.href = `sms:?&body=${encodeURIComponent(`Save your card here: ${url}`)}`
+    window.location.href = `sms:?&body=${encodeURIComponent(text || `Save your card here: ${url}`)}`
   }
 
   return (

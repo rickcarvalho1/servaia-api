@@ -238,9 +238,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error || 'Failed to send welcome email' }, { status: 500 })
   }
 
-  if (phone) {
+  const { ownerWelcomeSmsEnabled } = await import('@/lib/sms-consent')
+  if (phone && ownerWelcomeSmsEnabled()) {
     const smsBody = `Hey ${firstName}, welcome to Servaia! Your account is live on the Free plan. First step, connect your Stripe account: https://app.servaiapay.com/dashboard/settings/stripe-connect`
-    await sendSMS({ to: phone, body: smsBody })
+    await sendSMS({ to: phone, body: smsBody, skipFooter: true })
   }
 
   return NextResponse.json({ success: true })

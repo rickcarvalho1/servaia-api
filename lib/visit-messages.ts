@@ -1,14 +1,14 @@
 export const SMS_MONTHLY_CAP = 300
 
 export function reminderMessage(businessName: string, timeLabel: string) {
-  return `${businessName} reminder: your visit is tomorrow at ${timeLabel}.`
+  return `${businessName} reminder: your visit is tomorrow at ${timeLabel}. Sent via Servaia.`
 }
 
 export function onTheWayMessage(businessName: string, minutes?: number | null) {
   if (minutes === 15 || minutes === 30 || minutes === 45) {
-    return `${businessName} is on the way. Arriving in about ${minutes} min.`
+    return `${businessName} is on the way. Arriving in about ${minutes} min. Sent via Servaia.`
   }
-  return `${businessName} is on the way.`
+  return `${businessName} is on the way. Sent via Servaia.`
 }
 
 export function smsIsEnabled(value = process.env.SMS_ENABLED) {

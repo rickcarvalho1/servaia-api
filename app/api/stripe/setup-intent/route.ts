@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
       if (!authToken) return NextResponse.json({ error: 'invalid' }, { status: 401 })
       const { data: customer } = await supabase
         .from('customers')
-        .select('id, full_name, name, business_id, service_companies(id, name, company_name, cancellation_fee_enabled, cancellation_fee_type, cancellation_fee_amount, cancellation_notice_hours)')
+        .select('id, full_name, name, phone, business_id, service_companies(id, name, company_name, cancellation_fee_enabled, cancellation_fee_type, cancellation_fee_amount, cancellation_notice_hours)')
         .eq('id', authToken.customer_id)
         .maybeSingle()
       const company = Array.isArray(customer?.service_companies) ? customer?.service_companies[0] : customer?.service_companies
@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
         clientSecret: 'preview',
         customerName: customer?.full_name || customer?.name || '',
         businessName: company?.company_name || company?.name || 'Your service provider',
+        hasPhone: Boolean(customer?.phone),
         policyLine: (await import('@/lib/cancellation')).cancellationPolicyLine(company?.company_name || company?.name || 'Your service provider', company || {}),
       })
     }
@@ -108,6 +109,7 @@ export async function POST(req: NextRequest) {
           full_name,
           name,
           email,
+          phone,
           stripe_customer_id,
           business_id,
           service_companies (
@@ -164,6 +166,7 @@ export async function POST(req: NextRequest) {
         clientSecret: setupIntent.client_secret,
         customerName,
         businessName: company?.name ?? "Your service provider",
+        hasPhone: Boolean(customer.phone),
         allowAch,
         policyLine: (await import("@/lib/cancellation")).cancellationPolicyLine(company?.name ?? "Your service provider", company || {}),
       });

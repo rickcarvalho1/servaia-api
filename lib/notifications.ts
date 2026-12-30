@@ -5,10 +5,17 @@ import { getFromEmail, getSupportEmail } from '@/lib/email'
 export async function sendSMS({
   to,
   body,
+  skipFooter = false,
 }: {
   to: string;
   body: string;
+  skipFooter?: boolean;
 }): Promise<{ success: boolean; error?: string }> {
+  const { smsIsEnabled } = await import('@/lib/visit-messages')
+  const { withSmsFooter } = await import('@/lib/sms-consent')
+  if (!smsIsEnabled()) {
+    return { success: false, error: 'SMS is off' }
+  }
   const sid   = process.env.TWILIO_ACCOUNT_SID;
   const auth  = process.env.TWILIO_AUTH_TOKEN;
   const from  = process.env.TWILIO_PHONE_NUMBER;
@@ -23,7 +30,7 @@ export async function sendSMS({
   const params = new URLSearchParams();
   params.append("To",   to);
   params.append("From", from);
-  params.append("Body", body);
+  params.append("Body", skipFooter ? body : withSmsFooter(body));
 
   const res = await fetch(url, {
     method: "POST",

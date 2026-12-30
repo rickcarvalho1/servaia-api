@@ -78,6 +78,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to create prospect' }, { status: 500 })
   }
 
+  const { prospectSmsEnabled } = await import('@/lib/sms-consent')
+  const { smsIsEnabled } = await import('@/lib/visit-messages')
+  if (!prospectSmsEnabled() || !smsIsEnabled()) {
+    return NextResponse.json({ success: true, prospect, smsSent: false, smsSkipped: 'sms_off' })
+  }
+
   if (!canSendAutomatedSms(prospect)) {
     return NextResponse.json({ success: true, prospect, smsSent: false, smsSkipped: 'no_consent' })
   }

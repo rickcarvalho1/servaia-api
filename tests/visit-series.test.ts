@@ -64,8 +64,8 @@ describe('repeat visits', () => {
 
 describe('visit messages', () => {
   it('uses the short reminder and on-the-way wording', () => {
-    expect(reminderMessage('Maple Clean', '8:00 AM')).toBe('Maple Clean reminder: your visit is tomorrow at 8:00 AM.')
-    expect(onTheWayMessage('Maple Clean', 30)).toBe('Maple Clean is on the way. Arriving in about 30 min.')
+    expect(reminderMessage('Maple Clean', '8:00 AM')).toBe('Maple Clean reminder: your visit is tomorrow at 8:00 AM. Sent via Servaia.')
+    expect(onTheWayMessage('Maple Clean', 30)).toBe('Maple Clean is on the way. Arriving in about 30 min. Sent via Servaia.')
     expect(onTheWayMessage('Maple Clean', 30).length).toBeLessThan(160)
   })
 

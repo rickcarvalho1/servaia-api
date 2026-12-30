@@ -102,6 +102,12 @@ export async function GET(req: NextRequest) {
 
           const template = targetDay === 2 ? DAY2_TEXT : DAY8_TEXT
           const message = fillFirstName(template, firstName)
+          const { prospectSmsEnabled } = await import('@/lib/sms-consent')
+          const { smsIsEnabled } = await import('@/lib/visit-messages')
+          if (!prospectSmsEnabled() || !smsIsEnabled()) {
+            skipped.push({ prospectId: prospect.id, day: targetDay, reason: 'sms_off' })
+            continue
+          }
           try {
             await getTwilioClient().messages.create({ body: message, from: TWILIO_FROM, to: prospect.phone })
           } catch (err) {

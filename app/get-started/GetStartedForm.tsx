@@ -244,6 +244,7 @@ export default function GetStartedForm() {
           <Link href="/privacy" className="text-[#111111] hover:text-[#15803D]">Privacy</Link>
           <Link href="/terms" className="text-[#111111] hover:text-[#15803D]">Terms</Link>
         </div>
+        <p className="mt-4 text-center text-xs text-[#3F3F46]">Servaia is a service of Well Served Financial, LLC · PO Box 109, Hollis, NH 03049 · support@servaiapay.com</p>
       </div>
     </div>
   )

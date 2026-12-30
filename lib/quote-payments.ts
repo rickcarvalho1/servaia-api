@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { appUrl, getCompanyPlan } from '@/lib/company'
 import { calculateApplicationFeeCents, centsToDollars } from '@/lib/fees'
 import { getStripe } from '@/lib/payments'
-import { sendEmail, sendSMS } from '@/lib/notifications'
+import { sendEmail } from '@/lib/notifications'
 import { chargeAccepted, chargeCustomerOnFile } from '@/lib/charges'
 import { enqueueFailedPayment } from '@/lib/after-charge'
 import {
@@ -124,6 +124,7 @@ export async function publicQuoteResponse(admin: Admin, token: string) {
       cardOnFile: Boolean(customer?.stripe_payment_method && (customer?.card_status === 'active' || customer?.card_status === 'authorized' || customer?.card_status === 'saved')),
       cardLabel: cardLabelOf(customer),
       payoutsReady: (await import('@/lib/payouts')).payoutChargeGate(company).ok,
+      hasPhone: Boolean(customer?.phone),
     }),
     raw: current,
     customer,
@@ -187,6 +188,11 @@ export async function createQuoteSetupIntent(admin: Admin, token: string) {
   const { payoutChargeGate } = await import('@/lib/payouts')
   if ((loaded.raw.deposit_cents || 0) > 0 && payoutChargeGate(loaded.company).ok) {
     return { ok: false as const, state: loaded.state, status: 400, error: 'This quote requires a deposit payment.' }
+  }
+
+  const { localPreviewEnabled } = await import('@/lib/local-preview')
+  if (localPreviewEnabled()) {
+    return { ok: true as const, clientSecret: 'preview', setupIntentId: 'preview', preview: true }
   }
 
   const stripeCustomerId = await ensureStripeCustomer(admin, loaded.customer)
@@ -382,6 +388,8 @@ export async function approveQuoteWithSavedCard(admin: Admin, params: {
   token: string
   setupIntentId?: string | null
   consent: boolean
+  smsOptIn?: boolean
+  smsPhone?: string | null
 }) {
   if (!params.consent) {
     return { ok: false as const, status: 400, error: 'Consent is required to approve this quote.' }
@@ -447,6 +455,17 @@ export async function approveQuoteWithSavedCard(admin: Admin, params: {
     .from('quotes')
     .update({ consent_at: new Date().toISOString() })
     .eq('id', loaded.raw.id)
+
+  if (params.smsOptIn) {
+    const { recordSmsOptIn } = await import('@/lib/sms-opt-in-server')
+    await recordSmsOptIn({
+      customerId: loaded.customer.id,
+      source: 'quote',
+      smsOptIn: true,
+      phone: params.smsPhone,
+      businessName: businessNameOf(loaded.company),
+    })
+  }
 
   if ((loaded.raw.deposit_cents || 0) > 0 && loaded.raw.deposit_status !== 'paid' && !depositReady) {
     await admin.from('quotes').update({ deposit_status: 'pending' }).eq('id', loaded.raw.id)
@@ -821,8 +840,8 @@ export async function sendQuoteLink(params: {
   }
 
   const customer = Array.isArray(quote.customers) ? quote.customers[0] : quote.customers
-  if (!customer?.phone && !customer?.email) {
-    return { ok: false as const, status: 400, error: 'Customer has no phone number or email on file' }
+  if (!customer?.email && !customer?.phone) {
+    return { ok: false as const, status: 400, error: 'Add a phone number or email so you can share the quote link.' }
   }
 
   const company = await getCompanyPlan(params.businessId)
@@ -849,19 +868,10 @@ export async function sendQuoteLink(params: {
   const customerName = customerNameOf(customer)
   const businessName = businessNameOf(company)
   const total = centsToDollars(quote.total_cents)
-  let smsSent = false
+  const smsSent = false
   let emailSent = false
 
-  if (customer.phone) {
-    const sms = await sendSMS({
-      to: customer.phone,
-      body:
-        `Hi ${customerName}, ${businessName} sent you a quote for $${total}. ` +
-        `Review and approve it here: ${quoteUrl}\n\nThis link expires in 14 days. Reply STOP to opt out.`,
-    })
-    smsSent = sms.success
-  }
-
+  // Quote links are not covered by the card-save text opt-in, so they are never sent by Twilio.
   if (customer.email) {
     const email = await sendEmail({
       to: customer.email,
@@ -888,7 +898,7 @@ export async function sendQuoteLink(params: {
   }
 }
 
-export async function confirmQuoteDepositFromClient(admin: Admin, token: string, paymentIntentId: string) {
+export async function confirmQuoteDepositFromClient(admin: Admin, token: string, paymentIntentId: string, sms?: { smsOptIn?: boolean; smsPhone?: string | null }) {
   const loaded = await publicQuoteResponse(admin, token)
   if (!loaded.ok) {
     const quote = await loadQuoteByToken(admin, token)
@@ -920,6 +930,17 @@ export async function confirmQuoteDepositFromClient(admin: Admin, token: string,
   const applied = await applyVerifiedQuoteDeposit(admin, paymentIntent, token)
   if (!applied.ok) {
     return { ...applied, status: 402 }
+  }
+  if (sms?.smsOptIn && customer.id) {
+    const company = loaded.ok ? loaded.company : null
+    const { recordSmsOptIn } = await import('@/lib/sms-opt-in-server')
+    await recordSmsOptIn({
+      customerId: customer.id,
+      source: 'quote',
+      smsOptIn: true,
+      phone: sms.smsPhone,
+      businessName: businessNameOf(company),
+    })
   }
   return applied
 }

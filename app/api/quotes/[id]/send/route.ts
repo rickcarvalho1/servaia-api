@@ -26,8 +26,8 @@ export async function POST(
     emailSent: result.emailSent,
     expiresAt: result.expiresAt,
     message:
-      result.smsSent || result.emailSent
-        ? 'Quote link sent.'
-        : 'Quote link is ready to copy. Messaging is not configured in this environment.',
+      result.emailSent
+        ? 'Quote link sent by email.'
+        : 'Quote link is ready to copy or text from your phone.',
   })
 }

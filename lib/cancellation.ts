@@ -39,5 +39,5 @@ export function cancellationPolicyLine(businessName: string, settings: Cancellat
 }
 
 export function cancellationReceiptText(businessName: string, amount: string, service: string, date: string) {
-  return `${businessName} charged $${amount} cancellation fee for ${service} on ${date}.`
+  return `${businessName} charged $${amount} cancellation fee for ${service} on ${date}. Sent via Servaia.`
 }

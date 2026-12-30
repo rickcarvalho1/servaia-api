@@ -17,7 +17,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       card_status: 'active',
       card_brand: 'visa',
       card_last4: '4242',
-      sms_opt_in: Boolean(body.smsOptIn),
+    }).eq('id', loaded.row.customer_id)
+    if (body.smsOptIn) {
+      const { recordSmsOptIn } = await import('@/lib/sms-opt-in-server')
+      await recordSmsOptIn({
+        customerId: loaded.row.customer_id,
+        source: 'pay',
+        smsOptIn: true,
+        phone: body.smsPhone,
+        businessName: 'your service business',
+      })
+    }
+    await admin.from('customers').update({
       standing_tip_percent: body.standingTipPercent || null,
       standing_tip_cents: body.standingTipCents || null,
     }).eq('id', loaded.row.customer_id)

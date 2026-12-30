@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { loadStripe, StripeElementsOptions } from '@stripe/stripe-js'
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
+import SmsOptIn from '@/components/ui/SmsOptIn'
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
 
@@ -25,6 +26,7 @@ type QuoteView = {
   cardOnFile: boolean
   cardLabel: string | null
   payoutsReady?: boolean
+  hasPhone?: boolean
 }
 
 function CardForm({
@@ -32,12 +34,16 @@ function CardForm({
   quote,
   consent,
   mode,
+  smsOptIn,
+  smsPhone,
   onDone,
 }: {
   token: string
   quote: QuoteView
   consent: boolean
   mode: 'setup' | 'deposit'
+  smsOptIn: boolean
+  smsPhone: string
   onDone: () => void
 }) {
   const stripe = useStripe()
@@ -74,7 +80,7 @@ function CardForm({
       const res = await fetch('/api/quotes/public/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, setupIntentId: setupIntent?.id, consent: true }),
+        body: JSON.stringify({ token, setupIntentId: setupIntent?.id, consent: true, smsOptIn, smsPhone }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -103,7 +109,7 @@ function CardForm({
     const res = await fetch('/api/quotes/public/confirm-deposit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, paymentIntentId: paymentIntent?.id }),
+      body: JSON.stringify({ token, paymentIntentId: paymentIntent?.id, smsOptIn, smsPhone }),
     })
     const data = await res.json()
     if (!res.ok) {
@@ -140,6 +146,9 @@ export default function PublicQuotePage() {
   const [quote, setQuote] = useState<QuoteView | null>(null)
   const [error, setError] = useState('')
   const [consent, setConsent] = useState(false)
+  const [smsOptIn, setSmsOptIn] = useState(false)
+  const [smsPhone, setSmsPhone] = useState('')
+  const [preview, setPreview] = useState(false)
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -180,6 +189,7 @@ export default function PublicQuotePage() {
         return
       }
       if (data.clientSecret) setClientSecret(data.clientSecret)
+      setPreview(Boolean(data.preview))
     }
     prepare()
   }, [state, quote, token, consent])
@@ -199,7 +209,7 @@ export default function PublicQuotePage() {
     const res = await fetch('/api/quotes/public/approve', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, consent: true }),
+      body: JSON.stringify({ token, consent: true, smsOptIn, smsPhone }),
     })
     const data = await res.json()
     setBusy(false)
@@ -291,6 +301,15 @@ export default function PublicQuotePage() {
                 </span>
               </label>
 
+              <SmsOptIn
+                businessName={quote.businessName}
+                checked={smsOptIn}
+                onChecked={setSmsOptIn}
+                phoneOnFile={quote.hasPhone !== false}
+                phone={smsPhone}
+                onPhone={setSmsPhone}
+              />
+
               {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
 
               {quote.depositRequired && quote.payoutsReady === false && (
@@ -307,13 +326,19 @@ export default function PublicQuotePage() {
                 </button>
               )}
 
-              {clientSecret && elementsOptions && ((quote.depositRequired && quote.payoutsReady !== false) || !quote.cardOnFile) && (
+              {preview && (
+                <p className="text-sm text-gray-500">Sample card form for preview. Saving a card does not charge it until the work is done.</p>
+              )}
+
+              {!preview && clientSecret && elementsOptions && ((quote.depositRequired && quote.payoutsReady !== false) || !quote.cardOnFile) && (
                 <Elements stripe={stripePromise} options={elementsOptions}>
                   <CardForm
                     token={token}
                     quote={quote}
                     consent={consent}
                     mode={quote.depositRequired && quote.payoutsReady !== false ? 'deposit' : 'setup'}
+                    smsOptIn={smsOptIn}
+                    smsPhone={smsPhone}
                     onDone={() => setState('done')}
                   />
                 </Elements>

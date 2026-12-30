@@ -12,6 +12,7 @@ export async function POST(request: Request) {
       createAdminClient(),
       String(body.token),
       String(body.paymentIntentId),
+      { smsOptIn: Boolean(body.smsOptIn), smsPhone: body.smsPhone ? String(body.smsPhone) : null },
     )
     if (!result.ok) {
       return NextResponse.json(

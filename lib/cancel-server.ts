@@ -65,8 +65,11 @@ export async function cancelJob(params: { jobId: string; businessId: string; act
     const date = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     const text = cancellationReceiptText(settings?.company_name || settings?.name || 'Your service provider', centsToDollars(feeCents), service, date)
     const skip = process.env.NODE_ENV !== 'production' || process.env.LOCAL_FAKE_DATA === '1'
+    const { smsIsEnabled } = await import('@/lib/visit-messages')
     if (!skip && customer?.email) await sendEmail({ to: customer.email, subject: 'Cancellation fee', html: `<p>${text}</p>` })
-    if (!skip && customer?.phone && customer?.sms_opt_in) await sendSMS({ to: customer.phone, body: text })
+    if (!skip && smsIsEnabled() && customer?.phone && customer?.sms_opt_in) {
+      await sendSMS({ to: customer.phone, body: text, skipFooter: true })
+    }
     return { ok: true as const, charged: true, feeAmount: centsToDollars(feeCents), receipt: text }
   }
 

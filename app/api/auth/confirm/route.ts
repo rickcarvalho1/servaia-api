@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
     apiVersion: "2026-04-22.dahlia",
   });
   try {
-    const { token, setupIntentId, smsOptIn, standingTipPercent, standingTipCents } = await req.json();
+    const { token, setupIntentId, smsOptIn, smsPhone, standingTipPercent, standingTipCents } = await req.json();
 
     if (!token || !setupIntentId) {
       return NextResponse.json(
@@ -121,7 +121,6 @@ export async function POST(req: NextRequest) {
         bank_last4: isBank ? cardLast4 : null,
         bank_name: isBank ? cardBrand : null,
         payment_method_status: pendingVerification ? "pending_verification" : "active",
-        sms_opt_in: Boolean(smsOptIn),
         standing_tip_percent: standingTipPercent || null,
         standing_tip_cents: standingTipCents || null,
       })
@@ -133,6 +132,19 @@ export async function POST(req: NextRequest) {
         { error: "Failed to save payment method" },
         { status: 500 }
       );
+    }
+
+    if (smsOptIn) {
+      const { data: customer } = await supabase.from('customers').select('business_id, service_companies(name, company_name)').eq('id', customerId).maybeSingle()
+      const company = Array.isArray(customer?.service_companies) ? customer?.service_companies[0] : customer?.service_companies
+      const { recordSmsOptIn } = await import('@/lib/sms-opt-in-server')
+      await recordSmsOptIn({
+        customerId: customerId!,
+        source: jobPay ? 'pay' : 'authorize',
+        smsOptIn: true,
+        phone: smsPhone,
+        businessName: company?.company_name || company?.name || 'your service business',
+      })
     }
 
     if (!pendingVerification) {

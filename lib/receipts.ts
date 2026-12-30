@@ -10,6 +10,7 @@ import {
   type ReceiptKind,
 } from '@/lib/receipt-copy'
 import { getCompanyPlan } from '@/lib/company'
+import { smsIsEnabled } from '@/lib/visit-messages'
 
 function skipSend(): boolean {
   return process.env.NODE_ENV !== 'production' || process.env.SERVAIA_SKIP_SEND === '1' || process.env.LOCAL_FAKE_DATA === '1'
@@ -71,7 +72,7 @@ export async function sendCustomerReceipt(params: {
 
   const channels: Array<'sms' | 'email'> = []
   if (customer?.email) channels.push('email')
-  if (customer?.phone && customer?.sms_opt_in) channels.push('sms')
+  if (smsIsEnabled() && customer?.phone && customer?.sms_opt_in) channels.push('sms')
 
   for (const channel of channels) {
     if (!params.resend) {
@@ -100,9 +101,20 @@ export async function sendCustomerReceipt(params: {
         status = result.success ? 'sent' : 'failed'
         error = result.error || null
       } else if (channel === 'sms' && customer?.phone) {
-        const result = await sendSMS({ to: customer.phone, body: receiptSms(input) })
+        const result = await sendSMS({ to: customer.phone, body: receiptSms(input), skipFooter: true })
         status = result.success ? 'sent' : 'failed'
         error = result.error || null
+        if (!result.success && customer.email) {
+          const mail = await sendEmail({
+            to: customer.email,
+            subject: receiptEmailSubject(input),
+            html: receiptEmailHtml(input),
+          })
+          if (mail.success) {
+            status = 'sent'
+            error = `SMS failed, emailed instead: ${result.error || 'send failed'}`
+          }
+        }
       }
     } catch (err) {
       status = 'failed'

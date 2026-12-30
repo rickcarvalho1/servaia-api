@@ -24,7 +24,9 @@ export default function PrivacyPage() {
 
           <div>
             <h2 className="text-xl font-bold" style={{ fontFamily: 'Poppins, sans-serif' }}>SMS and email communications</h2>
-            <p className="mt-3 leading-8 text-[#3F3F46]">We may send emails and text messages related to account activity, service notifications, and transaction updates. You can manage communication preferences from your dashboard.</p>
+            <p className="mt-3 leading-8 text-[#3F3F46]">We send emails and, if you opt in, text messages about your account, services and payments, such as receipts, refunds, visit reminders and &quot;on the way&quot; updates. You can opt out of texts at any time by replying STOP.</p>
+            <p className="mt-3 leading-8 text-[#3F3F46]">No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Text messaging originator opt-in data and consent will not be shared with any third parties. We may share information with service providers, such as our messaging provider, only as needed to deliver these messages and support the service.</p>
+            <p className="mt-3 leading-8 text-[#3F3F46]">Contact: Well Served Financial, LLC (Servaia), PO Box 109, Hollis, NH 03049 · support@servaiapay.com · (603) 207-8782</p>
           </div>
 
           <div>
@@ -40,6 +42,7 @@ export default function PrivacyPage() {
 
         <div className="mt-10 border-t border-[#E6E6E6] pt-6 text-sm text-[#3F3F46] flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Link href="/get-started" className="text-[#15803D] hover:text-[#111111]">Get started</Link>
+          <p>Servaia is a service of Well Served Financial, LLC · PO Box 109, Hollis, NH 03049 · support@servaiapay.com</p>
           <Link href="/terms" className="text-[#111111] hover:text-[#15803D]">Terms of Service</Link>
         </div>
       </div>

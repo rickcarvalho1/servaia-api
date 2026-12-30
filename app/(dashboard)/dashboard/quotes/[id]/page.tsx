@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
+import CardLinkShare from '@/components/ui/CardLinkShare'
 
 function money(cents: number) {
   return `$${(Number(cents || 0) / 100).toFixed(2)}`
@@ -16,6 +17,7 @@ export default function QuoteDetailPage() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmRefund, setConfirmRefund] = useState(false)
+  const [quoteUrl, setQuoteUrl] = useState('')
 
   async function load() {
     const res = await fetch(`/api/quotes/${quoteId}`)
@@ -39,7 +41,8 @@ export default function QuoteDetailPage() {
       const res = await fetch(`/api/quotes/${quoteId}/send`, { method: 'POST' })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Could not send quote')
-      setMessage(data.quoteUrl ? `${data.message} ${data.quoteUrl}` : data.message)
+      setMessage(data.message)
+      if (data.quoteUrl) setQuoteUrl(data.quoteUrl)
       await load()
     } catch (err: any) {
       setError(err.message)
@@ -84,6 +87,7 @@ export default function QuoteDetailPage() {
 
       {error && <p className="sv-error">{error}</p>}
       {message && <p className="sv-card text-sm break-all">{message}</p>}
+      {quoteUrl && <div className="sv-card"><CardLinkShare url={quoteUrl} text={`Review your quote here: ${quoteUrl}`} /></div>}
 
       <div className="sv-card space-y-3">
         {lines.map((line: any) => (

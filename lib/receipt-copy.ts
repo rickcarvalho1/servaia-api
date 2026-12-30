@@ -24,15 +24,15 @@ export function displayCardBrand(brand?: string | null): string {
 
 export function receiptSms(input: ReceiptInput): string {
   if (input.kind === 'refund') {
-    return `${input.businessName} refunded $${input.amount} for ${input.services} on ${input.date}.`
+    return `${input.businessName} refunded $${input.amount} for ${input.services} on ${input.date}. Sent via Servaia.`
   }
   if (input.kind === 'offline') {
-    return `${input.businessName} received $${input.amount} by ${input.paidHow || 'cash'} for ${input.services} on ${input.date}. Thank you.`
+    return `${input.businessName} received $${input.amount} by ${input.paidHow || 'cash'} for ${input.services} on ${input.date}. Thank you. Sent via Servaia.`
   }
   const card = input.cardBrand && input.cardLast4 ? ` ${displayCardBrand(input.cardBrand)} ending in ${input.cardLast4}` : ' the card on file'
   const tip = input.tipUrl ? ` Add a tip? ${input.tipUrl}` : ''
   const policy = input.policyLine ? ` ${input.policyLine}` : ''
-  return `${input.businessName} charged $${input.amount} to${card} for ${input.services} on ${input.date}. Thank you.${tip}${policy}`
+  return `${input.businessName} charged $${input.amount} to${card} for ${input.services} on ${input.date}. Thank you.${tip}${policy} Sent via Servaia.`
 }
 
 export function receiptEmailSubject(input: ReceiptInput): string {

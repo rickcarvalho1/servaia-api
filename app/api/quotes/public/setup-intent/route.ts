@@ -12,7 +12,7 @@ export async function POST(request: Request) {
         { status: result.status },
       )
     }
-    return NextResponse.json({ clientSecret: result.clientSecret, setupIntentId: result.setupIntentId })
+    return NextResponse.json({ clientSecret: result.clientSecret, setupIntentId: result.setupIntentId, preview: 'preview' in result ? Boolean(result.preview) : false })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unable to start card setup'
     return NextResponse.json({ error: message }, { status: 500 })

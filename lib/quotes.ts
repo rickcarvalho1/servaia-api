@@ -68,6 +68,7 @@ export type PublicQuoteView = {
   cardOnFile: boolean
   cardLabel: string | null
   payoutsReady: boolean
+  hasPhone: boolean
 }
 
 export function isQuoteTokenFormat(token: string | null | undefined): boolean {
@@ -365,6 +366,7 @@ export function publicQuotePayload(input: {
   cardOnFile?: boolean
   cardLabel?: string | null
   payoutsReady?: boolean
+  hasPhone?: boolean
 }): PublicQuoteView {
   const remainingCents = remainingForQuote(input.quote)
   return {
@@ -386,6 +388,7 @@ export function publicQuotePayload(input: {
     cardOnFile: Boolean(input.cardOnFile),
     cardLabel: input.cardLabel || null,
     payoutsReady: input.payoutsReady !== false,
+    hasPhone: Boolean(input.hasPhone),
   }
 }
 
