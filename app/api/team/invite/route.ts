@@ -1,18 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
+import { assertSameBusiness, requireBusinessMember } from '@/lib/auth'
+import { getFromEmail, getSupportEmail } from '@/lib/email'
 import { Resend } from 'resend'
 import { v4 as uuidv4 } from 'uuid'
 
 export async function POST(req: NextRequest) {
-  const resend = new Resend(process.env.RESEND_API_KEY)
   try {
-    const { email, role, businessId, businessName } = await req.json()
+    const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
+    const { email, phone, full_name, fullName, role, businessId, businessName } = await req.json()
+    const name = String(full_name || fullName || '').trim()
+    const inviteEmail = String(email || '').trim()
+    const invitePhone = String(phone || '').trim()
 
-    if (!email || !role || !businessId) {
+    if ((!inviteEmail && !invitePhone) || !role) {
       return NextResponse.json(
-        { error: 'email, role, and businessId are required' },
+        { error: 'Enter a name and a phone number or email.' },
         { status: 400 }
       )
+    }
+    if (!name) {
+      return NextResponse.json({ error: 'Enter their name.' }, { status: 400 })
     }
 
     if (!['manager', 'tech'].includes(role)) {
@@ -22,15 +30,24 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    const auth = await requireBusinessMember({ roles: ['owner', 'manager'] })
+    if (!auth.ok) return auth.response
+
+    if (businessId) {
+      const same = assertSameBusiness(auth.membership, businessId)
+      if (!same.ok) return same.response
+    }
+    const scopedBusinessId = auth.membership.businessId
+
     const supabase = await createAdminClient()
 
     // Check if invite already exists and not used
     const { data: existingInvite } = await supabase
       .from('invite_tokens')
       .select('id, used')
-      .eq('email', email)
-      .eq('business_id', businessId)
-      .single()
+      .eq('business_id', scopedBusinessId)
+      .eq(inviteEmail ? 'email' : 'phone', inviteEmail || invitePhone)
+      .maybeSingle()
 
     if (existingInvite && !existingInvite.used) {
       return NextResponse.json(
@@ -43,9 +60,9 @@ export async function POST(req: NextRequest) {
     const { data: existingMember } = await supabase
       .from('team_members')
       .select('id')
-      .eq('email', email)
-      .eq('business_id', businessId)
-      .single()
+      .eq('business_id', scopedBusinessId)
+      .eq(inviteEmail ? 'email' : 'phone', inviteEmail || invitePhone)
+      .maybeSingle()
 
     if (existingMember) {
       return NextResponse.json(
@@ -61,8 +78,10 @@ export async function POST(req: NextRequest) {
     const { error: insertError } = await supabase
       .from('invite_tokens')
       .insert({
-        business_id: businessId,
-        email,
+        business_id: scopedBusinessId,
+        email: inviteEmail || null,
+        phone: invitePhone || null,
+        full_name: name,
         role,
         token,
         expires_at: expiresAt.toISOString(),
@@ -76,14 +95,47 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Send invite email
-    const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL}/signup?invite=${token}`
+    const { data: pendingMember, error: memberError } = await supabase
+      .from('team_members')
+      .insert({
+        business_id: scopedBusinessId,
+        user_id: '00000000-0000-0000-0000-000000000000',
+        full_name: name,
+        email: inviteEmail || null,
+        phone: invitePhone || null,
+        role,
+        active: false,
+      })
+      .select()
+      .single()
+
+    if (memberError || !pendingMember) {
+      await supabase.from('invite_tokens').delete().eq('token', token)
+      return NextResponse.json({ error: 'Failed to create pending team member' }, { status: 500 })
+    }
+
+    const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL || ''}/signup?invite=${token}`
     const roleLabel = role === 'manager' ? 'Manager' : 'Field Tech'
+    const skipSend =
+      process.env.NODE_ENV !== 'production' ||
+      process.env.SERVAIA_SKIP_SEND === '1' ||
+      !inviteEmail ||
+      !resend
+
+    if (skipSend) {
+      return NextResponse.json({
+        success: true,
+        member: pendingMember,
+        inviteLink,
+        message: 'Share this join link. No message was sent.',
+      })
+    }
 
     try {
-      await resend.emails.send({
-        from: process.env.RESEND_FROM_EMAIL || 'rick@servaiapay.com',
-        to: email,
+      await resend!.emails.send({
+        from: getFromEmail(),
+        replyTo: getSupportEmail(),
+          to: inviteEmail,
         subject: `You're invited to join ${businessName} on Servaia`,
         html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0E1117;">
@@ -106,6 +158,10 @@ export async function POST(req: NextRequest) {
         .from('invite_tokens')
         .delete()
         .eq('token', token)
+      await supabase
+        .from('team_members')
+        .delete()
+        .eq('id', pendingMember.id)
 
       return NextResponse.json(
         { error: 'Failed to send invite email' },
@@ -115,7 +171,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `Invite sent to ${email}`,
+      member: pendingMember,
+      inviteLink,
+      message: `Invite sent to ${inviteEmail}`,
     })
   } catch (error: any) {
     console.error('Invite error:', error)

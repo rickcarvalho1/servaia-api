@@ -1,41 +1,41 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { useRouter } from 'next/navigation'
-import { Check, CreditCard } from 'lucide-react'
+import { useRouter, useSearchParams } from 'next/navigation'
 
 export default function BillingPage() {
-  const router = useRouter()
-  const [company, setCompany] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  return (
+    <Suspense fallback={<div className="sv-page sv-muted">Loading billing…</div>}>
+      <BillingPageInner />
+    </Suspense>
+  )
+}
 
+function BillingPageInner() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const [status, setStatus] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const supabase = createClient()
 
   useEffect(() => {
-    loadCompany()
+    loadStatus()
   }, [])
 
-  async function loadCompany() {
+  async function loadStatus() {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-
+      const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
         router.push('/login')
         return
       }
-
-      const { data, error } = await supabase
-        .from('service_companies')
-        .select('*')
-        .eq('owner_id', user.id)
-        .single()
-
-      if (error) throw error
-      setCompany(data)
+      const res = await fetch('/api/billing/status')
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Could not load billing')
+      setStatus(data)
     } catch (err: any) {
       setError(err.message)
     } finally {
@@ -43,81 +43,99 @@ export default function BillingPage() {
     }
   }
 
+  async function startCheckout() {
+    setBusy(true)
+    setError('')
+    try {
+      const res = await fetch('/api/billing/checkout', { method: 'POST' })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Could not start checkout')
+      if (data.url) window.location.href = data.url
+    } catch (err: any) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  async function openPortal() {
+    setBusy(true)
+    setError('')
+    try {
+      const res = await fetch('/api/billing/portal', { method: 'POST' })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Could not open billing portal')
+      if (data.url) window.location.href = data.url
+    } catch (err: any) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
   if (loading) {
     return (
-      <div className="p-6">
-        <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-slate rounded w-1/3"></div>
-          <div className="h-20 bg-slate rounded"></div>
-        </div>
-      </div>
+      <div className="sv-page sv-muted">Loading billing…</div>
     )
   }
 
-  if (!company) {
-    return (
-      <div className="p-6">
-        <p className="text-red-500">Company not found</p>
-      </div>
-    )
-  }
+  const pro = Boolean(status?.proActive)
 
   return (
-    <div className="p-6 max-w-4xl">
-      <h1 className="text-3xl font-bold mb-8">Billing</h1>
+    <div className="sv-page space-y-4">
+      <h1 className="sv-title">Billing</h1>
 
-      {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-          <p className="font-semibold text-red-900">{error}</p>
+      {searchParams.get('upgraded') === '1' && (
+        <div className="sv-card">
+          Servaia Pro is active. Recurring billing, invoices, retries, review requests, and ACH are unlocked.
         </div>
       )}
 
-      {/* Status Card */}
-      <div className="mb-8 p-6 border border-slate rounded-lg space-y-4">
-        <div className="flex items-center gap-3">
-          <Check className="w-6 h-6 text-green-500" />
-          <div>
-            <h2 className="text-xl font-semibold">Account Status</h2>
-            <p className="text-green-600 font-semibold">Active — No monthly fee</p>
-          </div>
-        </div>
+      {error && <p className="sv-error">{error}</p>}
+
+      <div className="sv-card space-y-2">
+        <h2 className="font-semibold">Current plan</h2>
+        <p className="font-semibold">{pro ? 'Servaia Pro — $99/month' : 'Servaia Free — $0/month'}</p>
+        {status?.subscriptionStatus && pro && (
+          <p className="sv-muted text-sm">Subscription status: {status.subscriptionStatus}</p>
+        )}
+        {status?.currentPeriodEnd && (
+          <p className="sv-muted text-sm">Current period ends {new Date(status.currentPeriodEnd).toLocaleDateString()}</p>
+        )}
       </div>
 
-      {/* Pricing Card */}
-      <div className="mb-8 p-6 border border-gold rounded-lg bg-slate/50 space-y-4">
-        <div className="flex items-start gap-3">
-          <CreditCard className="w-6 h-6 text-gold flex-shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <h2 className="text-xl font-semibold mb-3">How Billing Works</h2>
-            <div className="space-y-2 mb-4">
-              <div className="flex justify-between">
-                <span>Monthly Fee:</span>
-                <span className="font-semibold">$0 — Free forever</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Per Transaction:</span>
-                <span className="font-semibold">3.5% + $0.30</span>
-              </div>
-              <div className="text-sm text-mist mt-3 pt-3 border-t border-slate">
-                <p>• No monthly fee — ever</p>
-                <p>• Automatic payment charging</p>
-                <p>• Money in your account as soon as next day</p>
-                <p>• Unlimited jobs, customers, and team members</p>
-                <p>• No contract — cancel anytime</p>
-              </div>
-            </div>
-
-            <div className="p-3 bg-green-50 border border-green-200 rounded text-green-700 text-sm font-medium">
-              We make money when you make money — and not before.
-            </div>
-          </div>
-        </div>
+      <div className="sv-card space-y-2">
+        <h2 className="font-semibold">Free</h2>
+        <p className="text-2xl font-bold">$0/month</p>
+        <p className="sv-muted text-sm">Up to 10 customers. Card on file and job-done charging.</p>
+      </div>
+      <div className="sv-card space-y-2">
+        <h2 className="font-semibold">Servaia Pro</h2>
+        <p className="text-2xl font-bold">$99/month</p>
+        <p className="sv-muted text-sm">Unlimited customers, recurring billing, batch invoicing, failed-payment retries, Google review requests, and bank payments.</p>
       </div>
 
-      {/* Info box */}
-      <div className="p-4 bg-mist/10 border border-mid rounded-lg text-sm text-mist">
+      <div className="sv-card space-y-2">
+        <h2 className="font-semibold">Payouts</h2>
+        <p className="sv-muted text-sm">Card charges happen when the job is marked done. Bank payouts follow Stripe’s standard schedule, usually about 2 business days, and longer for a new account’s first payout.</p>
+      </div>
+
+      {status?.canManageBilling && (
+        <div>
+          {!pro && (
+            <button onClick={startCheckout} disabled={busy} className="sv-btn sv-btn-primary w-full">
+              {busy ? 'Redirecting…' : 'Upgrade to Pro'}
+            </button>
+          )}
+          {pro && (
+            <button onClick={openPortal} disabled={busy} className="sv-btn sv-btn-primary w-full">
+              {busy ? 'Redirecting…' : 'Manage subscription'}
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="sv-card text-sm">
         <p className="font-semibold mb-2">Questions about billing?</p>
-        <p>Email <a href="mailto:rick@servaiapay.com" className="underline">rick@servaiapay.com</a> or <a href="https://calendly.com/rick-servaiapay" className="underline">book a call</a>.</p>
+        <p>Email <a href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@servaiapay.com'}`} className="underline">{process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@servaiapay.com'}</a> or <a href="https://calendly.com/rick-servaiapay" className="underline">book a call</a>.</p>
       </div>
     </div>
   )

@@ -2,6 +2,22 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
+  const previewPath = request.nextUrl.pathname
+  const fakeAdminPreview =
+    process.env.NODE_ENV !== 'production' &&
+    process.env.ADMIN_FAKE_DATA === '1' &&
+    (previewPath === '/admin' || previewPath.startsWith('/admin/company/'))
+  if (fakeAdminPreview) {
+    return NextResponse.next({ request })
+  }
+
+  const localPreview =
+    process.env.NODE_ENV !== 'production' &&
+    (process.env.LOCAL_FAKE_DATA === '1' || process.env.NEXT_PUBLIC_LOCAL_FAKE_DATA === '1')
+  if (localPreview) {
+    return NextResponse.next({ request })
+  }
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -34,7 +50,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Public routes - no auth needed
-  const publicRoutes = ['/get-started', '/privacy', '/terms', '/login', '/signup', '/authorize', '/api', '/crew']
+  const publicRoutes = ['/get-started', '/privacy', '/terms', '/sms', '/login', '/signup', '/authorize', '/pay', '/quote', '/tip', '/r', '/unsubscribe', '/api', '/crew']
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route))
 
   // Protected routes - require auth

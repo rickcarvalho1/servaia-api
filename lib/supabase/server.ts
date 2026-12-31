@@ -1,7 +1,11 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { createPreviewClient, localPreviewEnabled } from '@/lib/local-preview'
 
 export async function createClient() {
+  if (localPreviewEnabled()) {
+    return createPreviewClient() as any
+  }
   const cookieStore = await cookies()
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -22,6 +26,9 @@ export async function createClient() {
 }
 
 export function createAdminClient() {
+  if (localPreviewEnabled()) {
+    return createPreviewClient() as any
+  }
   const { createClient: createSupabaseClient } = require('@supabase/supabase-js')
   return createSupabaseClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

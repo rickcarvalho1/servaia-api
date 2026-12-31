@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-70.0 -120.0 440 440" role="img" aria-label="Servaia"><title>Servaia</title>
+<rect x="-70.0" y="-120.0" width="440" height="440" fill="#1DB954"/>
+<path d="M26 5H168.775A100 100 0 0 0 168.775 195H26A26 26 0 0 1 0 169V31A26 26 0 0 1 26 5Z" fill="#FFFFFF"/>
+<rect x="23" y="33" width="62" height="24" rx="12" fill="#111111"/>
+<circle cx="200" cy="100" r="90" fill="#FFFFFF"/><circle cx="200" cy="100" r="88" fill="none" stroke="#111111" stroke-width="24"/>
+<path d="M160 102L184 126L240 70" fill="none" stroke="#1DB954" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

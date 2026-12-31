@@ -1,216 +1,84 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
-import { CheckCircle2, XCircle, Calendar } from 'lucide-react'
+import MarkPaidForm from '@/components/ui/MarkPaidForm'
+import NeedsReviewCard from '@/components/ui/NeedsReviewCard'
+import JobPaidActions from '@/components/ui/JobPaidActions'
+import JobDoneButton from '@/components/ui/JobDoneButton'
+import CancelJobButton from '@/components/ui/CancelJobButton'
+import VisitActions from '@/components/ui/VisitActions'
 import RefundButton from './RefundButton'
+import JobLiveRefresh from '@/components/ui/JobLiveRefresh'
+import { collectionLabel, remainingBalance } from '@/lib/offline-payments'
+import { formatBusinessDate, formatBusinessTime, resolveTimeZone } from '@/lib/timezone'
+import { repeatPatternLabel } from '@/lib/jobs-board'
 
-export default async function JobDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>
-}) {
+function paidLine(job: any, timeZone: string) {
+  if (!['paid', 'partial'].includes(job.payment_status)) return collectionLabel(job)
+  const how = job.paid_method ? `by ${job.paid_method}` : ''
+  const when = job.paid_at ? formatBusinessDate(job.paid_at, timeZone) : ''
+  const who = job.paid_by_name ? `marked by ${job.paid_by_name}` : ''
+  const check = job.paid_note ? ` · ${job.paid_note}` : ''
+  return [`Paid ${how}`.trim(), when, who].filter(Boolean).join(', ') + check
+}
+
+export default async function JobDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
-
-  const { data: member } = await supabase
-    .from('team_members')
-    .select('role')
-    .eq('user_id', user.id)
-    .single()
-
-  const isOwnerOrManager = member?.role === 'owner' || member?.role === 'manager'
-
+  const { data: member } = await supabase.from('team_members').select('role, service_companies(timezone)').eq('user_id', user.id).single()
+  const timeZone = resolveTimeZone((member?.service_companies as any)?.timezone)
   const { data: job, error } = await supabase
     .from('payments')
-    .select('*, customers(id, full_name, name, email, phone, address), job_services!job_services_job_id_fkey(id, name, price_charged, is_custom), photos(id, storage_path, taken_at, crew_member, gps_lat, gps_lng)')
+    .select('*, customers(id, full_name, name, email, phone, address), job_services(id, name, price_charged)')
     .eq('id', id)
     .single()
-
   if (error || !job) notFound()
-
   const customer = job.customers as any
   const services = (job.job_services as any[]) ?? []
-  const photos = (job.photos as any[]) ?? []
-  const customerName = customer?.full_name || customer?.name || 'Unknown'
-  const isScheduled = job.job_status === 'scheduled'
-  const isCompleted = job.job_status === 'completed'
-  const isRefunded = job.payment_status === 'refunded'
-  const isCharged = job.payment_status === 'charged' || job.payment_status === 'succeeded'
-  const serviceTotal = services.reduce((s: number, sv: any) => s + Number(sv.price_charged), 0)
-  const surchargeAmount = Number(job.surcharge_amount || 0)
-  const finalTotal = serviceTotal + surchargeAmount
-
-  const photosWithUrls = photos.map((p: any) => {
-    const { data: { publicUrl } } = supabase.storage.from('job-photos').getPublicUrl(p.storage_path)
-    return { ...p, url: publicUrl }
-  })
+  const total = services.reduce((sum: number, line: any) => sum + Number(line.price_charged || 0), 0) || Number(job.amount || 0)
+  const { data: series } = job.series_id
+    ? await supabase.from('visit_series').select('frequency, custom_interval_days, status').eq('id', job.series_id).maybeSingle()
+    : { data: null }
+  const repeatLabel = repeatPatternLabel(series?.frequency, series?.custom_interval_days)
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
-      <Link href="/dashboard/jobs" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-[#0E1117] transition">
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
-        Jobs
-      </Link>
-
-      <div className="rounded-2xl border border-[#DDE1EC] bg-white p-6 shadow-sm">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1 flex-wrap">
-              <h1 className="text-2xl font-bold text-[#0E1117]">{customerName}</h1>
-              {isCompleted && !isRefunded && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-[rgba(61,191,127,0.1)] text-[#3DBF7F]">
-                  <CheckCircle2 size={10} /> Completed
-                </span>
-              )}
-              {isRefunded && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-[rgba(107,116,144,0.1)] text-[#6B7490]">
-                  Refunded
-                </span>
-              )}
-              {isScheduled && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-[rgba(232,160,32,0.1)] text-[#E8A020]">
-                  <Calendar size={10} /> Scheduled
-                </span>
-              )}
-              {job.payment_status === 'failed' && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-[rgba(224,82,82,0.1)] text-[#E05252]">
-                  <XCircle size={10} /> Failed
-                </span>
-              )}
-            </div>
-            <div className="text-sm text-gray-500 space-y-0.5">
-              {customer?.email && <p>{customer.email}</p>}
-              {customer?.phone && <p>{customer.phone}</p>}
-              {customer?.address && <p>{customer.address}</p>}
-            </div>
-          </div>
-          <div className="text-right shrink-0">
-            <p className="text-2xl font-bold font-mono" style={{ color: isRefunded ? '#6B7490' : '#0E1117' }}>
-              ${isCompleted ? Number(job.amount).toFixed(2) : serviceTotal.toFixed(2)}
-            </p>
-            <p className={`text-xs font-medium ${
-              isRefunded ? 'text-[#6B7490]' :
-              isCompleted ? 'text-[#3DBF7F]' : 'text-[#E8A020]'
-            }`}>
-              {isRefunded ? 'Refunded' : isCompleted ? 'Charged' : 'Pending'}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 pt-4 border-t border-[#DDE1EC] grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {job.completed_at && (
-            <div>
-              <p className="text-xs text-gray-400 mb-0.5">Completed</p>
-              <p className="text-sm text-[#0E1117]">
-                {new Date(job.completed_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-              </p>
-            </div>
-          )}
-          {job.scheduled_for && (
-            <div>
-              <p className="text-xs text-gray-400 mb-0.5">Scheduled for</p>
-              <p className="text-sm text-[#0E1117]">
-                {new Date(job.scheduled_for).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-              </p>
-            </div>
-          )}
-          {(job.crew_member || job.assigned_to) && (
-            <div>
-              <p className="text-xs text-gray-400 mb-0.5">Crew</p>
-              <p className="text-sm text-[#0E1117]">{job.crew_member || job.assigned_to}</p>
-            </div>
-          )}
-          {job.stripe_charge_id && (
-            <div>
-              <p className="text-xs text-gray-400 mb-0.5">Charge ID</p>
-              <p className="text-xs font-mono text-gray-500 truncate">{job.stripe_charge_id}</p>
-            </div>
-          )}
-        </div>
-
-        {/* Refund button — owners/managers only, card payments only, not already refunded */}
-        {isOwnerOrManager && isCharged && !isRefunded && job.stripe_charge_id && (
-          <div className="mt-4 pt-4 border-t border-[#DDE1EC]">
-            <RefundButton
-              jobId={job.id}
-              stripeChargeId={job.stripe_charge_id}
-              amount={Number(job.amount)}
-            />
-          </div>
-        )}
+    <div className="sv-page space-y-4">
+      <JobLiveRefresh jobId={job.id} status={job.payment_status} />
+      <Link href="/dashboard/jobs" className="text-sm sv-muted">Jobs</Link>
+      <h1 className="sv-title">{customer?.full_name || customer?.name || 'Job'}</h1>
+      <div className="sv-card space-y-2">
+        <p className="text-3xl font-bold">${total.toFixed(2)}</p>
+        <p>{paidLine(job, timeZone)}</p>
+        {job.scheduled_for && <p>{formatBusinessDate(job.scheduled_for, timeZone)} · {formatBusinessTime(job.scheduled_for, timeZone)}</p>}
+        {job.assigned_to && <p>{job.assigned_to}</p>}
+        {repeatLabel && <p>{repeatLabel}</p>}
+        {customer?.address && <p>{customer.address}</p>}
       </div>
-
-      <div className="rounded-2xl border border-[#DDE1EC] bg-white p-6 shadow-sm">
-        <h2 className="font-semibold text-[#0E1117] mb-4">Services</h2>
-        {services.map((s: any) => (
-          <div key={s.id} className="flex items-center justify-between py-3 border-b border-[#DDE1EC] last:border-0">
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-[#0E1117]">{s.name}</span>
-              {s.is_custom && (
-                <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">Custom</span>
-              )}
-            </div>
-            <span className="text-sm font-mono font-semibold text-[#0E1117]">
-              ${Number(s.price_charged).toFixed(2)}
-            </span>
+      <div className="sv-card space-y-2">
+        {services.map((line: any, index: number) => (
+          <div key={line.id || `${line.name}-${index}`} className="flex justify-between">
+            <span>{line.name}</span>
+            <span>${Number(line.price_charged).toFixed(2)}</span>
           </div>
         ))}
-        <div className="space-y-2 pt-3">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-[#0E1117]">Service total</span>
-            <span className="text-sm font-mono text-[#0E1117]">${serviceTotal.toFixed(2)}</span>
-          </div>
-          {surchargeAmount > 0 && (
-            <div className="flex items-center justify-between text-sm text-[#6B7490]">
-              <span>Card surcharge</span>
-              <span className="font-mono">${surchargeAmount.toFixed(2)}</span>
-            </div>
-          )}
-          <div className="flex items-center justify-between border-t border-[#DDE1EC] pt-3">
-            <span className="text-sm font-bold text-[#0E1117]">Total</span>
-            <span className="text-sm font-bold font-mono text-[#3DBF7F]">${finalTotal.toFixed(2)}</span>
-          </div>
-        </div>
-        {job.notes && (
-          <div className="mt-4 pt-4 border-t border-[#DDE1EC]">
-            <p className="text-xs text-gray-400 mb-1">Notes</p>
-            <p className="text-sm text-gray-600">{job.notes}</p>
-          </div>
-        )}
       </div>
-
-      {photosWithUrls.length > 0 && (
-        <div className="rounded-2xl border border-[#DDE1EC] bg-white p-6 shadow-sm">
-          <h2 className="font-semibold text-[#0E1117] mb-4">Job Photos ({photosWithUrls.length})</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {photosWithUrls.map((p: any) => (
-              <div key={p.id} className="space-y-1">
-                <img src={p.url} alt="Job photo" className="w-full aspect-square object-cover rounded-xl border border-[#DDE1EC]" />
-                <div className="text-xs text-gray-400 px-0.5">
-                  {p.taken_at && <p>{new Date(p.taken_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</p>}
-                  {p.gps_lat && p.gps_lng && <p>GPS captured</p>}
-                  {p.crew_member && <p>{p.crew_member}</p>}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      {job.job_status === 'scheduled' && <JobDoneButton jobId={job.id} />}
+      {job.job_status === 'scheduled' && <VisitActions jobId={job.id} seriesId={job.series_id} seriesStatus={series?.status} assignedTo={job.assigned_to} />}
+      {job.job_status === 'scheduled' && <CancelJobButton jobId={job.id} />}
+      {job.payment_status === 'needs_review' && <NeedsReviewCard jobId={job.id} />}
+      {['unpaid', 'partial'].includes(job.payment_status) && (
+        <MarkPaidForm jobId={job.id} remaining={remainingBalance(job)} />
       )}
-
-      <div className="rounded-2xl border border-[#DDE1EC] bg-white p-4 shadow-sm">
-        <Link href={"/dashboard/customers/" + customer?.id}
-          className="flex items-center justify-between text-sm text-[#0E1117] hover:text-[#4F8EF7] transition">
-          <span>View full customer profile</span>
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
-        </Link>
-      </div>
+      {member?.role !== 'tech' && job.stripe_charge_id && job.payment_status !== 'refunded' && ['charged', 'succeeded'].includes(job.payment_status) && (
+        <RefundButton jobId={job.id} stripeChargeId={job.stripe_charge_id} amount={Number(job.amount_received || job.amount || 0)} />
+      )}
+      <JobPaidActions
+        jobId={job.id}
+        canUndo={member?.role === 'owner' && ['paid', 'partial'].includes(job.payment_status)}
+        canResend={member?.role !== 'tech' && ['charged', 'succeeded', 'paid', 'partial', 'refunded'].includes(job.payment_status)}
+      />
     </div>
   )
 }

@@ -34,6 +34,8 @@ type Prospect = {
   source: string
   status: string
   sequence_active: boolean
+  sms_consent?: boolean
+  sms_opted_out?: boolean
 }
 
 type Reply = {
@@ -66,6 +68,7 @@ export default function ProspectsPage() {
     industry: 'HVAC',
     notes: '',
     source: 'Warm Contact',
+    sms_consent: false,
   })
 
   useEffect(() => {
@@ -75,19 +78,20 @@ export default function ProspectsPage() {
 
   async function checkAuth() {
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user || user.email !== 'rickcarvalho1@gmail.com') {
+    if (!user) {
       router.push('/dashboard')
+      return
     }
+    const res = await fetch('/api/admin/prospects')
+    if (!res.ok) router.push('/dashboard')
   }
 
   async function loadData() {
     setLoading(true)
-    const [{ data: p }, { data: r }] = await Promise.all([
-      supabase.from('prospects').select('*').order('created_at', { ascending: false }),
-      supabase.from('prospect_replies').select('*').order('created_at', { ascending: false }),
-    ])
-    setProspects(p || [])
-    setReplies(r || [])
+    const res = await fetch('/api/admin/prospects')
+    const data = res.ok ? await res.json() : { prospects: [], replies: [] }
+    setProspects(data.prospects || [])
+    setReplies(data.replies || [])
     setLoading(false)
   }
 
@@ -100,21 +104,38 @@ export default function ProspectsPage() {
       body: JSON.stringify(form),
     })
     if (res.ok) {
-      setForm({ business_name: '', owner_name: '', phone: '', email: '', industry: 'HVAC', notes: '', source: 'Warm Contact' })
+      setForm({ business_name: '', owner_name: '', phone: '', email: '', industry: 'HVAC', notes: '', source: 'Warm Contact', sms_consent: false })
       setShowForm(false)
       loadData()
     }
     setSaving(false)
   }
 
+  async function updateConsent(id: string, sms_consent: boolean) {
+    const res = await fetch('/api/admin/prospects', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'prospect', id, sms_consent }),
+    })
+    if (res.ok) setProspects(prev => prev.map(p => p.id === id ? { ...p, sms_consent } : p))
+  }
+
   async function updateStatus(id: string, status: string) {
-    await supabase.from('prospects').update({ status }).eq('id', id)
-    setProspects(prev => prev.map(p => p.id === id ? { ...p, status } : p))
+    const res = await fetch('/api/admin/prospects', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'prospect', id, status }),
+    })
+    if (res.ok) setProspects(prev => prev.map(p => p.id === id ? { ...p, status } : p))
   }
 
   async function markReplyRead(id: string) {
-    await supabase.from('prospect_replies').update({ read: true }).eq('id', id)
-    setReplies(prev => prev.map(r => r.id === id ? { ...r, read: true } : r))
+    const res = await fetch('/api/admin/prospects', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'reply', id }),
+    })
+    if (res.ok) setReplies(prev => prev.map(r => r.id === id ? { ...r, read: true } : r))
   }
 
   const unreadCount = replies.filter(r => !r.read).length
@@ -201,6 +222,17 @@ export default function ProspectsPage() {
               </select>
             </div>
             <div className="md:col-span-2">
+              <label className="flex items-start gap-2 text-sm text-gray-300">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={form.sms_consent}
+                  onChange={e => setForm({ ...form, sms_consent: e.target.checked })}
+                />
+                <span>This prospect agreed to receive automated texts from Servaia. A phone number alone is not consent.</span>
+              </label>
+            </div>
+            <div className="md:col-span-2">
               <label className="text-xs text-gray-400 mb-1 block">Notes</label>
               <textarea
                 className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500"
@@ -261,6 +293,14 @@ export default function ProspectsPage() {
                   {p.sequence_active && (
                     <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">Sequence active</span>
                   )}
+                  {p.sms_consent ? (
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">Text consent</span>
+                  ) : (
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-gray-500/10 text-gray-400 border border-gray-500/20">No text consent</span>
+                  )}
+                  {p.sms_opted_out && (
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 border border-red-500/20">STOP</span>
+                  )}
                 </div>
                 <div className="text-gray-400 text-xs flex flex-wrap gap-3">
                   <span>{p.owner_name}</span>
@@ -273,7 +313,7 @@ export default function ProspectsPage() {
                 </div>
                 {p.notes && <div className="text-gray-500 text-xs mt-1 truncate">{p.notes}</div>}
               </div>
-              <div className="flex-shrink-0">
+              <div className="flex-shrink-0 flex flex-col gap-2 items-end">
                 <select
                   value={p.status}
                   onChange={e => updateStatus(p.id, e.target.value)}
@@ -281,6 +321,14 @@ export default function ProspectsPage() {
                 >
                   {STATUSES.map(s => <option key={s}>{s}</option>)}
                 </select>
+                <label className="flex items-center gap-2 text-xs text-gray-400">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(p.sms_consent)}
+                    onChange={e => updateConsent(p.id, e.target.checked)}
+                  />
+                  Text consent
+                </label>
               </div>
             </div>
           ))}

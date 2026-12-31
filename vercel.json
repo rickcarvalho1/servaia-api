@@ -2,12 +2,20 @@
   "framework": "nextjs",
   "crons": [
     {
-      "path": "/api/trial-reminders",
+      "path": "/api/cron/sequence",
+      "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/cron/pro-billing",
       "schedule": "0 14 * * *"
     },
     {
-      "path": "/api/cron/sequence",
-      "schedule": "0 13 * * *"
+      "path": "/api/cron/owner-summary",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/visits",
+      "schedule": "0 17 * * *"
     }
   ]
 }

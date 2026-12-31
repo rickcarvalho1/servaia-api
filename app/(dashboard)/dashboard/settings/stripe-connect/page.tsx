@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { CheckCircle2, AlertTriangle, ArrowRight, DollarSign, TrendingUp, Clock, CheckCircle } from 'lucide-react'
 
 export default function PaymentsPage() {
   const supabase = createClient()
@@ -18,11 +18,14 @@ export default function PaymentsPage() {
   const [setupSaving, setSetupSaving] = useState(false)
   const searchParams = useSearchParams()
   const success = searchParams.get('success') === 'true'
+  const [firstRun, setFirstRun] = useState(false)
 
-  const [surchargeEnabled, setSurchargeEnabled] = useState(false)
-  const [surchargePercentage, setSurchargePercentage] = useState('3.5')
   const [taxEnabled, setTaxEnabled] = useState(false)
   const [taxPercentage, setTaxPercentage] = useState('0')
+
+  useEffect(() => {
+    setFirstRun(searchParams.get('first') === '1' || sessionStorage.getItem('servaia_first_run') === '1')
+  }, [searchParams])
 
   useEffect(() => {
     async function load() {
@@ -32,7 +35,7 @@ export default function PaymentsPage() {
 
         const { data: member, error: memberError } = await supabase
           .from('team_members')
-          .select('service_companies(id, name, stripe_account_id, stripe_connect_status, surcharge_enabled, surcharge_percentage, tax_enabled, tax_percentage, subscription_status)')
+          .select('service_companies(id, name, stripe_account_id, stripe_connect_status, tax_enabled, tax_percentage, subscription_status, timezone)')
           .eq('user_id', user.id)
           .eq('active', true)
           .single()
@@ -42,12 +45,10 @@ export default function PaymentsPage() {
         const co = member.service_companies as any
         setCompany(co)
         setBusinessId(co.id)
-        setSurchargeEnabled(co.surcharge_enabled || false)
-        setSurchargePercentage(String(co.surcharge_percentage || '3.5'))
         setTaxEnabled(co.tax_enabled || false)
         setTaxPercentage(String(co.tax_percentage || '0'))
 
-        if (success) setShowSetup(true)
+        if (success && searchParams.get('first') !== '1' && sessionStorage.getItem('servaia_first_run') !== '1') setShowSetup(true)
 
         const { data: paymentsData } = await supabase
           .from('payments')
@@ -84,13 +85,11 @@ export default function PaymentsPage() {
     setSetupSaving(true)
     try {
       await supabase.from('service_companies').update({
-        surcharge_enabled: surchargeEnabled,
-        surcharge_percentage: parseFloat(surchargePercentage) || 0,
         tax_enabled: taxEnabled,
         tax_percentage: parseFloat(taxPercentage) || 0,
       }).eq('id', businessId)
       setShowSetup(false)
-      router.replace('/dashboard/settings/stripe-connect')
+      router.replace(firstRun ? '/dashboard/customers/new?first=1' : '/dashboard/settings/stripe-connect')
     } catch (err: any) {
       setError(err.message)
     } finally {
@@ -98,73 +97,44 @@ export default function PaymentsPage() {
     }
   }
 
-  if (loading) return <div className="p-8 text-[#6B7490] text-sm">Loading payments...</div>
-  if (error) return <div className="p-8 text-red-600 text-sm">{error}</div>
+  if (loading) return <div className="sv-page sv-muted">Loading payouts…</div>
+  if (error) return <div className="sv-page sv-error">{error}</div>
 
   const status = company?.stripe_connect_status || 'pending'
   const connected = !!company?.stripe_account_id
 
   const totalRevenue = payments.reduce((s, p) => s + Number(p.amount || 0), 0)
-  const thisMonth = new Date().getMonth()
-  const thisYear = new Date().getFullYear()
+  const timeZone = company?.timezone || 'America/New_York'
+  const monthNow = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit' }).format(new Date())
   const monthRevenue = payments
-    .filter(p => {
-      const d = new Date(p.completed_at)
-      return d.getMonth() === thisMonth && d.getFullYear() === thisYear
-    })
+    .filter(p => p.completed_at && new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit' }).format(new Date(p.completed_at)) === monthNow)
     .reduce((s, p) => s + Number(p.amount || 0), 0)
-  const lastMonth = thisMonth === 0 ? 11 : thisMonth - 1
-  const lastMonthYear = thisMonth === 0 ? thisYear - 1 : thisYear
+  const [yearNow, monthNowNum] = monthNow.split('-').map(Number)
+  const lastMonthDate = new Date(Date.UTC(yearNow, monthNowNum - 2, 1))
+  const lastMonthKey = `${lastMonthDate.getUTCFullYear()}-${String(lastMonthDate.getUTCMonth() + 1).padStart(2, '0')}`
   const lastMonthRevenue = payments
-    .filter(p => {
-      const d = new Date(p.completed_at)
-      return d.getMonth() === lastMonth && d.getFullYear() === lastMonthYear
-    })
+    .filter(p => p.completed_at && new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit' }).format(new Date(p.completed_at)) === lastMonthKey)
     .reduce((s, p) => s + Number(p.amount || 0), 0)
 
   return (
-    <div className="p-4 lg:p-8 max-w-4xl mx-auto">
+    <div className="sv-page space-y-4">
 
       {/* Post-Stripe Setup Modal */}
       {showSetup && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-8">
-            <div className="text-center mb-6">
-              <div className="w-14 h-14 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
-                <CheckCircle2 size={28} className="text-[#3DBF7F]" />
-              </div>
-              <h2 className="text-xl font-bold text-[#0E1117]">Stripe Connected!</h2>
-              <p className="text-sm text-[#6B7490] mt-1">Let's set up your payment preferences before you start charging.</p>
+          <div className="sv-card max-w-md w-full space-y-4">
+            <div>
+              <h2 className="text-xl font-bold">Stripe connected</h2>
+              <p className="sv-muted text-sm mt-1">Set sales tax if you collect it, then start charging.</p>
             </div>
-            <div className="bg-[#F8F9FC] rounded-xl border border-[#DDE1EC] p-5 mb-4">
+            <div className="space-y-3">
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <p className="text-sm font-semibold text-[#0E1117]">Card Surcharge</p>
-                  <p className="text-xs text-[#6B7490] mt-0.5">Pass processing fees to your customers</p>
-                </div>
-                <button onClick={() => setSurchargeEnabled(!surchargeEnabled)}
-                  className={`relative w-11 h-6 rounded-full transition-colors ${surchargeEnabled ? 'bg-[#3DBF7F]' : 'bg-[#DDE1EC]'}`}>
-                  <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${surchargeEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
-                </button>
-              </div>
-              {surchargeEnabled && (
-                <div className="flex items-center gap-2">
-                  <input type="number" step="0.1" min="0" max="10" value={surchargePercentage}
-                    onChange={e => setSurchargePercentage(e.target.value)}
-                    className="w-24 bg-white border border-[#DDE1EC] rounded-lg px-3 py-2 text-sm text-[#0E1117] focus:outline-none focus:border-[#4F8EF7]" />
-                  <span className="text-sm text-[#6B7490]">% added to each transaction</span>
-                </div>
-              )}
-              <p className="text-xs text-[#6B7490] mt-2">⚠️ Surcharge laws vary by state. Confirm this is permitted in your state before enabling.</p>
-            </div>
-            <div className="bg-[#F8F9FC] rounded-xl border border-[#DDE1EC] p-5 mb-6">
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <p className="text-sm font-semibold text-[#0E1117]">Sales Tax</p>
-                  <p className="text-xs text-[#6B7490] mt-0.5">Collect sales tax on services if required in your state</p>
+                  <p className="font-semibold">Sales tax</p>
+                  <p className="sv-muted text-sm">Collect sales tax on services if required in your state</p>
                 </div>
                 <button onClick={() => setTaxEnabled(!taxEnabled)}
-                  className={`relative w-11 h-6 rounded-full transition-colors ${taxEnabled ? 'bg-[#3DBF7F]' : 'bg-[#DDE1EC]'}`}>
+                  className={`relative w-11 h-6 rounded-full transition-colors ${taxEnabled ? 'bg-[var(--accent)]' : 'bg-[var(--line)]'}`}>
                   <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${taxEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
                 </button>
               </div>
@@ -172,186 +142,109 @@ export default function PaymentsPage() {
                 <div className="flex items-center gap-2">
                   <input type="number" step="0.1" min="0" max="20" value={taxPercentage}
                     onChange={e => setTaxPercentage(e.target.value)}
-                    className="w-24 bg-white border border-[#DDE1EC] rounded-lg px-3 py-2 text-sm text-[#0E1117] focus:outline-none focus:border-[#4F8EF7]" />
-                  <span className="text-sm text-[#6B7490]">% sales tax rate</span>
+                    className="sv-input w-24" />
+                  <span className="sv-muted text-sm">% sales tax rate</span>
                 </div>
               )}
-              <p className="text-xs text-[#6B7490] mt-2">🏛️ NH, FL, and TX have no sales tax on most services. Check your state's rules.</p>
+              <p className="sv-muted text-sm">NH, FL, and TX have no sales tax on most services. Check your state's rules.</p>
             </div>
-            <button onClick={handleSaveSetup} disabled={setupSaving}
-              className="w-full py-3 bg-[#0E1117] text-white font-semibold rounded-xl text-sm disabled:opacity-50">
-              {setupSaving ? 'Saving...' : 'Save & Go to Dashboard →'}
+            <button onClick={handleSaveSetup} disabled={setupSaving} className="sv-btn sv-btn-primary w-full">
+              {setupSaving ? 'Saving…' : firstRun ? 'Save and add a customer' : 'Save and go to Home'}
             </button>
-            <button onClick={() => { setShowSetup(false); router.replace('/dashboard/settings/stripe-connect') }}
-              className="w-full py-2 text-xs text-[#6B7490] hover:text-[#0E1117] mt-2">
+            <button onClick={() => { setShowSetup(false); router.replace('/dashboard/settings/stripe-connect') }} className="text-sm underline">
               Skip for now
             </button>
           </div>
         </div>
       )}
 
-      <div className="mb-8">
-        <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-[#0E1117]">Payments</h1>
-        <p className="text-sm text-[#6B7490] mt-1">Your transaction history and payment settings.</p>
-      </div>
+      <h1 className="sv-title">{firstRun ? 'Connect payouts' : 'Payouts'}</h1>
+      <p className="sv-muted text-sm">{firstRun ? 'Connect your bank to get paid. Stripe handles this securely. Takes a few minutes.' : 'Your transaction history and payment settings.'}</p>
 
-      {/* Stripe Connection */}
-      <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-6 mb-6">
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          <div className="flex items-center gap-3">
-            {connected ? <CheckCircle2 size={20} className="text-[#3DBF7F]" /> : <AlertTriangle size={20} className="text-[#F59E0B]" />}
-            <div>
-              <p className="text-sm font-semibold text-[#0E1117]">{connected ? 'Stripe connected' : 'Stripe not connected'}</p>
-              <p className="text-xs text-[#6B7490]">
-                {connected
-                  ? `Account ${company.stripe_account_id} — ${status === 'active' ? 'Payouts active' : 'Setup incomplete'}`
-                  : 'Connect your bank account to receive payouts'}
-              </p>
-            </div>
-          </div>
-          <button onClick={handleConnect} disabled={redirecting}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#0E1117] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#111827] disabled:opacity-50">
-            {connected ? status === 'active' ? 'Manage account' : 'Complete setup' : 'Connect Stripe'}
-            <ArrowRight size={14} />
-          </button>
-        </div>
-        {status === 'restricted' && (
-          <div className="rounded-xl border border-[#FDE68A] bg-[#FEF3C7] p-4 text-sm text-[#92400E] mt-4">
-            Your Stripe account is restricted. Complete the remaining requirements to resume payouts.
-          </div>
-        )}
-      </div>
-
-      {/* Surcharge + Tax Settings */}
-      <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm p-6 mb-6">
-        <h2 className="font-semibold text-[#0E1117] mb-4">Payment Settings</h2>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#DDE1EC]">
-            <div className="flex-1">
-              <p className="text-sm font-medium text-[#0E1117]">Card Surcharge</p>
-              <p className="text-xs text-[#6B7490] mt-0.5">Add a percentage to offset processing fees</p>
-              {surchargeEnabled && (
-                <div className="flex items-center gap-2 mt-2">
-                  <input type="number" step="0.1" min="0" max="10" value={surchargePercentage}
-                    onChange={e => setSurchargePercentage(e.target.value)}
-                    className="w-20 bg-white border border-[#DDE1EC] rounded-lg px-3 py-1.5 text-sm text-[#0E1117] focus:outline-none focus:border-[#4F8EF7]" />
-                  <span className="text-xs text-[#6B7490]">%</span>
-                </div>
-              )}
-            </div>
-            <button onClick={() => setSurchargeEnabled(!surchargeEnabled)}
-              className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${surchargeEnabled ? 'bg-[#3DBF7F]' : 'bg-[#DDE1EC]'}`}>
-              <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${surchargeEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
-            </button>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex-1">
-              <p className="text-sm font-medium text-[#0E1117]">Sales Tax</p>
-              <p className="text-xs text-[#6B7490] mt-0.5">Collect sales tax on services if required in your state</p>
-              {taxEnabled && (
-                <div className="flex items-center gap-2 mt-2">
-                  <input type="number" step="0.1" min="0" max="20" value={taxPercentage}
-                    onChange={e => setTaxPercentage(e.target.value)}
-                    className="w-20 bg-white border border-[#DDE1EC] rounded-lg px-3 py-1.5 text-sm text-[#0E1117] focus:outline-none focus:border-[#4F8EF7]" />
-                  <span className="text-xs text-[#6B7490]">%</span>
-                </div>
-              )}
-            </div>
-            <button onClick={() => setTaxEnabled(!taxEnabled)}
-              className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${taxEnabled ? 'bg-[#3DBF7F]' : 'bg-[#DDE1EC]'}`}>
-              <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${taxEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
-            </button>
-          </div>
-          <div className="pt-2">
-            <button onClick={handleSaveSetup} disabled={setupSaving}
-              className="px-5 py-2.5 bg-[#0E1117] text-white text-sm font-semibold rounded-lg hover:bg-[#111827] disabled:opacity-50">
-              {setupSaving ? 'Saving...' : 'Save Settings'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Revenue Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-xl border border-[#DDE1EC] p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <DollarSign size={16} style={{ color: '#3DBF7F' }} />
-            <span className="text-xs text-[#6B7490] font-medium">Total Revenue</span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-[#0E1117]">${totalRevenue.toFixed(2)}</div>
-          <div className="text-xs text-[#6B7490] mt-1">{payments.length} transactions</div>
-        </div>
-        <div className="bg-white rounded-xl border border-[#DDE1EC] p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <TrendingUp size={16} style={{ color: '#4F8EF7' }} />
-            <span className="text-xs text-[#6B7490] font-medium">This Month</span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-[#0E1117]">${monthRevenue.toFixed(2)}</div>
-          <div className="text-xs text-[#6B7490] mt-1">{new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
-        </div>
-        <div className="bg-white rounded-xl border border-[#DDE1EC] p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <Clock size={16} style={{ color: '#E8B84B' }} />
-            <span className="text-xs text-[#6B7490] font-medium">Last Month</span>
-          </div>
-          <div className="text-2xl font-bold font-mono text-[#0E1117]">${lastMonthRevenue.toFixed(2)}</div>
-          <div className="text-xs text-[#6B7490] mt-1">{new Date(lastMonthYear, lastMonth).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
-        </div>
-      </div>
-
-      {/* Transaction History */}
-      <div className="bg-white rounded-xl border border-[#DDE1EC] shadow-sm mb-6">
-        <div className="px-6 py-4 border-b border-[#DDE1EC]">
-          <h2 className="font-semibold text-[#0E1117]">Transaction History</h2>
-        </div>
-        <div>
-          {payments.length === 0 ? (
-            <div className="px-6 py-12 text-center">
-              <DollarSign size={32} className="mx-auto mb-3 text-[#DDE1EC]" />
-              <p className="text-sm text-[#6B7490]">No transactions yet.</p>
-            </div>
+      {firstRun ? (
+        <div className="space-y-3">
+          {status === 'active' ? (
+            <Link href="/dashboard/customers/new?first=1" className="sv-btn sv-btn-primary w-full">Continue</Link>
           ) : (
-            <>
-              <div className="hidden lg:block">
-                <div className="grid px-6 py-2 text-xs font-medium text-[#6B7490] border-b border-[#DDE1EC]"
-                     style={{ gridTemplateColumns: '1fr 1fr 1fr auto' }}>
-                  <span>Customer</span>
-                  <span>Services</span>
-                  <span>Date</span>
-                  <span className="text-right">Amount</span>
-                </div>
-                {payments.map(p => (
-                  <div key={p.id} className="grid px-6 py-4 border-b border-[#DDE1EC] last:border-0 items-center"
-                       style={{ gridTemplateColumns: '1fr 1fr 1fr auto' }}>
-                    <div className="flex items-center gap-2">
-                      <CheckCircle size={14} style={{ color: '#3DBF7F' }} />
-                      <span className="text-sm font-medium text-[#0E1117]">{(p.customers as any)?.full_name || 'Unknown'}</span>
-                    </div>
-                    <span className="text-xs text-[#6B7490] truncate">{(p.job_services as any[])?.map((s: any) => s.name).join(', ') || '—'}</span>
-                    <span className="text-xs text-[#6B7490]">{p.completed_at ? new Date(p.completed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}</span>
-                    <span className="text-sm font-bold font-mono text-[#0E1117] text-right">${Number(p.amount).toFixed(2)}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="lg:hidden divide-y divide-[#DDE1EC]">
-                {payments.map(p => (
-                  <div key={p.id} className="px-4 py-4">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm font-semibold text-[#0E1117]">{(p.customers as any)?.full_name || 'Unknown'}</span>
-                      <span className="text-sm font-bold font-mono text-[#0E1117]">${Number(p.amount).toFixed(2)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-[#6B7490]">{(p.job_services as any[])?.map((s: any) => s.name).join(', ') || '—'}</span>
-                      <span className="text-xs text-[#6B7490]">{p.completed_at ? new Date(p.completed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
+            <button onClick={handleConnect} disabled={redirecting} className="sv-btn sv-btn-primary w-full">
+              {redirecting ? 'Opening…' : 'Connect payouts'}
+            </button>
+          )}
+          <Link href="/dashboard/customers/new?first=1" className="block text-center text-sm underline sv-muted">Skip for now</Link>
+          {status === 'restricted' && (
+            <p className="sv-error">Your Stripe account is restricted. Complete the remaining requirements to resume payouts.</p>
           )}
         </div>
+      ) : (
+      <div className="sv-card space-y-3">
+        <p className="font-semibold">{connected ? 'Stripe connected' : 'Stripe not connected'}</p>
+        <p className="sv-muted text-sm">
+          {connected
+            ? (status === 'active' ? 'Payouts active' : 'Setup incomplete')
+            : 'Connect your bank account to receive payouts'}
+        </p>
+        <button onClick={handleConnect} disabled={redirecting} className="sv-btn sv-btn-primary">
+          {connected ? status === 'active' ? 'Manage account' : 'Complete setup' : 'Connect payouts'}
+        </button>
+        {status === 'restricted' && (
+          <p className="sv-error">Your Stripe account is restricted. Complete the remaining requirements to resume payouts.</p>
+        )}
+      </div>
+      )}
+
+      {!firstRun && <div className="sv-card space-y-4">
+        <h2 className="font-semibold">Payment settings</h2>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex-1">
+            <p className="font-semibold">Sales tax</p>
+            <p className="sv-muted text-sm">Collect sales tax on services if required in your state</p>
+            {taxEnabled && (
+              <div className="flex items-center gap-2 mt-2">
+                <input type="number" step="0.1" min="0" max="20" value={taxPercentage}
+                  onChange={e => setTaxPercentage(e.target.value)}
+                  className="sv-input w-24" />
+                <span className="sv-muted text-sm">%</span>
+              </div>
+            )}
+          </div>
+          <button onClick={() => setTaxEnabled(!taxEnabled)}
+            className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${taxEnabled ? 'bg-[var(--accent)]' : 'bg-[var(--line)]'}`}>
+            <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${taxEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+          </button>
+        </div>
+        <button onClick={handleSaveSetup} disabled={setupSaving} className="sv-btn sv-btn-primary">
+          {setupSaving ? 'Saving…' : 'Save settings'}
+        </button>
+      </div>}
+
+      {!firstRun && <>
+      <div className="sv-card">
+        <p className="sv-muted text-sm">Total collected</p>
+        <p className="text-2xl font-bold">${totalRevenue.toFixed(2)}</p>
+        <p className="sv-muted text-sm">{payments.length} {payments.length === 1 ? 'transaction' : 'transactions'}</p>
+      </div>
+      <div className="sv-card">
+        <p className="sv-muted text-sm">This month</p>
+        <p className="text-2xl font-bold">${monthRevenue.toFixed(2)}</p>
+      </div>
+      <div className="sv-card">
+        <p className="sv-muted text-sm">Last month</p>
+        <p className="text-2xl font-bold">${lastMonthRevenue.toFixed(2)}</p>
       </div>
 
+      <div className="sv-card space-y-3">
+        <h2 className="font-semibold">Transaction history</h2>
+        {payments.length === 0 ? <p className="sv-muted text-sm">No transactions yet.</p> : payments.map(p => (
+          <div key={p.id} className="border-t border-[var(--line)] pt-3">
+            <div className="flex justify-between">
+              <span className="font-semibold">{(p.customers as any)?.full_name || 'Unknown'}</span>
+              <span className="font-semibold">${Number(p.amount).toFixed(2)}</span>
+            </div>
+            <p className="sv-muted text-sm">{(p.job_services as any[])?.map((s: any) => s.name).join(', ') || '—'} · {p.completed_at ? new Date(p.completed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}</p>
+          </div>
+        ))}
+      </div>
+      </>}
     </div>
   )
 }

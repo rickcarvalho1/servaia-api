@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import ServaiaLogo from '@/components/ui/ServaiaLogo'
 
 export default function ResetPasswordPage() {
   const supabase = createClient()
@@ -44,14 +45,14 @@ export default function ResetPasswordPage() {
   }
 
   if (done) return (
-    <div className="min-h-screen bg-[#0E1117] flex flex-col items-center justify-center px-4">
+    <div className="min-h-screen bg-[var(--foreground)] flex flex-col items-center justify-center px-4">
       <div className="w-full max-w-md text-center">
         <div className="w-16 h-16 rounded-full bg-green-500/10 border-2 border-green-500/30 flex items-center justify-center mx-auto mb-6">
           <svg className="h-8 w-8 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+        <h2 
             className="text-2xl font-semibold text-white mb-2">Password updated!</h2>
         <p className="text-sm text-white/40">Redirecting you to the dashboard...</p>
       </div>
@@ -59,7 +60,7 @@ export default function ResetPasswordPage() {
   )
 
   return (
-    <div className="min-h-screen bg-[#0E1117] flex flex-col items-center justify-center px-4"
+    <div className="min-h-screen bg-[var(--foreground)] flex flex-col items-center justify-center px-4"
          style={{
            backgroundImage: 'linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px)',
            backgroundSize: '60px 60px'
@@ -67,15 +68,15 @@ export default function ResetPasswordPage() {
 
       <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-10">
-          <h1 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+          <h1 
               className="text-4xl font-bold text-white tracking-tight mb-2">
-            Servaia
+            <ServaiaLogo variant="white" />
           </h1>
           <p className="text-sm text-white/40 tracking-widest uppercase">Payment Platform</p>
         </div>
 
         <div className="bg-white/[0.04] border border-white/[0.08] rounded-2xl p-8">
-          <h2 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif' }}
+          <h2 
               className="text-2xl font-semibold text-white mb-1">
             Set new password
           </h2>

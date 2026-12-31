@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { requireCustomerAccess } from "@/lib/auth";
+import { getFromEmail, getSupportEmail } from "@/lib/email";
 import crypto from "crypto";
 import { Resend } from "resend";
 
@@ -11,6 +13,9 @@ export async function POST(req: NextRequest) {
     if (!customerId) {
       return NextResponse.json({ error: "customerId is required" }, { status: 400 });
     }
+
+    const access = await requireCustomerAccess(customerId);
+    if (!access.ok) return access.response;
 
     const supabase = await createAdminClient();
 
@@ -55,50 +60,18 @@ export async function POST(req: NextRequest) {
     let emailSent = false;
     let smsSent = false;
 
-    // ── SMS ──
-    if (phone) {
-      const twilioSid   = process.env.TWILIO_ACCOUNT_SID;
-      const twilioAuth  = process.env.TWILIO_AUTH_TOKEN;
-      const twilioPhone = process.env.TWILIO_PHONE_NUMBER;
-
-      if (twilioSid && twilioAuth && twilioPhone) {
-        try {
-          const smsBody = `Hi ${customerName}, ${businessName} has requested you save a card on file via Servaia. Tap to authorize: ${authLink}\n\nExpires in 72 hours. Reply STOP to opt out.`;
-          const formData = new URLSearchParams();
-          formData.append("To", phone);
-          formData.append("From", twilioPhone);
-          formData.append("Body", smsBody);
-
-          const twilioRes = await fetch(
-            `https://api.twilio.com/2010-04-01/Accounts/${twilioSid}/Messages.json`,
-            {
-              method: "POST",
-              headers: {
-                Authorization: "Basic " + Buffer.from(`${twilioSid}:${twilioAuth}`).toString("base64"),
-                "Content-Type": "application/x-www-form-urlencoded",
-              },
-              body: formData.toString(),
-            }
-          );
-
-          if (twilioRes.ok) smsSent = true;
-        } catch (err) {
-          console.error("SMS send error:", err);
-        }
-      }
-    }
-
-    // ── EMAIL — always send if customer has email ──
+    // Card-save links are not covered by the text opt-in, so they are never sent by Twilio.
     if (email) {
       try {
-        await resend.emails.send({
-          from: process.env.RESEND_FROM_EMAIL || "rick@servaiapay.com",
+        const result = await resend.emails.send({
+          from: getFromEmail(),
+          replyTo: getSupportEmail(),
           to: email,
           subject: `${businessName} — Save your card on file`,
           html: `
             <div style="font-family: -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 40px 24px; background: #fff;">
               <div style="text-align: center; margin-bottom: 32px;">
-                <h1 style="font-size: 24px; font-weight: 800; color: #0E1117; margin: 0;">Servaia</h1>
+                <h1 style="font-size: 24px; font-weight: 800; color: #0E1117; margin: 0;">${businessName}</h1>
               </div>
               <h2 style="font-size: 20px; font-weight: 700; color: #0E1117; margin-bottom: 8px;">
                 Hi ${customerName},
@@ -125,17 +98,21 @@ export async function POST(req: NextRequest) {
             </div>
           `,
         });
-        emailSent = true;
+        if (!result.error) emailSent = true;
+        else console.error("Email send error:", result.error);
       } catch (err) {
         console.error("Email send error:", err);
       }
     }
 
-    if (!emailSent && !smsSent) {
-      return NextResponse.json(
-        { error: "Failed to send authorization link" },
-        { status: 500 }
-      );
+    if (!emailSent) {
+      return NextResponse.json({
+        success: true,
+        emailSent: false,
+        smsSent: false,
+        authLink,
+        message: "Card link is ready to copy or text from your phone.",
+      });
     }
 
     return NextResponse.json({

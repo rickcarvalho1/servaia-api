@@ -1,12 +1,21 @@
+import { getFromEmail, getSupportEmail } from '@/lib/email'
+
 // ─── Twilio SMS ───────────────────────────────────────────────────────────────
 
 export async function sendSMS({
   to,
   body,
+  skipFooter = false,
 }: {
   to: string;
   body: string;
+  skipFooter?: boolean;
 }): Promise<{ success: boolean; error?: string }> {
+  const { smsIsEnabled } = await import('@/lib/visit-messages')
+  const { withSmsFooter } = await import('@/lib/sms-consent')
+  if (!smsIsEnabled()) {
+    return { success: false, error: 'SMS is off' }
+  }
   const sid   = process.env.TWILIO_ACCOUNT_SID;
   const auth  = process.env.TWILIO_AUTH_TOKEN;
   const from  = process.env.TWILIO_PHONE_NUMBER;
@@ -21,7 +30,7 @@ export async function sendSMS({
   const params = new URLSearchParams();
   params.append("To",   to);
   params.append("From", from);
-  params.append("Body", body);
+  params.append("Body", skipFooter ? body : withSmsFooter(body));
 
   const res = await fetch(url, {
     method: "POST",
@@ -53,7 +62,8 @@ export async function sendEmail({
   html: string;
 }): Promise<{ success: boolean; error?: string }> {
   const apiKey    = process.env.RESEND_API_KEY;
-  const fromEmail = process.env.RESEND_FROM_EMAIL || `receipts@${process.env.RESEND_FROM_DOMAIN}`;
+  const fromEmail = getFromEmail();
+  const replyTo   = getSupportEmail();
 
   if (!apiKey) {
     console.warn("Resend not configured — skipping email");
@@ -66,7 +76,7 @@ export async function sendEmail({
       Authorization:  `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ from: fromEmail, to, subject, html }),
+    body: JSON.stringify({ from: fromEmail, to, subject, html, reply_to: replyTo }),
   });
 
   if (!res.ok) {
@@ -98,7 +108,6 @@ export function buildSMSReceipt({
   return (
     `Hi ${customerName}, your ${businessName} service is complete.\n\n` +
     `Services: ${serviceNames}\n` +
-    (surchargeAmount && surchargeAmount > 0 ? `Card surcharge: $${surchargeAmount.toFixed(2)}\n` : '') +
     `Total charged: $${totalDollars}\n\n` +
     `Thank you for your business!`
   );
@@ -183,7 +192,7 @@ export function buildEmailReceipt({
               </table>
 
               <p style="margin:28px 0 0;font-size:13px;color:#999;line-height:1.5;">
-                Questions about this charge? Reply to this email or contact ${businessName} directly.
+                Questions about this charge? Contact ${businessName} directly, or reply to this email to reach Servaia support.
               </p>
             </td>
           </tr>
@@ -192,7 +201,7 @@ export function buildEmailReceipt({
           <tr>
             <td style="padding:20px 36px;border-top:1px solid #f0f0f0;">
               <p style="margin:0;font-size:12px;color:#bbb;text-align:center;">
-                Powered by <strong style="color:#999;">Servaia</strong> · Secure payments for home services
+                Powered by <strong style="color:#999;">Servaia</strong>
               </p>
             </td>
           </tr>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/server'
+import { requireBusinessMember } from '@/lib/auth'
 
 function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2026-04-22.dahlia' }) }
 
@@ -26,42 +27,46 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Missing Stripe account identifier' }, { status: 400 })
     }
 
-    const account = await getStripe().accounts.retrieve(accountId)
+    const auth = await requireBusinessMember({ roles: ['owner', 'manager'] })
+    if (!auth.ok) {
+      const origin = getOrigin(request)
+      return NextResponse.redirect(`${origin}/login`)
+    }
+
+    const account = await getStripe().accounts.retrieve(accountId, { expand: ['external_accounts'] })
     const status = getStatus(account as Stripe.Account)
+    const bank = (account.external_accounts?.data || []).find((row) => row.object === 'bank_account') as Stripe.BankAccount | undefined
+    const metadataBusinessId = account.metadata?.business_id as string | undefined
 
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-
-    let businessId = account.metadata?.business_id as string | undefined
-
-    if (!businessId && user) {
-      const { data: member } = await supabase
-        .from('team_members')
-        .select('service_companies(id)')
-        .eq('user_id', user.id)
-        .eq('active', true)
-        .single()
-      businessId = (member?.service_companies as any)?.id
+    if (metadataBusinessId && metadataBusinessId !== auth.membership.businessId) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    if (!businessId) {
-      const { data: company } = await supabase
-        .from('service_companies')
-        .select('id')
-        .eq('stripe_account_id', accountId)
-        .single()
-      businessId = company?.id
+    const admin = createAdminClient()
+    const { data: company } = await admin
+      .from('service_companies')
+      .select('id, stripe_account_id')
+      .eq('id', auth.membership.businessId)
+      .single()
+
+    if (company?.stripe_account_id && company.stripe_account_id !== accountId) {
+      return NextResponse.json({ error: 'Stripe account does not match this business' }, { status: 403 })
     }
 
-    if (businessId) {
-      await supabase
-        .from('service_companies')
-        .update({ stripe_account_id: accountId, stripe_connect_status: status })
-        .eq('id', businessId)
+    await admin
+      .from('service_companies')
+      .update({ stripe_account_id: accountId, stripe_connect_status: status, payout_bank_last4: bank?.last4 || null })
+      .eq('id', auth.membership.businessId)
+
+    if (status === 'active') {
+      const { collectHeldQuoteDeposits } = await import('@/lib/quote-payments')
+      await collectHeldQuoteDeposits(auth.membership.businessId)
     }
 
     const origin = getOrigin(request)
-    return NextResponse.redirect(`${origin}/dashboard/settings/stripe-connect?success=true`)
+    const { safeConnectReturnPath } = await import('@/lib/payouts')
+    const returnTo = safeConnectReturnPath(url.searchParams.get('returnTo'))
+    return NextResponse.redirect(`${origin}${returnTo || '/dashboard/settings/stripe-connect?success=true'}`)
   } catch (err: any) {
     console.error('Stripe Connect callback error:', err)
     return NextResponse.json({ error: err.message || 'Unable to update Stripe status' }, { status: 500 })

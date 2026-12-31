@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sendEmail, sendSMS } from '@/lib/notifications'
+import { requireUser } from '@/lib/auth'
+import { getSupportEmail } from '@/lib/email'
 
 export async function POST(request: NextRequest) {
+  const auth = await requireUser()
+  if (!auth.ok) return auth.response
+
   const body = await request.json()
-  const email = body?.email
+  const email = auth.user.email || body?.email
   const name = body?.name
   const company = body?.company
   const phone = body?.phone
@@ -25,10 +30,8 @@ export async function POST(request: NextRequest) {
     body { margin: 0; padding: 0; background: #f4f4f5; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; color: #1a1a1a; line-height: 1.6; }
     .wrapper { max-width: 600px; margin: 0 auto; padding: 32px 16px; }
     .card { background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-    .header { background: #0E1117; padding: 40px 32px; text-align: center; }
-    .header .logo { font-size: 28px; font-weight: 900; color: #ffffff; letter-spacing: -0.5px; }
-    .header .logo span { color: #C9A84C; }
-    .header p { margin: 8px 0 0; color: #9ca3af; font-size: 15px; }
+    .header { background: #ffffff; padding: 24px 32px 8px; text-align: left; }
+    .header p { margin: 8px 0 0; color: #5c6370; font-size: 15px; }
     .body { padding: 32px; }
     .greeting { font-size: 17px; margin-bottom: 16px; }
     .intro { color: #4b5563; font-size: 15px; margin-bottom: 32px; }
@@ -65,15 +68,14 @@ export async function POST(request: NextRequest) {
   <div class="wrapper">
     <div class="card">
       <div class="header">
-        <div class="logo"><span>S</span>ervaia</div>
-        <p>Get paid the moment the job's done</p>
+        <img src="https://servaiapay.com/email-header.png" alt="Servaia" width="300" height="60" />
+        <p>No billing night. No chasing checks.</p>
       </div>
       <div class="body">
 
         <p class="greeting">Hey ${firstName} 👋</p>
         <p class="intro">
-          Welcome to Servaia! Your account for <strong>${company || 'your business'}</strong> is live.
-          No monthly fee — ever. You only pay 3.5% + $0.30 per transaction when you collect payments. We make money when you make money.
+          Welcome to Servaia! Your account for <strong>${company || 'your business'}</strong> is live. You're on the Free plan, which is $0 a month for up to 10 customers.
         </p>
 
         <div class="cta-block">
@@ -89,7 +91,7 @@ export async function POST(request: NextRequest) {
               <div class="step-num">1</div>
               <div class="step-content">
                 <strong>Connect your Stripe account</strong>
-                <span>Required to collect payments. Takes 5 minutes — you'll need your bank details.</span>
+                <span>Required to collect payments. Takes a few minutes — you'll need your bank details.</span>
                 <a href="https://app.servaiapay.com/dashboard/settings/stripe-connect" class="step-link">Connect Stripe →</a>
               </div>
             </li>
@@ -136,7 +138,7 @@ export async function POST(request: NextRequest) {
               <div class="step-num">7</div>
               <div class="step-content">
                 <strong>Mark your first job done</strong>
-                <span>Crew taps "Charge" — customer's card is charged automatically. Money hits your account as soon as next day.</span>
+                <span>Crew taps "Charge" — customer's card is charged automatically. Money usually reaches your bank about 2 business days after the charge. Your first payout can take longer.</span>
                 <a href="https://app.servaiapay.com/dashboard/jobs" class="step-link">View Jobs →</a>
               </div>
             </li>
@@ -163,7 +165,7 @@ export async function POST(request: NextRequest) {
 
           <div class="faq-item">
             <div class="faq-q">When does my customer's card get charged?</div>
-            <div class="faq-a">The moment your crew marks the job done. Not before, not after. Automatic and instant.</div>
+            <div class="faq-a">When your crew marks the job done. If you send a quote with a deposit, the deposit is charged when the customer approves it, and the rest is charged when the job is done.</div>
           </div>
 
           <div class="faq-item">
@@ -183,7 +185,7 @@ export async function POST(request: NextRequest) {
 
           <div class="faq-item">
             <div class="faq-q">When does the money hit my bank?</div>
-            <div class="faq-a">Stripe typically deposits within 1-2 business days. Once your account is verified and active, payouts are automatic.</div>
+            <div class="faq-a">Usually about 2 business days after the charge. Your first payout can take longer.</div>
           </div>
 
           <div class="faq-item">
@@ -193,31 +195,26 @@ export async function POST(request: NextRequest) {
 
           <div class="faq-item">
             <div class="faq-q">What does Servaia cost?</div>
-            <div class="faq-a">Nothing per month. Ever. We make money from a small platform fee built into the 3.5% + $0.30 card processing on each transaction. You pay nothing unless you're getting paid.</div>
-          </div>
-
-          <div class="faq-item">
-            <div class="faq-q">Is there a surcharge I can pass to customers?</div>
-            <div class="faq-a">Yes — optional. Go to Settings → Payment Settings to enable a card surcharge. Make sure it's permitted in your state before enabling.</div>
+            <div class="faq-a">The Free plan is $0 a month for up to 10 customers. Servaia Pro is $99 a month and adds unlimited customers, recurring billing, batch invoicing, failed-payment retries, Google review requests and bank payments.</div>
           </div>
 
           <div class="faq-item">
             <div class="faq-q">Something isn't working — what do I do?</div>
-            <div class="faq-a">Reply to this email or email rick@servaiapay.com directly. We respond fast.</div>
+            <div class="faq-a">Reply to this email or email ${getSupportEmail()} directly. We respond fast.</div>
           </div>
         </div>
 
         <!-- Pricing box -->
         <div class="pricing-box">
           <strong>💰 How pricing works</strong>
-          <p>No monthly fee. Ever. You only pay 3.5% + $0.30 per transaction when you collect a payment. We make money when you make money — and not before.</p>
+          <p>The Free plan is $0 a month for up to 10 customers. Servaia Pro is $99 a month and adds unlimited customers, recurring billing, batch invoicing, failed-payment retries, Google review requests and bank payments.</p>
         </div>
 
         <div class="sig">
           Questions? Just reply to this email.<br><br>
           <strong>— Rick Carvalho</strong><br>
           Founder, Servaia<br>
-          rick@servaiapay.com<br>
+          ${getSupportEmail()}<br>
           <a href="https://calendly.com/rick-servaiapay" style="color: #4F8EF7; text-decoration: none;">Book a call →</a>
         </div>
 
@@ -241,9 +238,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error || 'Failed to send welcome email' }, { status: 500 })
   }
 
-  if (phone) {
-    const smsBody = `Hey ${firstName}, welcome to Servaia! Your account is live. No monthly fee — ever. First step — connect your Stripe account: https://app.servaiapay.com/dashboard/settings/stripe-connect`
-    await sendSMS({ to: phone, body: smsBody })
+  const { ownerWelcomeSmsEnabled } = await import('@/lib/sms-consent')
+  if (phone && ownerWelcomeSmsEnabled()) {
+    const smsBody = `Hey ${firstName}, welcome to Servaia! Your account is live on the Free plan. First step, connect your Stripe account: https://app.servaiapay.com/dashboard/settings/stripe-connect`
+    await sendSMS({ to: phone, body: smsBody, skipFooter: true })
   }
 
   return NextResponse.json({ success: true })

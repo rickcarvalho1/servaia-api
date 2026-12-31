@@ -12,6 +12,7 @@ import {
   useStripe,
   useElements,
 } from "@stripe/react-stripe-js";
+import SmsOptIn from "@/components/ui/SmsOptIn";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!
@@ -21,18 +22,25 @@ function CardSetupForm({
   token,
   clientSecret,
   businessName,
+  policyLine,
+  phoneOnFile,
   onSuccess,
 }: {
   token: string;
   clientSecret: string;
   businessName: string;
-  onSuccess: () => void;
+  policyLine?: string | null;
+  phoneOnFile: boolean;
+  onSuccess: (pendingVerification?: boolean) => void;
 }) {
   const stripe = useStripe();
   const elements = useElements();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [smsOptIn, setSmsOptIn] = useState(false);
+  const [smsPhone, setSmsPhone] = useState("");
+  const [standingTip, setStandingTip] = useState("none");
+  const [customTip, setCustomTip] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -56,7 +64,7 @@ function CardSetupForm({
       return;
     }
 
-    if (setupIntent?.status === "succeeded") {
+    if (setupIntent?.status === "succeeded" || setupIntent?.status === "requires_action") {
       const res = await fetch("/api/auth/confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -64,20 +72,23 @@ function CardSetupForm({
           token,
           setupIntentId: setupIntent.id,
           smsOptIn,
+          smsPhone,
+          standingTipPercent: standingTip === "none" || standingTip === "custom" ? null : Number(standingTip),
+          standingTipCents: standingTip === "custom" ? Math.round(Number(customTip || 0) * 100) : null,
         }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error ?? "Failed to save card.");
+        setError(data.error ?? "Failed to save payment method.");
         setSubmitting(false);
         return;
       }
 
-      onSuccess();
+      onSuccess(Boolean(data.pendingVerification));
     } else {
-      setError("Card setup did not complete. Please try again.");
+      setError("Payment method setup did not complete. Please try again.");
       setSubmitting(false);
     }
   }
@@ -90,23 +101,29 @@ function CardSetupForm({
         }}
       />
 
-      {/* SMS Opt-In */}
-      <div className="rounded-xl bg-gray-50 border border-gray-200 px-4 py-4">
-        <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={smsOptIn}
-            onChange={e => setSmsOptIn(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[#0E1117] cursor-pointer flex-shrink-0"
-          />
-          <span className="text-xs text-gray-600 leading-relaxed">
-            By checking this box, I agree to receive SMS notifications from{" "}
-            <strong>{businessName}</strong> via Servaia regarding job completions
-            and payment receipts. Message and data rates may apply. Reply{" "}
-            <strong>STOP</strong> to unsubscribe at any time.
-          </span>
-        </label>
-      </div>
+      <label className="block text-sm">
+        Tip every visit
+        <select className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-3" value={standingTip} onChange={(e) => setStandingTip(e.target.value)}>
+          <option value="none">None</option>
+          <option value="10">10%</option>
+          <option value="15">15%</option>
+          <option value="20">20%</option>
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+      {standingTip === "custom" && (
+        <input className="w-full rounded-lg border border-gray-200 px-3 py-3" placeholder="Custom tip amount" value={customTip} onChange={(e) => setCustomTip(e.target.value)} />
+      )}
+      {policyLine && <p className="text-sm text-gray-600">{policyLine}</p>}
+
+      <SmsOptIn
+        businessName={businessName}
+        checked={smsOptIn}
+        onChecked={setSmsOptIn}
+        phoneOnFile={phoneOnFile}
+        phone={smsPhone}
+        onPhone={setSmsPhone}
+      />
 
       {error && (
         <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
@@ -116,8 +133,8 @@ function CardSetupForm({
 
       <button
         type="submit"
-        disabled={submitting || !stripe || !smsOptIn}
-        className="w-full rounded-xl bg-[#0E1117] text-white py-3.5 text-sm font-semibold tracking-wide transition hover:bg-[#1a2130] disabled:opacity-50 disabled:cursor-not-allowed"
+        disabled={submitting || !stripe}
+        className="w-full rounded-xl bg-[var(--foreground)] text-white py-3.5 text-sm font-semibold tracking-wide transition hover:bg-[#1a2130] disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {submitting ? (
           <span className="flex items-center justify-center gap-2">
@@ -125,23 +142,23 @@ function CardSetupForm({
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
             </svg>
-            Saving card...
+            Saving payment method...
           </span>
         ) : (
-          "Save card securely"
+          "Save payment method securely"
         )}
       </button>
 
       <p className="text-center text-xs text-gray-400">
-        Your card is encrypted and stored securely via Stripe.
+        Your card or bank account is encrypted and stored securely via Stripe.
         <br />
-        You will only be charged after a completed service.
+        You will only be charged after a completed service. Bank payments can take a few business days to settle.
       </p>
     </form>
   );
 }
 
-type PageState = "loading" | "ready" | "success" | "expired" | "used" | "error";
+type PageState = "loading" | "ready" | "success" | "pending" | "expired" | "used" | "error";
 
 export default function AuthorizePage() {
   const params = useParams();
@@ -150,8 +167,14 @@ export default function AuthorizePage() {
   const [state, setState] = useState<PageState>("loading");
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [businessName, setBusinessName] = useState<string>("Your service provider");
+  const [policyLine, setPolicyLine] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string>("");
+  const [preview, setPreview] = useState(false);
+  const [phoneOnFile, setPhoneOnFile] = useState(true);
+  const [smsOptIn, setSmsOptIn] = useState(false);
+  const [smsPhone, setSmsPhone] = useState("");
+  const [standingTip, setStandingTip] = useState("none");
 
   useEffect(() => {
     if (!token) return;
@@ -175,7 +198,10 @@ export default function AuthorizePage() {
 
         setClientSecret(data.clientSecret);
         setBusinessName(data.businessName ?? "Your service provider");
+        setPolicyLine(data.policyLine || null);
         setCustomerName(data.customerName ?? "");
+        setPreview(Boolean(data.preview));
+        setPhoneOnFile(data.hasPhone !== false);
         setState("ready");
       } catch {
         setErrorMessage("Unable to load page. Please try again.");
@@ -186,7 +212,7 @@ export default function AuthorizePage() {
     initialize();
   }, [token]);
 
-  if (state === "success") {
+  if (state === "success" || state === "pending") {
     return (
       <PageShell>
         <div className="text-center space-y-4">
@@ -195,9 +221,13 @@ export default function AuthorizePage() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 className="text-xl font-bold text-[#0E1117]">Card saved!</h2>
+          <h2 className="text-xl font-bold text-[var(--foreground)]">
+            {state === "pending" ? "Verify your bank account" : "Payment method saved!"}
+          </h2>
           <p className="text-sm text-gray-500">
-            Your card has been securely saved. You&apos;ll only be charged after a completed service.
+            {state === "pending"
+              ? "Stripe sent two small deposits to your bank account. Check your email to confirm those amounts. You will only be charged after a completed service."
+              : "Your payment method has been securely saved. You will only be charged after a completed service."}
           </p>
           <p className="text-xs text-gray-400 pt-2">You can close this window.</p>
         </div>
@@ -248,9 +278,9 @@ export default function AuthorizePage() {
     appearance: {
       theme: "stripe",
       variables: {
-        colorPrimary: "#0E1117",
+        colorPrimary: "var(--foreground)",
         colorBackground: "#ffffff",
-        colorText: "#0E1117",
+        colorText: "var(--foreground)",
         colorDanger: "#df1b41",
         fontFamily: "ui-sans-serif, system-ui, sans-serif",
         spacingUnit: "4px",
@@ -262,21 +292,46 @@ export default function AuthorizePage() {
   return (
     <PageShell>
       <div className="mb-6 space-y-1 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#0E1117]">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--foreground)]">
           <svg className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
           </svg>
         </div>
-        <h1 className="text-xl font-bold text-[#0E1117]">Save your card on file</h1>
+        <h1 className="text-xl font-bold text-[var(--foreground)]">Save a payment method on file</h1>
         {customerName && <p className="text-sm text-gray-500">Hi {customerName} 👋</p>}
         <p className="text-sm text-gray-500">
-          {businessName} uses Servaia to charge for completed services. Save your card now for seamless billing.
+          {businessName} uses Servaia to charge for completed services. Save a card, or a bank account if offered, for seamless billing.
         </p>
       </div>
 
-      <Elements stripe={stripePromise} options={elementsOptions}>
-        <CardSetupForm token={token} clientSecret={clientSecret} businessName={businessName} onSuccess={() => setState("success")} />
-      </Elements>
+      {preview ? (
+        <div className="space-y-4">
+          <label className="block text-sm">
+            Tip every visit
+            <select className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-3" value={standingTip} onChange={(e) => setStandingTip(e.target.value)}>
+              <option value="none">None</option>
+              <option value="10">10%</option>
+              <option value="15">15%</option>
+              <option value="20">20%</option>
+              <option value="custom">Custom</option>
+            </select>
+          </label>
+          {policyLine && <p className="text-sm text-gray-600">{policyLine}</p>}
+          <p className="text-sm text-gray-500">Saving this card does not charge it. The card is charged only after the job is done.</p>
+          <SmsOptIn
+            businessName={businessName}
+            checked={smsOptIn}
+            onChecked={setSmsOptIn}
+            phoneOnFile={phoneOnFile}
+            phone={smsPhone}
+            onPhone={setSmsPhone}
+          />
+        </div>
+      ) : (
+        <Elements stripe={stripePromise} options={elementsOptions}>
+          <CardSetupForm token={token} clientSecret={clientSecret} businessName={businessName} policyLine={policyLine} phoneOnFile={phoneOnFile} onSuccess={(pending) => setState(pending ? "pending" : "success")} />
+        </Elements>
+      )}
     </PageShell>
   );
 }
@@ -286,8 +341,7 @@ function PageShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
-          <span className="text-lg font-bold tracking-tight text-[#0E1117]">Servaia</span>
-          <span className="ml-1 text-lg font-light text-gray-400">Pay</span>
+          <img src="/logo-icon-192.png" alt="Powered by Servaia" className="mx-auto h-6 w-6" />
         </div>
         <div className="rounded-2xl bg-white shadow-sm border border-gray-100 px-6 py-8">
           {children}
@@ -314,7 +368,7 @@ function StatusCard({ icon, title, message, color }: { icon: string; title: stri
   return (
     <div className={`rounded-xl ${bg} p-6 text-center space-y-3`}>
       <div className="text-3xl">{icon}</div>
-      <h2 className="font-bold text-[#0E1117]">{title}</h2>
+      <h2 className="font-bold text-[var(--foreground)]">{title}</h2>
       <p className="text-sm text-gray-600">{message}</p>
     </div>
   );

@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import ServaiaLogo from '@/components/ui/ServaiaLogo'
 
 const INDUSTRIES = [
   'HVAC',
@@ -80,27 +81,26 @@ export default function GetStartedForm() {
       },
     })
 
-    if (error) {
-      setError(error.message)
+    if (error || !data.user) {
+      setError(error?.message || 'Unable to create your account.')
       setLoading(false)
       return
     }
 
-    const { error: companyError } = await supabase
-      .from('service_companies')
-      .insert({
-        name: companyName,
-        owner_name: ownerName,
-        owner_email: email,
-        owner_phone: phone,
+    const onboardRes = await fetch('/api/onboarding/complete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        companyName,
+        ownerName,
+        phone,
         industry,
         trade: industry,
-        status: 'active',
-        subscription_status: 'active',
-      })
-
-    if (companyError) {
-      setError('Unable to create your company record. Please try again.')
+      }),
+    })
+    const onboardData = await onboardRes.json()
+    if (!onboardRes.ok) {
+      setError(onboardData.error || 'Unable to create your company record. Please try again.')
       setLoading(false)
       return
     }
@@ -115,78 +115,71 @@ export default function GetStartedForm() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0E1117] text-white px-4 py-12" style={{ backgroundImage: 'linear-gradient(rgba(79,142,247,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(79,142,247,0.04) 1px, transparent 1px)', backgroundSize: '56px 56px' }}>
+    <div className="min-h-screen bg-white text-[#111111] px-4 py-12">
       <div className="mx-auto max-w-3xl">
         <div className="mb-10 text-center">
-          <p className="text-sm uppercase tracking-[0.35em] text-blue-300/70">Get started free</p>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight">Get started with Servaia</h1>
-          <p className="mt-3 text-base text-slate-300">No monthly fee. No contract. We make money when you make money.</p>
-          <div className="rounded-[28px] border border-white/10 bg-white/5 p-8 shadow-xl shadow-black/10 backdrop-blur-md">
+          <div className="mb-4 flex justify-center"><ServaiaLogo /></div>
+          <p className="text-sm font-semibold text-[#15803D]">Get started free</p>
+          <h1 className="mt-4 text-4xl font-extrabold tracking-tight" style={{ fontFamily: 'Poppins, sans-serif' }}>Get started with Servaia</h1>
+          <p className="mt-3 text-base text-[#3F3F46]">Start free with up to 10 customers. Pro is $99 a month when you need more. No long-term contract.</p>
+          <div className="rounded-[28px] border border-[#E6E6E6] bg-[#F6F7F6] p-8 shadow-sm">
             {step === 1 && (
               <form onSubmit={handleNext} className="space-y-6">
                 <div>
-                  <div className="text-sm font-semibold uppercase tracking-[0.35em] text-blue-300/80">Step 1</div>
-                  <h2 className="mt-3 text-2xl font-semibold">Business information</h2>
+                  <div className="text-sm font-semibold text-[#15803D]">Step 1</div>
+                  <h2 className="mt-3 text-2xl font-bold" style={{ fontFamily: 'Poppins, sans-serif' }}>Business information</h2>
                 </div>
 
-                <label className="block text-sm font-medium text-slate-200">Company name</label>
-                <input value={companyName} onChange={e => setCompanyName(e.target.value)} placeholder="Example Service Co" className="w-full rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-white outline-none focus:border-blue-400" />
+                <label className="block text-sm font-medium text-[#111111]">Company name</label>
+                <input value={companyName} onChange={e => setCompanyName(e.target.value)} placeholder="Example Service Co" className="w-full rounded-2xl border border-[#E6E6E6] bg-white px-4 py-3 text-[#111111] outline-none focus:border-[#111111]" />
 
-                <label className="block text-sm font-medium text-slate-200">Owner name</label>
-                <input value={ownerName} onChange={e => setOwnerName(e.target.value)} placeholder="Jordan Brown" className="w-full rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-white outline-none focus:border-blue-400" />
+                <label className="block text-sm font-medium text-[#111111]">Owner name</label>
+                <input value={ownerName} onChange={e => setOwnerName(e.target.value)} placeholder="Jordan Brown" className="w-full rounded-2xl border border-[#E6E6E6] bg-white px-4 py-3 text-[#111111] outline-none focus:border-[#111111]" />
 
-                <label className="block text-sm font-medium text-slate-200">Email</label>
-                <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="owner@serviceco.com" className="w-full rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-white outline-none focus:border-blue-400" />
+                <label className="block text-sm font-medium text-[#111111]">Email</label>
+                <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="owner@serviceco.com" className="w-full rounded-2xl border border-[#E6E6E6] bg-white px-4 py-3 text-[#111111] outline-none focus:border-[#111111]" />
 
-                <label className="block text-sm font-medium text-slate-200">Password</label>
-                <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Strong password" className="w-full rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-white outline-none focus:border-blue-400" />
+                <label className="block text-sm font-medium text-[#111111]">Password</label>
+                <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Strong password" className="w-full rounded-2xl border border-[#E6E6E6] bg-white px-4 py-3 text-[#111111] outline-none focus:border-[#111111]" />
 
-                <label className="block text-sm font-medium text-slate-200">Phone</label>
-                <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="(555) 123-4567" className="w-full rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-white outline-none focus:border-blue-400" />
+                <label className="block text-sm font-medium text-[#111111]">Phone</label>
+                <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="(555) 123-4567" className="w-full rounded-2xl border border-[#E6E6E6] bg-white px-4 py-3 text-[#111111] outline-none focus:border-[#111111]" />
 
-                <label className="block text-sm font-medium text-slate-200">Industry</label>
-                <select value={industry} onChange={e => setIndustry(e.target.value as Industry)} className="w-full rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 text-white outline-none focus:border-blue-400">
+                <label className="block text-sm font-medium text-[#111111]">Industry</label>
+                <select value={industry} onChange={e => setIndustry(e.target.value as Industry)} className="w-full rounded-2xl border border-[#E6E6E6] bg-white px-4 py-3 text-[#111111] outline-none focus:border-[#111111]">
                   {INDUSTRIES.map((option) => (
                     <option key={option} value={option}>{option}</option>
                   ))}
                 </select>
 
-                {error && <div className="rounded-2xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-200">{error}</div>}
+                {error && <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-[#B42318]">{error}</div>}
 
-                <button type="submit" className="w-full rounded-2xl bg-blue-500 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-400 transition">Continue</button>
+                <button type="submit" className="w-full rounded-2xl bg-[#1DB954] px-5 py-3 text-sm font-semibold text-[#111111] hover:bg-[#19A34B] transition">Continue</button>
               </form>
             )}
 
             {step === 2 && (
               <div className="space-y-6">
                 <div>
-                  <div className="text-sm font-semibold uppercase tracking-[0.35em] text-blue-300/80">Step 2</div>
-                  <h2 className="mt-3 text-2xl font-semibold">How it works</h2>
-                  <p className="mt-2 text-slate-300">Simple. Automatic. Free.</p>
+                  <div className="text-sm font-semibold text-[#15803D]">Step 2</div>
+                  <h2 className="mt-3 text-2xl font-bold" style={{ fontFamily: 'Poppins, sans-serif' }}>How it works</h2>
+                  <p className="mt-2 text-[#3F3F46]">Your customer saves a card once. Your crew taps Job Done. The card is charged.</p>
                 </div>
 
-                <div className="rounded-3xl border border-white/10 bg-slate-950/70 p-6">
-                  <div className="flex items-end justify-between gap-4">
-                    <div>
-                      <p className="text-sm uppercase tracking-[0.35em] text-blue-300/80">Pricing</p>
-                      <p className="mt-4 text-5xl font-semibold text-white">$0/month</p>
-                      <p className="mt-2 text-sm text-slate-400">3.5% + $0.30 per transaction — that's it</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 space-y-3 text-slate-300">
-                    <p>• Get paid the moment the job is done</p>
-                    <p>• No invoices, no follow-up texts, no waiting</p>
-                    <p>• Crew marks job done — card charges automatically</p>
-                    <p>• Scheduling, job tracking, photo documentation</p>
-                    <p>• No monthly fee. No contract. Cancel anytime.</p>
-                    <p>• Unlimited team members</p>
+                <div className="rounded-3xl border border-[#E6E6E6] bg-white p-6">
+                  <p className="text-lg font-semibold text-[#111111]" style={{ fontFamily: 'Poppins, sans-serif' }}>Free: $0/month for up to 10 customers</p>
+                  <p className="mt-2 text-sm text-[#3F3F46]">Pro is $99 a month for unlimited customers. Card charges are 3.5% + 30¢ on both plans.</p>
+                  <div className="mt-6 space-y-3 text-[#111111]">
+                    <p>• No billing night, no chasing checks</p>
+                    <p>• Quotes your customers approve online</p>
+                    <p>• Scheduling, job tracking and job photos</p>
+                    <p>• Money usually reaches your bank about 2 business days after the charge</p>
                   </div>
                 </div>
 
                 <div className="flex gap-3">
-                  <button onClick={() => setStep(1)} className="flex-1 rounded-2xl border border-white/10 px-5 py-3 text-sm text-slate-200 hover:border-white/20 transition">Back</button>
-                  <button onClick={() => setStep(3)} className="flex-1 rounded-2xl bg-blue-500 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-400 transition">Create account</button>
+                  <button onClick={() => setStep(1)} className="flex-1 rounded-2xl border border-[#111111] px-5 py-3 text-sm text-[#111111] hover:bg-[#F6F7F6] transition">Back</button>
+                  <button onClick={() => setStep(3)} className="flex-1 rounded-2xl bg-[#1DB954] px-5 py-3 text-sm font-semibold text-[#111111] hover:bg-[#19A34B] transition">Create account</button>
                 </div>
               </div>
             )}
@@ -194,14 +187,13 @@ export default function GetStartedForm() {
             {step === 3 && (
               <form onSubmit={handleCreateAccount} className="space-y-6">
                 <div>
-                  <div className="text-sm font-semibold uppercase tracking-[0.35em] text-blue-300/80">Step 3</div>
-                  <h2 className="mt-3 text-2xl font-semibold">Create your account</h2>
-                  <p className="mt-2 text-slate-300">No monthly fee. No contract. We make money when you make money.</p>
+                  <div className="text-sm font-semibold text-[#15803D]">Step 3</div>
+                  <h2 className="mt-3 text-2xl font-bold" style={{ fontFamily: 'Poppins, sans-serif' }}>Create your account</h2>
                 </div>
 
-                <div className="rounded-3xl border border-white/10 bg-slate-950/70 p-6">
-                  <p className="text-sm text-slate-300">You will create an account with:</p>
-                  <ul className="mt-4 space-y-2 text-slate-200">
+                <div className="rounded-3xl border border-[#E6E6E6] bg-white p-6">
+                  <p className="text-sm text-[#3F3F46]">You will create an account with:</p>
+                  <ul className="mt-4 space-y-2 text-[#111111]">
                     <li><strong>Company:</strong> {companyName}</li>
                     <li><strong>Owner:</strong> {ownerName}</li>
                     <li><strong>Email:</strong> {email}</li>
@@ -209,42 +201,43 @@ export default function GetStartedForm() {
                   </ul>
                 </div>
 
-                {error && <div className="rounded-2xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-200">{error}</div>}
+                {error && <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-[#B42318]">{error}</div>}
 
-                <button type="submit" disabled={loading} className="w-full rounded-2xl bg-blue-500 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-400 transition disabled:cursor-not-allowed disabled:opacity-60">
+                <button type="submit" disabled={loading} className="w-full rounded-2xl bg-[#1DB954] px-5 py-3 text-sm font-semibold text-[#111111] hover:bg-[#19A34B] transition disabled:cursor-not-allowed disabled:opacity-60">
                   {loading ? 'Creating account…' : 'Get Started Free →'}
                 </button>
               </form>
             )}
           </div>
 
-          <aside className="rounded-[28px] border border-white/10 bg-slate-950/50 p-8 text-slate-300 shadow-xl shadow-black/10 backdrop-blur-md">
+          <aside className="rounded-[28px] border border-[#E6E6E6] bg-white p-8 text-[#3F3F46] shadow-sm">
             <div className="space-y-5">
               <div>
-                <p className="text-sm uppercase tracking-[0.35em] text-blue-300/80">Why Servaia</p>
-                <h2 className="mt-3 text-2xl font-semibold text-white">A professional platform built for service teams</h2>
+                <p className="text-sm font-semibold text-[#15803D]">Why Servaia</p>
+                <h2 className="mt-3 text-2xl font-bold text-[#111111]" style={{ fontFamily: 'Poppins, sans-serif' }}>A professional platform built for service teams</h2>
               </div>
-              <div className="space-y-3 text-sm leading-7 text-slate-300">
+              <div className="space-y-3 text-sm leading-7 text-[#3F3F46]">
                 <p>Centralize payments, scheduling, and job completion in one place.</p>
                 <p>Designed for teams that want a confident, modern experience without the startup fluff.</p>
-                <p>No monthly fee. We set everything up. Your crew hits Job Done. You get paid.</p>
+                <p>Set up your account yourself, or book a welcome call if you'd like help.</p>
               </div>
-              <div className="rounded-3xl bg-slate-900/80 p-5 border border-white/10">
-                <p className="text-xs uppercase tracking-[0.35em] text-blue-300/80">Billing</p>
-                <p className="mt-3 text-lg font-semibold text-white">Connect Stripe after first login</p>
-                <p className="mt-2 text-slate-400 text-sm">Sign up now and connect your bank account from the dashboard. Takes 5 minutes.</p>
+              <div className="rounded-3xl bg-[#F6F7F6] p-5 border border-[#E6E6E6]">
+                <p className="text-xs font-semibold text-[#15803D]">Billing</p>
+                <p className="mt-3 text-lg font-semibold text-[#111111]">Connect Stripe after first login</p>
+                <p className="mt-2 text-[#3F3F46] text-sm">Sign up now and connect your bank account from the dashboard. Takes a few minutes.</p>
               </div>
             </div>
           </aside>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-center gap-3 text-sm text-slate-400 sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-center gap-3 text-sm text-[#3F3F46] sm:flex-row">
           <span>Already have an account?</span>
-          <Link href="/login" className="text-blue-300 hover:text-blue-100">Sign in</Link>
+          <Link href="/login" className="text-[#15803D] hover:text-[#111111]">Sign in</Link>
           <span className="hidden sm:inline">•</span>
-          <Link href="/privacy" className="text-slate-300 hover:text-white">Privacy</Link>
-          <Link href="/terms" className="text-slate-300 hover:text-white">Terms</Link>
+          <Link href="/privacy" className="text-[#111111] hover:text-[#15803D]">Privacy</Link>
+          <Link href="/terms" className="text-[#111111] hover:text-[#15803D]">Terms</Link>
         </div>
+        <p className="mt-4 text-center text-xs text-[#3F3F46]">Servaia is a service of Well Served Financial, LLC · PO Box 109, Hollis, NH 03049 · support@servaiapay.com</p>
       </div>
     </div>
   )

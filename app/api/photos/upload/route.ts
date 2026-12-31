@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
+import { requireJobAccess } from '@/lib/auth'
 
 export async function POST(req: NextRequest) {
   try {
     const formData   = await req.formData()
     const file       = formData.get('file') as File
     const jobId      = formData.get('jobId') as string
-    const businessId = formData.get('businessId') as string
     const crewMember = formData.get('crewMember') as string
     const lat        = formData.get('lat') as string
     const lng        = formData.get('lng') as string
@@ -15,7 +15,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'file and jobId are required' }, { status: 400 })
     }
 
+    const access = await requireJobAccess(jobId)
+    if (!access.ok) return access.response
+
     const supabase = await createAdminClient()
+    const businessId = access.membership.businessId
 
     const ext = file.name.split('.').pop() || 'jpg'
     const path = `${businessId}/${jobId}/${Date.now()}.${ext}`
@@ -41,7 +45,7 @@ export async function POST(req: NextRequest) {
         business_id:      businessId,
         storage_path:     path,
         taken_at:         new Date().toISOString(),
-        crew_member:      crewMember || null,
+        crew_member:      crewMember || access.membership.fullName || null,
         gps_lat:          lat ? parseFloat(lat) : null,
         gps_lng:          lng ? parseFloat(lng) : null,
         sent_to_customer: false,
