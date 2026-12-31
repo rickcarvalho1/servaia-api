@@ -135,7 +135,7 @@ function BillingPageInner() {
 
       <div className="sv-card text-sm">
         <p className="font-semibold mb-2">Questions about billing?</p>
-        <p>Email <a href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@servaiapay.com'}`} className="underline">{process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@servaiapay.com'}</a> or <a href="https://calendly.com/rick-servaiapay" className="underline">book a call</a>.</p>
+        <p>Email <a href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@servaiapay.com'}`} className="underline">{process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@servaiapay.com'}</a> or <a href="https://calendly.com/rick-tryservaia/servaia-demo-how-you-get-paid-instantly" className="underline">book a call</a>.</p>
       </div>
     </div>
   )

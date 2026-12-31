@@ -215,7 +215,7 @@ export async function POST(request: NextRequest) {
           <strong>— Rick Carvalho</strong><br>
           Founder, Servaia<br>
           ${getSupportEmail()}<br>
-          <a href="https://calendly.com/rick-servaiapay" style="color: #4F8EF7; text-decoration: none;">Book a call →</a>
+          <a href="https://calendly.com/rick-tryservaia/servaia-demo-how-you-get-paid-instantly" style="color: #4F8EF7; text-decoration: none;">Book a call →</a>
         </div>
 
       </div>
