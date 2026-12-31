@@ -163,24 +163,17 @@ export default function GetStartedForm() {
                 <div>
                   <div className="text-sm font-semibold text-[#15803D]">Step 2</div>
                   <h2 className="mt-3 text-2xl font-bold" style={{ fontFamily: 'Poppins, sans-serif' }}>How it works</h2>
-                  <p className="mt-2 text-[#3F3F46]">Your customer saves a card once. Your crew marks the job done. The card is charged.</p>
+                  <p className="mt-2 text-[#3F3F46]">Your customer saves a card once. Your crew taps Job Done. The card is charged.</p>
                 </div>
 
                 <div className="rounded-3xl border border-[#E6E6E6] bg-white p-6">
-                  <div className="flex items-end justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-semibold text-[#15803D]">Pricing</p>
-                      <p className="mt-4 text-5xl font-extrabold text-[#111111]" style={{ fontFamily: 'Poppins, sans-serif' }}>Free</p>
-                      <p className="mt-2 text-sm text-[#3F3F46]">Up to 10 customers. Pro is $99 a month when you need more.</p>
-                    </div>
-                  </div>
-
+                  <p className="text-lg font-semibold text-[#111111]" style={{ fontFamily: 'Poppins, sans-serif' }}>Free: $0/month for up to 10 customers</p>
+                  <p className="mt-2 text-sm text-[#3F3F46]">Pro is $99 a month for unlimited customers. Card charges are 3.5% + 30¢ on both plans.</p>
                   <div className="mt-6 space-y-3 text-[#111111]">
-                    <p>• Customer saves a card once, or approves a quote</p>
-                    <p>• Crew marks the job done on their phone</p>
-                    <p>• The card is charged, and the money usually reaches your bank about 2 business days later</p>
-                    <p>• Scheduling, job tracking, photo documentation</p>
-                    <p>• Unlimited team members</p>
+                    <p>• No billing night, no chasing checks</p>
+                    <p>• Quotes your customers approve online</p>
+                    <p>• Scheduling, job tracking and job photos</p>
+                    <p>• Money usually reaches your bank about 2 business days after the charge</p>
                   </div>
                 </div>
 
@@ -231,7 +224,7 @@ export default function GetStartedForm() {
               <div className="rounded-3xl bg-[#F6F7F6] p-5 border border-[#E6E6E6]">
                 <p className="text-xs font-semibold text-[#15803D]">Billing</p>
                 <p className="mt-3 text-lg font-semibold text-[#111111]">Connect Stripe after first login</p>
-                <p className="mt-2 text-[#3F3F46] text-sm">Sign up now and connect your bank account from the dashboard. Takes 5 minutes.</p>
+                <p className="mt-2 text-[#3F3F46] text-sm">Sign up now and connect your bank account from the dashboard. Takes a few minutes.</p>
               </div>
             </div>
           </aside>

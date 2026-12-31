@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
               <div class="step-num">1</div>
               <div class="step-content">
                 <strong>Connect your Stripe account</strong>
-                <span>Required to collect payments. Takes 5 minutes — you'll need your bank details.</span>
+                <span>Required to collect payments. Takes a few minutes — you'll need your bank details.</span>
                 <a href="https://app.servaiapay.com/dashboard/settings/stripe-connect" class="step-link">Connect Stripe →</a>
               </div>
             </li>

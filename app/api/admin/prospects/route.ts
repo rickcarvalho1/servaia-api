@@ -7,20 +7,7 @@ import { canSendAutomatedSms, isTwilioOptOutError } from '@/lib/prospect-outreac
 
 function getTwilioClient() { return twilio(process.env.TWILIO_ACCOUNT_SID!, process.env.TWILIO_AUTH_TOKEN!) }
 const TWILIO_FROM = process.env.TWILIO_PHONE_NUMBER!
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://app.servaiapay.com'
-
-const DAY0_MESSAGES: Record<string, string> = {
-  'Landscaping': `Hey [firstName], do you guys collect payment on-site when a job's done or do you send invoices after? Asking for a reason — Rick`,
-  'Hardscaping': `Hey [firstName], after you finish a patio or retaining wall, how long does it usually take to actually collect the money? — Rick`,
-  'HVAC': `Hey [firstName], do your techs collect payment in the field or does billing happen after the fact? — Rick`,
-  'Electrical': `Hey [firstName], after a big panel job or service call, are you collecting on-site or chasing the invoice after? — Rick`,
-  'Plumbing': `Hey [firstName], honest question — what's your biggest headache with collecting payment after a job? — Rick`,
-  'Pool Service': `Hey [firstName], after a pool repair or install, are you collecting same day or sending an invoice after? — Rick`,
-  'Pest Control': `Hey [firstName], when your techs finish a treatment, do they collect on-site or does billing happen later? — Rick`,
-  'Cleaning': `Hey [firstName], after a cleaning job is done, how are you handling payment — on-site or invoice after? — Rick`,
-  'Auto Detail': `Hey [firstName], when a detail is done, are you collecting right there or sending an invoice after? — Rick`,
-  'Other': `Hey [firstName], it's Rick from Servaia. Your customer saves a card once, your crew taps Job Done, and the card is charged. Worth a quick look? [APP_URL]/get-started`,
-}
+const DAY0_MESSAGE = "Hi [firstName], it's Rick from Servaia. When you finish a job, do you collect payment on the spot or send an invoice later? Reply STOP to opt out."
 
 function consentFields(consent: boolean, source: string) {
   if (!consent) {
@@ -89,10 +76,7 @@ export async function POST(req: NextRequest) {
   }
 
   const firstName = owner_name.split(' ')[0]
-  const template = DAY0_MESSAGES[industry] || DAY0_MESSAGES['Other']
-  const day0Message = template
-    .replace('[firstName]', firstName)
-    .replace('[APP_URL]', APP_URL)
+  const day0Message = DAY0_MESSAGE.replace('[firstName]', firstName)
 
   try {
     await getTwilioClient().messages.create({
