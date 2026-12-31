@@ -1,6 +1,6 @@
 import crypto from 'crypto'
 
-export const CALENDLY_URL = 'https://calendly.com/rick-servaiapay'
+export const CALENDLY_URL = 'https://calendly.com/rick-tryservaia/servaia-demo-how-you-get-paid-instantly'
 export const MAILING_ADDRESS = 'Servaia, PO Box 109, Hollis, NH 03049'
 export const DAY5_SUBJECT = 'No more billing night'
 
