@@ -86,7 +86,6 @@ async function deleteBusinessRows(admin: ReturnType<typeof createAdminClient>, c
     admin.from('payments').delete().eq('business_id', companyId),
     admin.from('team_members').delete().eq('business_id', companyId),
     admin.from('invite_tokens').delete().eq('business_id', companyId),
-    admin.from('auth_tokens').delete().eq('business_id', companyId),
     admin.from('services').delete().eq('business_id', companyId),
     admin.from('customers').delete().eq('business_id', companyId),
   ])
