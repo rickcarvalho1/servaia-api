@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import { tipAmountCents } from '@/lib/tips'
+import { resolveCustomTip, tipAmountCents, type CustomTipMode } from '@/lib/tips'
+import CustomTipField from '@/components/ui/CustomTipField'
 
 export default function TipPage() {
   const params = useParams()
@@ -10,6 +11,7 @@ export default function TipPage() {
   const [info, setInfo] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
   const [custom, setCustom] = useState('')
+  const [customMode, setCustomMode] = useState<CustomTipMode>('dollar')
   const [done, setDone] = useState<string | null>(null)
   const [skipped, setSkipped] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -96,10 +98,20 @@ export default function TipPage() {
           )
         })}
       </div>
-      <label className="block text-sm">Custom
-        <input className="sv-input mt-1" inputMode="decimal" value={custom} onChange={(e) => setCustom(e.target.value)} />
-      </label>
-      <button className="sv-btn sv-btn-primary w-full" disabled={busy || !custom} onClick={() => send({ customDollars: custom })}>Add tip</button>
+      <CustomTipField
+        jobAmountCents={jobCents}
+        mode={customMode}
+        value={custom}
+        onMode={setCustomMode}
+        onValue={setCustom}
+      />
+      <button
+        className="sv-btn sv-btn-primary w-full"
+        disabled={busy || !resolveCustomTip(jobCents, { mode: customMode, value: custom }).ok}
+        onClick={() => send(customMode === 'percent' ? { customPercent: custom } : { customDollars: custom })}
+      >
+        Add tip
+      </button>
       <button type="button" className="w-full text-sm underline" disabled={busy} onClick={() => setSkipped(true)}>No tip</button>
       {error && <p className="sv-error">{error}</p>}
     </div>

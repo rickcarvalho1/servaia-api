@@ -26,11 +26,12 @@ function store(): Record<string, Row[]> {
     db.invite_tokens = [...(db.invite_tokens || []), ...fresh.invite_tokens]
   }
   for (const [table, rows] of Object.entries(fresh)) {
+    if (g.__servaiaPreviewHoldEmpty && ['customers', 'payments', 'quotes', 'visit_series'].includes(table)) continue
     if (!db[table]?.length) db[table] = rows
   }
   const company = (db.service_companies || []).find((row) => row.id === PREVIEW_BUSINESS_ID)
   const seededCompany = fresh.service_companies.find((row) => row.id === PREVIEW_BUSINESS_ID)
-  if (company && seededCompany) {
+  if (company && seededCompany && !g.__servaiaPreviewHoldEmpty) {
     for (const [key, value] of Object.entries(seededCompany)) {
       if (company[key] == null) company[key] = value
     }
@@ -49,7 +50,7 @@ function store(): Record<string, Row[]> {
     paidCard.tip_amount = 10
     paidCard.tip_crew_member = 'Casey Crew'
   }
-  if (!(db.payments || []).some((row) => row.id === 'job-cancelled-fee')) {
+  if (!g.__servaiaPreviewHoldEmpty && !(db.payments || []).some((row) => row.id === 'job-cancelled-fee')) {
     const cancelled = fresh.payments.find((row) => row.id === 'job-cancelled-fee')
     if (cancelled) db.payments = [...(db.payments || []), cancelled]
   }
@@ -58,23 +59,23 @@ function store(): Record<string, Row[]> {
     joeToday.series_id = 'series-joe-weekly'
     joeToday.occurrence_date = String(joeToday.scheduled_for || '').slice(0, 10)
   }
-  if (!(db.visit_series || []).some((row) => row.id === 'series-joe-weekly')) {
+  if (!g.__servaiaPreviewHoldEmpty && !(db.visit_series || []).some((row) => row.id === 'series-joe-weekly')) {
     db.visit_series = [...(db.visit_series || []), ...(fresh.visit_series || [])]
   }
-  if (!(db.payments || []).some((row) => row.id === 'job-quote-visit')) {
+  if (!g.__servaiaPreviewHoldEmpty && !(db.payments || []).some((row) => row.id === 'job-quote-visit')) {
     const quoteJob = fresh.payments.find((row) => row.id === 'job-quote-visit')
     if (quoteJob) db.payments = [...(db.payments || []), quoteJob]
   }
-  if (!(db.quotes || []).some((row) => row.id === 'quote-approved')) {
+  if (!g.__servaiaPreviewHoldEmpty && !(db.quotes || []).some((row) => row.id === 'quote-approved')) {
     db.quotes = [...(db.quotes || []), ...(fresh.quotes || [])]
   }
   if (!(db.owner_activity || []).some((row) => row.id === 'act-paid')) {
     db.owner_activity = [...(db.owner_activity || []), ...(fresh.owner_activity || [])]
   }
-  if (!(db.payments || []).some((row) => row.id === 'job-tip-demo')) {
+  if (!g.__servaiaPreviewHoldEmpty && !(db.payments || []).some((row) => row.id === 'job-tip-demo')) {
     const demo = fresh.payments.find((row) => row.id === 'job-tip-demo')
     if (demo) db.payments = [...(db.payments || []), demo]
-  } else {
+  } else if (!g.__servaiaPreviewHoldEmpty) {
     const demo = (db.payments || []).find((row) => row.id === 'job-tip-demo')
     if (demo) {
       demo.completed_at = '2026-11-16T16:00:00.000Z'
@@ -84,7 +85,7 @@ function store(): Record<string, Row[]> {
   }
   const owner = (db.team_members || []).find((row) => row.id === 'tm-owner')
   const seededOwner = fresh.team_members.find((row) => row.id === 'tm-owner')
-  if (owner?.service_companies && seededOwner?.service_companies) {
+  if (!g.__servaiaPreviewHoldEmpty && owner?.service_companies && seededOwner?.service_companies) {
     for (const [key, value] of Object.entries(seededOwner.service_companies)) {
       if (owner.service_companies[key] == null) owner.service_companies[key] = value
     }
@@ -203,6 +204,8 @@ function seed(): Record<string, Row[]> {
         address: '22 Oak Street',
         card_status: 'pending',
         payment_method: 'card',
+        card_link_sent_at: '2026-12-20T12:05:00.000Z',
+        card_link_email: 'sam.fake@example.test',
         created_at: '2026-12-20T12:00:00.000Z',
       },
       {
@@ -587,6 +590,13 @@ class Query {
             return null
           }
         }
+        if (this.table === 'customers' && next.create_request_id) {
+          const duplicate = rows.find((item) => item.business_id === next.business_id && item.create_request_id === next.create_request_id)
+          if (duplicate) {
+            this.duplicateError = 'duplicate customer create request'
+            return null
+          }
+        }
         rows.push(next)
         return next
       })
@@ -731,6 +741,83 @@ export async function currentPreviewUser() {
   } catch {
     return PREVIEW_USER
   }
+}
+
+export function applyPreviewOnboardingState(state: 'empty' | 'partial' | 'complete' | 'reset') {
+  const db = store()
+  const g = globalThis as any
+  if (!g.__servaiaPreviewSeed) {
+    g.__servaiaPreviewSeed = JSON.parse(JSON.stringify({
+      customers: db.customers,
+      payments: db.payments,
+      quotes: db.quotes,
+      visit_series: db.visit_series,
+      service_companies: db.service_companies,
+      team_members: db.team_members,
+    }))
+  }
+  const seedCopy = g.__servaiaPreviewSeed
+  const restore = () => {
+    db.customers = JSON.parse(JSON.stringify(seedCopy.customers))
+    db.payments = JSON.parse(JSON.stringify(seedCopy.payments))
+    db.quotes = JSON.parse(JSON.stringify(seedCopy.quotes))
+    db.visit_series = JSON.parse(JSON.stringify(seedCopy.visit_series))
+    db.service_companies = JSON.parse(JSON.stringify(seedCopy.service_companies))
+    db.team_members = JSON.parse(JSON.stringify(seedCopy.team_members))
+  }
+  restore()
+  g.__servaiaPreviewHoldEmpty = state === 'empty' || state === 'partial'
+  const company = (db.service_companies || []).find((row) => row.id === PREVIEW_BUSINESS_ID)
+  const memberCompany = (db.team_members || []).find((row) => row.id === 'tm-owner')?.service_companies
+  const setCompany = (patch: Record<string, any>) => {
+    if (company) Object.assign(company, patch)
+    if (memberCompany) Object.assign(memberCompany, patch)
+  }
+
+  if (state === 'reset' || state === 'complete') {
+    g.__servaiaPreviewHoldEmpty = false
+    setCompany({ onboarding_dismissed: false, stripe_connect_status: 'active', stripe_account_id: 'acct_fake' })
+    return { state: 'complete' }
+  }
+
+  if (state === 'empty') {
+    db.customers = []
+    db.payments = []
+    db.quotes = []
+    db.visit_series = []
+    setCompany({
+      onboarding_dismissed: false,
+      stripe_connect_status: 'pending',
+      stripe_account_id: null,
+    })
+    return { state }
+  }
+
+  db.customers = [
+    {
+      id: 'cust-new',
+      business_id: PREVIEW_BUSINESS_ID,
+      full_name: 'Jordan Preview',
+      name: 'Jordan Preview',
+      phone: null,
+      email: 'jordan.preview@example.test',
+      address: '4 Pine Street',
+      card_status: 'pending',
+      payment_method: 'card',
+      card_link_sent_at: '2027-01-02T12:00:00.000Z',
+      card_link_email: 'jordan.preview@example.test',
+      created_at: '2027-01-02T12:00:00.000Z',
+    },
+  ]
+  db.payments = []
+  db.quotes = []
+  db.visit_series = []
+  setCompany({
+    onboarding_dismissed: false,
+    stripe_connect_status: 'active',
+    stripe_account_id: 'acct_fake',
+  })
+  return { state }
 }
 
 export function previewMembership() {

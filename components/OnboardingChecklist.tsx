@@ -1,234 +1,126 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
-import { CheckCircle2, Circle, ChevronDown, ChevronUp, X } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+import {
+  buildOnboardingSteps,
+  onboardingProgress,
+  shouldShowOnboarding,
+  type OnboardingStep,
+} from '@/lib/onboarding'
 
-type Step = {
-  id: string
-  label: string
-  description: string
-  href?: string
-  cta?: string
-  done: boolean
-}
-
-export default function OnboardingChecklist({ businessId, companyData }: { businessId: string, companyData: any }) {
+export default function OnboardingChecklist() {
   const supabase = createClient()
-  const [steps, setSteps] = useState<Step[]>([])
+  const [steps, setSteps] = useState<OnboardingStep[]>([])
   const [loading, setLoading] = useState(true)
-  const [collapsed, setCollapsed] = useState(() => {
-  if (typeof window === 'undefined') return false
-  return localStorage.getItem('checklist-seen') === '1'
-})
-  const [dismissed, setDismissed] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [businessId, setBusinessId] = useState('')
+  const [quoteCount, setQuoteCount] = useState(0)
+  const [repeatCount, setRepeatCount] = useState(0)
 
-  useEffect(() => {
-    if (companyData?.onboarding_dismissed) {
-      setDismissed(true)
-      setLoading(false)
-      return
-    }
-    checkSteps()
-  }, [businessId])
+  async function load() {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+    const { data: member } = await supabase
+      .from('team_members')
+      .select('role, service_companies(id, name, company_name, owner_name, stripe_connect_status, stripe_account_id, onboarding_dismissed)')
+      .eq('user_id', user.id)
+      .single()
+    const company = member?.service_companies as any
+    if (!company?.id) return
+    setBusinessId(company.id)
 
-  async function checkSteps() {
-    const [
-      { data: customers },
-      { data: authTokens },
-      { data: activeCards },
-      { data: services },
-      { data: scheduledJobs },
-      { data: completedJobs },
-      { data: teamMembers },
-    ] = await Promise.all([
-      supabase.from('customers').select('id').eq('business_id', businessId).limit(1),
-      supabase.from('customers').select('id').eq('business_id', businessId).limit(1),
-      supabase.from('customers').select('id').eq('business_id', businessId).in('card_status', ['active', 'authorized']).limit(1),
-      supabase.from('services').select('id').eq('business_id', businessId).limit(1),
-      supabase.from('payments').select('id').eq('business_id', businessId).eq('job_status', 'scheduled').limit(1),
-      supabase.from('payments').select('id').eq('business_id', businessId).eq('job_status', 'completed').limit(1),
-      supabase.from('team_members').select('id').eq('business_id', businessId),
+    const [{ data: services }, { data: customers }, { data: paid }, { data: quotes }, { data: repeats }] = await Promise.all([
+      supabase.from('services').select('id').eq('business_id', company.id).eq('active', true).limit(1),
+      supabase.from('customers').select('id').eq('business_id', company.id).limit(1),
+      supabase.from('payments').select('id, payment_status, amount_received').eq('business_id', company.id).in('payment_status', ['charged', 'succeeded', 'paid', 'partial']).limit(1),
+      supabase.from('quotes').select('id').eq('business_id', company.id).limit(1),
+      supabase.from('visit_series').select('id').eq('business_id', company.id).limit(1),
     ])
 
-    const stripeConnected = companyData?.stripe_connect_status === 'active'
-
-    const newSteps: Step[] = [
-      {
-        id: 'stripe',
-        label: 'Connect your Stripe account',
-        description: 'Required to collect payments from customers',
-        href: '/dashboard/settings/stripe-connect',
-        cta: 'Connect Stripe',
-        done: stripeConnected,
-      },
-      {
-        id: 'customer',
-        label: 'Add your first customer',
-        description: 'Add a customer so you can schedule jobs and collect payment',
-        href: '/dashboard/customers/new',
-        cta: 'Add Customer',
-        done: (customers?.length ?? 0) > 0,
-      },
-      {
-        id: 'auth',
-        label: 'Send a card authorization link',
-        description: 'Let your customer save their card on file before the job',
-        href: '/dashboard/customers',
-        cta: 'Go to Customers',
-        done: (authTokens?.length ?? 0) > 0,
-      },
-      {
-        id: 'card',
-        label: 'Get a card saved on file',
-        description: 'Customer saves their card — you\'re ready to charge',
-        href: '/dashboard/customers',
-        cta: 'View Customers',
-        done: (activeCards?.length ?? 0) > 0,
-      },
-      {
-        id: 'services',
-        label: 'Set up your service menu',
-        description: 'Add the services you offer with default prices',
-        href: '/dashboard/settings',
-        cta: 'Open Settings',
-        done: (services?.length ?? 0) > 0,
-      },
-      {
-        id: 'schedule',
-        label: 'Schedule your first job',
-        description: 'Assign a job to your crew with a date and time',
-        href: '/dashboard/jobs/schedule',
-        cta: 'Schedule Job',
-        done: (scheduledJobs?.length ?? 0) > 0 || (completedJobs?.length ?? 0) > 0,
-      },
-      {
-        id: 'complete',
-        label: 'Mark your first job done',
-        description: 'Watch the payment hit your account automatically',
-        href: '/dashboard/jobs',
-        cta: 'View Jobs',
-        done: (completedJobs?.length ?? 0) > 0,
-      },
-      {
-        id: 'team',
-        label: 'Invite a team member',
-        description: 'Add crew members so they can see and complete jobs',
-        href: '/dashboard/team',
-        cta: 'Invite Team',
-        done: (teamMembers?.length ?? 0) > 1,
-      },
-    ]
-
-    setSteps(newSteps)
+    const nextSteps = buildOnboardingSteps({
+      company,
+      serviceCount: services?.length ?? 0,
+      customerCount: customers?.length ?? 0,
+      paidCount: paid?.length ?? 0,
+      quoteCount: quotes?.length ?? 0,
+      repeatCount: repeats?.length ?? 0,
+    })
+    const progress = onboardingProgress(nextSteps)
+    setSteps(nextSteps)
+    setQuoteCount(quotes?.length ?? 0)
+    setRepeatCount(repeats?.length ?? 0)
+    setVisible(shouldShowOnboarding({
+      role: member?.role,
+      dismissed: Boolean(company.onboarding_dismissed),
+      allDone: progress.allDone,
+    }))
     setLoading(false)
+  }
 
-    // Mark as seen after first load
-    if (typeof window !== 'undefined') {
-    localStorage.setItem('checklist-seen', '1')
-    }
+  useEffect(() => {
+    load()
+    const timer = setInterval(load, 4000)
+    return () => clearInterval(timer)
+  }, [])
 
-    // Auto-dismiss if all done
-    const allDone = newSteps.every(s => s.done)
-    if (allDone) {
-      setTimeout(() => handleDismiss(), 3000)
+  async function dismissCelebration() {
+    setVisible(false)
+    if (businessId) {
+      await supabase.from('service_companies').update({ onboarding_dismissed: true }).eq('id', businessId)
     }
   }
 
-  async function handleDismiss() {
-    await supabase.from('service_companies')
-      .update({ onboarding_dismissed: true })
-      .eq('id', businessId)
-    setDismissed(true)
-  }
+  if (loading || !visible) return null
 
-  if (loading || dismissed) return null
+  const progress = onboardingProgress(steps)
+  const progressPct = Math.round((progress.doneCount / progress.totalCount) * 100)
 
-  const doneCount = steps.filter(s => s.done).length
-  const totalCount = steps.length
-  const allDone = doneCount === totalCount
-  const progressPct = Math.round((doneCount / totalCount) * 100)
-
-  return (
-    <div className="mb-6 bg-white rounded-xl shadow-sm overflow-hidden" style={{ border: '1px solid var(--line)' }}>
-      {/* Header */}
-      <div
-        className="flex items-center justify-between px-6 py-4 cursor-pointer hover:bg-gray-50 transition-colors"
-        onClick={() => setCollapsed(!collapsed)}
-        style={{ borderBottom: collapsed ? 'none' : '1px solid var(--line)' }}
-      >
-        <div className="flex items-center gap-4 flex-1 min-w-0">
-          <div>
-            <div className="flex items-center gap-2">
-              <p className="font-semibold text-[var(--foreground)] text-sm">
-                {allDone ? '🎉 Setup complete!' : 'Get started with Servaia'}
-              </p>
-              <span className="text-xs font-medium px-2 py-0.5 rounded-full"
-                style={{
-                  background: allDone ? 'rgba(61,191,127,0.1)' : 'rgba(79,142,247,0.1)',
-                  color: allDone ? '#3DBF7F' : '#4F8EF7'
-                }}>
-                {doneCount}/{totalCount}
-              </span>
-            </div>
-            {/* Progress bar */}
-            <div className="mt-1.5 w-48 lg:w-64 h-1.5 rounded-full bg-[var(--line)] overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{
-                  width: `${progressPct}%`,
-                  background: allDone ? '#3DBF7F' : '#4F8EF7'
-                }}
-              />
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {allDone && (
-            <button
-              onClick={e => { e.stopPropagation(); handleDismiss(); }}
-              className="text-xs text-[#6B7490] hover:text-[var(--foreground)] px-2 py-1 rounded transition-colors"
-            >
-              Dismiss
-            </button>
-          )}
-          {collapsed
-            ? <ChevronDown size={16} className="text-[#6B7490]" />
-            : <ChevronUp size={16} className="text-[#6B7490]" />
-          }
+  if (progress.allDone) {
+    return (
+      <div className="sv-card space-y-3">
+        <p className="text-sm font-semibold text-[var(--accent)]">You got paid</p>
+        <h2 className="sv-title text-[1.4rem]">Setup is done</h2>
+        <p>Your first payment is in. You can keep charging from Jobs, or set up the next useful piece.</p>
+        <div className="grid gap-2">
+          {quoteCount === 0 && <Link href="/dashboard/quotes/new" className="sv-btn sv-btn-secondary w-full">Send a quote</Link>}
+          {repeatCount === 0 && <Link href="/dashboard/jobs/schedule?repeat=weekly" className="sv-btn sv-btn-secondary w-full">Set up a repeat visit</Link>}
+          <button type="button" className="sv-btn sv-btn-primary w-full" onClick={dismissCelebration}>Done</button>
         </div>
       </div>
+    )
+  }
 
-      {/* Steps */}
-      {!collapsed && (
-        <div className="divide-y divide-[var(--line)]">
-          {steps.map((step, i) => (
-            <div key={step.id} className={`flex items-start gap-4 px-6 py-4 ${step.done ? 'opacity-60' : ''}`}>
-              <div className="flex-shrink-0 mt-0.5">
-                {step.done
-                  ? <CheckCircle2 size={18} style={{ color: '#3DBF7F' }} />
-                  : <Circle size={18} style={{ color: 'var(--line)' }} />
-                }
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className={`text-sm font-medium ${step.done ? 'line-through text-[#6B7490]' : 'text-[var(--foreground)]'}`}>
-                  {step.label}
-                </p>
-                {!step.done && (
-                  <p className="text-xs text-[#6B7490] mt-0.5">{step.description}</p>
-                )}
-              </div>
-              {!step.done && step.href && (
-                <Link href={step.href}
-                  className="flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
-                  style={{ background: 'rgba(79,142,247,0.1)', color: '#4F8EF7' }}>
-                  {step.cta}
-                </Link>
-              )}
-            </div>
-          ))}
+  return (
+    <div className="sv-card space-y-4">
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold">Get paid in 4 steps</h2>
+          <span className="text-sm font-semibold text-[var(--accent)]">{progress.doneCount}/{progress.totalCount}</span>
         </div>
+        <p className="sv-muted text-sm mt-1">Finish these to take your first payment. You can leave and come back anytime.</p>
+        <div className="mt-3 h-2 rounded-full bg-[var(--line)] overflow-hidden">
+          <div className="h-full rounded-full bg-[var(--accent)] transition-all" style={{ width: `${progressPct}%` }} />
+        </div>
+      </div>
+      <div className="space-y-3">
+        {steps.map((step, index) => (
+          <div key={step.id} className={`flex flex-wrap items-start gap-3 ${step.done ? 'opacity-70' : ''}`}>
+            <span className={`mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-sm font-bold ${step.done ? 'bg-[#e8f5ee] text-[var(--accent)]' : 'bg-[var(--background)]'}`}>
+              {step.done ? '✓' : index + 1}
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className={`font-semibold ${step.done ? 'text-[var(--muted)]' : ''}`}>{step.title}</p>
+              {!step.done && <p className="sv-muted text-sm mt-0.5">{step.description}</p>}
+            </div>
+          </div>
+        ))}
+      </div>
+      {progress.nextStep && (
+        <Link href={progress.nextStep.href} className="sv-btn sv-btn-primary w-full">
+          {progress.nextStep.cta}
+        </Link>
       )}
     </div>
   )

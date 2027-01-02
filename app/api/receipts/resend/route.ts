@@ -15,6 +15,14 @@ export async function POST(request: Request) {
   if (!job || !['charged', 'succeeded', 'paid', 'partial', 'refunded'].includes(job.payment_status)) {
     return NextResponse.json({ error: 'A receipt can be sent only after the job is paid.' }, { status: 400 })
   }
+  const { data: customer } = await admin.from('customers').select('email, phone, sms_opt_in').eq('id', job.customer_id).maybeSingle()
+  const { smsIsEnabled } = await import('@/lib/visit-messages')
+  const { missingCustomerEmailMessage } = await import('@/lib/customer-contact')
+  const canEmail = Boolean(customer?.email)
+  const canSms = smsIsEnabled() && Boolean(customer?.phone && customer?.sms_opt_in)
+  if (!canEmail && !canSms) {
+    return NextResponse.json({ error: missingCustomerEmailMessage('receipt'), needsEmail: true }, { status: 400 })
+  }
   await sendCustomerReceipt({
     businessId: access.membership.businessId,
     customerId: job.customer_id,

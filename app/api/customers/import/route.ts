@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { requireBusinessMember } from '@/lib/auth'
 import { assertCanAddCustomers, countBusinessCustomers, getCompanyPlan } from '@/lib/company'
 import { canAddCustomers, remainingCustomerSlots } from '@/lib/pro'
+import { validateCustomerContact } from '@/lib/customer-contact'
 
 type ImportRow = {
   full_name?: string
@@ -43,7 +44,8 @@ export async function POST(request: Request) {
 
     for (const [index, row] of rows.entries()) {
       const fullName = String(row.full_name || '').trim()
-      if (!fullName) {
+      const contact = validateCustomerContact({ email: row.email, phone: row.phone })
+      if (!fullName || !contact.ok) {
         skipped++
         continue
       }
@@ -57,8 +59,8 @@ export async function POST(request: Request) {
       const { error } = await admin.from('customers').insert({
         business_id: auth.membership.businessId,
         full_name: fullName,
-        phone: row.phone || null,
-        email: row.email || null,
+        phone: contact.phone,
+        email: contact.email,
         address: row.address || null,
         card_status: 'not_required',
         payment_method: 'cash_check',

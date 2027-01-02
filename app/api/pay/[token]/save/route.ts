@@ -38,8 +38,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
         customers: { ...job.customers, card_status: 'active', card_brand: 'visa', card_last4: '4242' },
       }).eq('id', loaded.row.job_id)
     }
-    if (body.tipCents) {
-      await admin.from('payments').update({ pending_tip_cents: Number(body.tipCents) || 0 }).eq('id', loaded.row.job_id)
+    const tipCents = Math.round(Number(body.tipCents) || 0)
+    if (tipCents < 0 || tipCents > 50_000) {
+      return NextResponse.json({ error: 'Enter a valid tip amount.' }, { status: 400 })
+    }
+    if (tipCents > 0) {
+      await admin.from('payments').update({ pending_tip_cents: tipCents }).eq('id', loaded.row.job_id)
     }
     await admin.from('job_pay_tokens').update({ used_at: new Date().toISOString() }).eq('token', token)
     return NextResponse.json({ success: true, charged: false })
