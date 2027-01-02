@@ -185,7 +185,7 @@ export async function POST(request: Request) {
     try {
       const charged = await chargeCustomerOnFile({
         customer,
-        company: { id: businessId, name: businessName, stripe_account_id: stripeAccountId, stripe_connect_status: company?.stripe_connect_status },
+        company: { id: businessId, name: businessName, stripe_account_id: stripeAccountId, stripe_connect_status: company?.stripe_connect_status, charges_enabled: company?.charges_enabled },
         jobAmountCents,
         description: `${businessName}: ${serviceNames}`,
         idempotencyKey: chargeIdempotencyKey('complete', requestKey),

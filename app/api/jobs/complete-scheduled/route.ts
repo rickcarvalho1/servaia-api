@@ -302,7 +302,13 @@ export async function POST(request: Request) {
     try {
       const charged = await chargeCustomerOnFile({
         customer,
-        company: { id: company?.id || job.business_id, name: businessName, stripe_account_id: stripeAccountId },
+        company: {
+          id: company?.id || job.business_id,
+          name: businessName,
+          stripe_account_id: stripeAccountId,
+          stripe_connect_status: company?.stripe_connect_status,
+          charges_enabled: company?.charges_enabled,
+        },
         jobAmountCents,
         description: `${businessName}: ${serviceNames}`,
         idempotencyKey: chargeIdempotencyKey('scheduled', jobId),
@@ -407,10 +413,13 @@ export async function POST(request: Request) {
         await admin.from('payments').update({ job_status: 'scheduled', completion_claimed_at: null }).eq('id', body.jobId).eq('job_status', 'completing')
       }
     } catch {}
+    if (err?.code === 'PAYOUTS_NOT_CONNECTED' || err?.code === 'PAYOUTS_PENDING') {
+      return NextResponse.json({ error: err.message, code: err.code }, { status: 409 })
+    }
     if (err.type === 'StripeCardError') {
       return NextResponse.json({ error: `Card declined: ${err.message}`, code: err.code }, { status: 402 })
     }
     console.error('Complete scheduled job error:', err)
-    return NextResponse.json({ error: err.message }, { status: 500 })
+    return NextResponse.json({ error: err.message, code: err.code }, { status: 500 })
   }
 }

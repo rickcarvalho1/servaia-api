@@ -2,7 +2,8 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { chargeAccepted, chargeCustomerOnFile } from '@/lib/charges'
 import { centsToDollars, dollarsToCents } from '@/lib/fees'
 import { getCompanyPlan } from '@/lib/company'
-import { payoutChargeGate } from '@/lib/payouts'
+import { chargeCompanyFields } from '@/lib/payouts'
+import { refreshPayoutGate } from '@/lib/payouts-server'
 import { readTipToken, signTipToken, standingTipCents, tipAmountCents, tipCrewName, TIP_TOKEN_TTL_MS } from '@/lib/tips'
 import { sendCustomerReceipt } from '@/lib/receipts'
 
@@ -72,7 +73,7 @@ export async function chargeJobTip(params: {
   const company = await getCompanyPlan(payment.business_id)
   const { data: settings } = await admin.from('service_companies').select('tips_enabled').eq('id', payment.business_id).maybeSingle()
   if (settings?.tips_enabled === false) return { ok: false as const, status: 409, error: 'Tips are turned off.' }
-  const gate = payoutChargeGate(company)
+  const gate = await refreshPayoutGate(company || { id: payment.business_id })
   if (!gate.ok) return { ok: false as const, status: 409, error: gate.message, code: gate.code }
 
   const customer = Array.isArray(payment.customers) ? payment.customers[0] : payment.customers
@@ -86,7 +87,7 @@ export async function chargeJobTip(params: {
     try {
       const charged = await chargeCustomerOnFile({
         customer,
-        company: company || { id: payment.business_id },
+        company: chargeCompanyFields(company, payment.business_id),
         jobAmountCents: params.tipCents,
         description: `${company?.name || 'Servaia'}: tip`,
         idempotencyKey: `servaia:tip:${params.paymentId}`,
