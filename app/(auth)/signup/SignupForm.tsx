@@ -155,10 +155,15 @@ export default function SignupForm() {
               timezone,
               plan,
               referralCode,
+              attribution: window.servaiaGetAttribution?.(),
             }),
       })
       const onboardData = await onboardRes.json()
       if (!onboardRes.ok) throw new Error(onboardData.error || 'Could not finish signup')
+
+      if (!inviteData && onboardData.conversionEventId) {
+        window.servaiaTrackSignup?.(onboardData.conversionEventId)
+      }
 
       if (inviteData) {
         router.push('/dashboard')

@@ -33,6 +33,7 @@ describe('marketing brand restyle', () => {
     const home = readFileSync('public/index.html', 'utf8')
     expect(home).toContain('G-P8R0RMWNW3')
     expect(home).toContain('AW-18142491707')
+    expect(home).toContain('/tracking.js')
     expect(home).toContain('GET PAID WHEN')
   })
 })

@@ -55,6 +55,11 @@ export default function AdminPanel({
               Showing clearly fake local data for screen checks. These are not real businesses.
             </p>
           ) : null}
+          <p className="mt-3 text-sm">
+            <Link href="/admin/attribution" className="font-medium text-slate-900 underline">
+              Signup attribution by ad source
+            </Link>
+          </p>
         </header>
 
         <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
