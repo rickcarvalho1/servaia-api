@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { requireBusinessMember } from '@/lib/auth'
 import { assertCanAddCustomers } from '@/lib/company'
+import { validateCustomerContact } from '@/lib/customer-contact'
+import { sendCustomerCardLinkEmail } from '@/lib/card-link-email'
 
 export async function POST(request: Request) {
   try {
@@ -13,27 +15,57 @@ export async function POST(request: Request) {
 
     const body = await request.json()
     const fullName = String(body.full_name || body.fullName || '').trim()
-    const phone = String(body.phone || '').trim()
-    if (!fullName || !phone) {
-      return NextResponse.json({ error: 'Name and phone are required' }, { status: 400 })
+    if (!fullName) {
+      return NextResponse.json({ error: 'Name is required' }, { status: 400 })
+    }
+
+    const contact = validateCustomerContact({ email: body.email, phone: body.phone })
+    if (!contact.ok) {
+      return NextResponse.json({ error: contact.error }, { status: 400 })
     }
 
     const paymentMethod = ['card', 'cash_check', 'invoice'].includes(body.payment_method)
       ? body.payment_method
       : 'card'
+    const createRequestId = String(body.createRequestId || body.idempotencyKey || '').trim() || null
 
     const admin = createAdminClient()
+
+    if (createRequestId) {
+      const { data: existing } = await admin
+        .from('customers')
+        .select('*')
+        .eq('business_id', auth.membership.businessId)
+        .eq('create_request_id', createRequestId)
+        .maybeSingle()
+      if (existing) {
+        const cardLink = existing.payment_method === 'card' && existing.email
+          ? await sendCustomerCardLinkEmail({
+              customerId: existing.id,
+              businessId: auth.membership.businessId,
+            })
+          : null
+        return NextResponse.json({
+          success: true,
+          customer: existing,
+          duplicate: true,
+          cardLink,
+        })
+      }
+    }
+
     const { data: customer, error } = await admin
       .from('customers')
       .insert({
         business_id: auth.membership.businessId,
         full_name: fullName,
-        phone,
-        email: body.email || null,
-        address: body.address || null,
-        notes: body.notes || null,
+        phone: contact.phone,
+        email: contact.email,
+        address: String(body.address || '').trim() || null,
+        notes: String(body.notes || '').trim() || null,
         card_status: paymentMethod === 'card' ? 'pending' : 'not_required',
         payment_method: paymentMethod,
+        create_request_id: createRequestId,
       })
       .select()
       .single()
@@ -44,6 +76,17 @@ export async function POST(request: Request) {
           { error: 'The Free plan includes 10 customers. Upgrade to Servaia Pro to add more.', upgradeRequired: true },
           { status: 402 },
         )
+      }
+      if (createRequestId && String(error?.message || '').toLowerCase().includes('duplicate')) {
+        const { data: existing } = await admin
+          .from('customers')
+          .select('*')
+          .eq('business_id', auth.membership.businessId)
+          .eq('create_request_id', createRequestId)
+          .maybeSingle()
+        if (existing) {
+          return NextResponse.json({ success: true, customer: existing, duplicate: true })
+        }
       }
       return NextResponse.json({ error: error?.message || 'Failed to add customer' }, { status: 500 })
     }
@@ -64,7 +107,15 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({ success: true, customer })
+    let cardLink = null
+    if (paymentMethod === 'card' && contact.email) {
+      cardLink = await sendCustomerCardLinkEmail({
+        customerId: customer.id,
+        businessId: auth.membership.businessId,
+      })
+    }
+
+    return NextResponse.json({ success: true, customer, cardLink })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to add customer'
     return NextResponse.json({ error: message }, { status: 500 })

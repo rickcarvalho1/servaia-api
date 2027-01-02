@@ -28,6 +28,6 @@ export async function POST(
     message:
       result.emailSent
         ? 'Quote link sent by email.'
-        : 'Quote link is ready to copy or text from your phone.',
+        : 'This customer has no email on file, so the quote could not be emailed. Copy the link and share it yourself, or add an email on their page.',
   })
 }

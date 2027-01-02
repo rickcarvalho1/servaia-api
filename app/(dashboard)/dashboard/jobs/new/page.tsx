@@ -7,6 +7,7 @@ import CustomerPick, { ServicePick, customerName } from '@/components/ui/Custome
 import CardLinkShare from '@/components/ui/CardLinkShare'
 import MarkPaidForm from '@/components/ui/MarkPaidForm'
 import PayoutsSheet from '@/components/ui/PayoutsSheet'
+import OnboardingTip from '@/components/OnboardingTip'
 
 export default function NewJobPage() {
   const supabase = createClient()
@@ -189,6 +190,7 @@ export default function NewJobPage() {
     <div className="sv-page space-y-4">
       <Link href="/dashboard/jobs" className="text-sm sv-muted">Jobs</Link>
       <h1 className="sv-title">Mark job done</h1>
+      <OnboardingTip />
       {payoutSheet && <PayoutsSheet code={payoutSheet} returnTo="/dashboard/jobs/new" onClose={() => setPayoutSheet(null)} />}
       {customers.length === 0 ? (
         <div className="sv-card space-y-3">

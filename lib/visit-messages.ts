@@ -72,7 +72,10 @@ export function chooseCustomerChannel(customer: {
   const canSms = Boolean(smsEnabled && options.allowSms && customer.phone && customer.sms_opt_in && options.smsCount < cap)
   if (canSms) return { channel: 'sms' as const, fallback: false }
   if (customer.email) return { channel: 'email' as const, fallback: Boolean(customer.phone && customer.sms_opt_in && options.smsCount >= cap) }
-  return { channel: null, fallback: false, reason: 'No phone with text permission or email is on file for this customer.' }
+  if (customer.phone && !smsEnabled) {
+    return { channel: null, fallback: false, reason: 'This customer has a phone number but no email. Add an email so reminders can be sent. Texting is not on yet.' }
+  }
+  return { channel: null, fallback: false, reason: 'No email is on file for this customer. Add an email so reminders can be sent.' }
 }
 
 export function smsMonthKey(now = new Date()) {

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { customerCardLabel } from '@/lib/customer-contact'
 
 export default function CustomersPage() {
   const supabase = createClient()
@@ -18,7 +19,7 @@ export default function CustomersPage() {
     if (!user) return
     const { data: member } = await supabase.from('team_members').select('service_companies(id)').eq('user_id', user.id).single()
     const bizId = (member?.service_companies as any)?.id
-    const { data } = await supabase.from('customers').select('id, full_name, name, phone, card_status, payment_method').eq('business_id', bizId).order('full_name')
+    const { data } = await supabase.from('customers').select('id, full_name, name, phone, email, card_status, card_link_sent_at, payment_method').eq('business_id', bizId).order('full_name')
     setCustomers(data || [])
     setLoading(false)
   }
@@ -47,7 +48,7 @@ export default function CustomersPage() {
 
   const filtered = customers.filter((customer) => {
     const q = search.toLowerCase()
-    return !q || `${customer.full_name || customer.name || ''} ${customer.phone || ''}`.toLowerCase().includes(q)
+    return !q || `${customer.full_name || customer.name || ''} ${customer.phone || ''} ${customer.email || ''}`.toLowerCase().includes(q)
   })
 
   if (loading) return <div className="sv-page sv-muted">Loading…</div>
@@ -74,7 +75,7 @@ export default function CustomersPage() {
           {filtered.map((customer) => (
             <Link key={customer.id} href={`/dashboard/customers/${customer.id}`} className="flex justify-between py-3 border-b border-[var(--line)] last:border-0">
               <span className="font-semibold">{customer.full_name || customer.name}</span>
-              <span className="sv-muted text-sm">{customer.card_status === 'active' ? 'Card saved' : customer.payment_method === 'cash_check' ? 'Cash' : 'No card'}</span>
+              <span className="sv-muted text-sm">{customerCardLabel(customer)}</span>
             </Link>
           ))}
         </div>

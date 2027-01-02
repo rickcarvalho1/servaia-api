@@ -841,7 +841,7 @@ export async function sendQuoteLink(params: {
 
   const customer = Array.isArray(quote.customers) ? quote.customers[0] : quote.customers
   if (!customer?.email && !customer?.phone) {
-    return { ok: false as const, status: 400, error: 'Add a phone number or email so you can share the quote link.' }
+    return { ok: false as const, status: 400, error: 'Add an email so you can send the quote. You can also copy the link after it is created.' }
   }
 
   const company = await getCompanyPlan(params.businessId)

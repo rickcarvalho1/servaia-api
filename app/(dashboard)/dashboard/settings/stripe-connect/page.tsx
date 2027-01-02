@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import OnboardingTip from '@/components/OnboardingTip'
 
 export default function PaymentsPage() {
   const supabase = createClient()
@@ -49,6 +50,10 @@ export default function PaymentsPage() {
         setTaxPercentage(String(co.tax_percentage || '0'))
 
         if (success && searchParams.get('first') !== '1' && sessionStorage.getItem('servaia_first_run') !== '1') setShowSetup(true)
+        if (success && (searchParams.get('first') === '1' || sessionStorage.getItem('servaia_first_run') === '1') && (co.stripe_connect_status === 'active')) {
+          router.replace('/dashboard/customers/new?first=1')
+          return
+        }
 
         const { data: paymentsData } = await supabase
           .from('payments')
@@ -160,11 +165,12 @@ export default function PaymentsPage() {
 
       <h1 className="sv-title">{firstRun ? 'Connect payouts' : 'Payouts'}</h1>
       <p className="sv-muted text-sm">{firstRun ? 'Connect your bank to get paid. Stripe handles this securely. Takes a few minutes.' : 'Your transaction history and payment settings.'}</p>
+      <OnboardingTip />
 
       {firstRun ? (
         <div className="space-y-3">
           {status === 'active' ? (
-            <Link href="/dashboard/customers/new?first=1" className="sv-btn sv-btn-primary w-full">Continue</Link>
+            <Link href="/dashboard/customers/new?first=1" className="sv-btn sv-btn-primary w-full">Add a customer</Link>
           ) : (
             <button onClick={handleConnect} disabled={redirecting} className="sv-btn sv-btn-primary w-full">
               {redirecting ? 'Opening…' : 'Connect payouts'}

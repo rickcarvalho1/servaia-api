@@ -100,7 +100,7 @@ export async function requireCustomerAccess(customerId: string) {
   const admin = createAdminClient()
   const { data: customer } = await admin
     .from('customers')
-    .select('id, business_id')
+    .select('id, business_id, card_status, payment_method, email, phone, full_name, name')
     .eq('id', customerId)
     .maybeSingle()
 
