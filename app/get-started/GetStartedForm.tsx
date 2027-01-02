@@ -96,6 +96,7 @@ export default function GetStartedForm() {
         phone,
         industry,
         trade: industry,
+        attribution: typeof window !== 'undefined' ? window.servaiaGetAttribution?.() : undefined,
       }),
     })
     const onboardData = await onboardRes.json()
@@ -103,6 +104,10 @@ export default function GetStartedForm() {
       setError(onboardData.error || 'Unable to create your company record. Please try again.')
       setLoading(false)
       return
+    }
+
+    if (onboardData.conversionEventId) {
+      window.servaiaTrackSignup?.(onboardData.conversionEventId)
     }
 
     await fetch('/api/onboarding/welcome', {

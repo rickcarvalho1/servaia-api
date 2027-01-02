@@ -1,5 +1,10 @@
 import type { AdminBusinessDetail, AdminDashboardData } from '@/lib/admin-data'
 import {
+  buildAttributionReportRow,
+  summarizeAttribution,
+  type AttributionCompany,
+} from '@/lib/attribution-report'
+import {
   buildAttentionItems,
   buildBusinessListRow,
   buildOverviewMetrics,
@@ -337,5 +342,49 @@ export function loadFakeAdminBusinessDetail(businessId: string): AdminBusinessDe
       deposits: companyDeposits,
       now: NOW,
     }),
+  }
+}
+
+const attributionById: Record<string, Partial<AttributionCompany>> = {
+  'fake-maple': {
+    signup_utm_source: 'meta',
+    signup_utm_medium: 'paid_social',
+    signup_utm_campaign: 'spring_test',
+    signup_utm_content: 'video_a',
+    signup_fbclid: 'fb.fake.maple',
+  },
+  'fake-river': {
+    signup_utm_source: 'meta',
+    signup_utm_medium: 'paid_social',
+    signup_utm_campaign: 'spring_test',
+    signup_utm_content: 'video_b',
+    signup_fbclid: 'fb.fake.river',
+  },
+  'fake-oak': {
+    signup_utm_source: 'google',
+    signup_utm_medium: 'cpc',
+    signup_utm_campaign: 'brand',
+    signup_gclid: 'g.fake.oak',
+  },
+  'fake-pine': {},
+  'fake-lakeside': {
+    signup_referrer: 'https://www.servaiapay.com/',
+  },
+  'fake-orphan': {
+    signup_utm_source: 'meta',
+    signup_utm_medium: 'paid_social',
+    signup_utm_campaign: 'spring_test',
+    signup_utm_content: 'video_a',
+  },
+}
+
+export function loadFakeAdminAttribution() {
+  const rows = companies.map((company) =>
+    buildAttributionReportRow({ ...company, ...attributionById[company.id] }, payments, deposits),
+  )
+  return {
+    rows,
+    summary: summarizeAttribution(rows),
+    migrationApplied: true,
   }
 }

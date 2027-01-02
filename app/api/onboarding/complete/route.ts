@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { requireUser } from '@/lib/auth'
@@ -6,6 +7,9 @@ import {
   buildOwnerCompanyRecord,
   buildOwnerTeamMemberRecord,
 } from '@/lib/signup'
+import { attributionToColumns, isMissingAttributionColumnError } from '@/lib/attribution'
+import { attributionFromRequest, requestAdsOptedOut } from '@/lib/attribution-server'
+import { clientIpFromHeaders, sendMetaCompleteRegistration } from '@/lib/meta-capi'
 
 export async function POST(request: NextRequest) {
   const auth = await requireUser()
@@ -117,11 +121,25 @@ export async function POST(request: NextRequest) {
     timezone: body.timezone,
   })
 
-  const { data: company, error: companyError } = await admin
+  const conversionEventId = randomUUID()
+  const attribution = attributionFromRequest(request, body.attribution)
+  const attributionColumns = attributionToColumns(attribution, conversionEventId)
+
+  let { data: company, error: companyError } = await admin
     .from('service_companies')
-    .insert(companyRecord)
+    .insert({ ...companyRecord, ...attributionColumns })
     .select('id')
     .single()
+
+  if (companyError && isMissingAttributionColumnError(companyError.message)) {
+    const retry = await admin
+      .from('service_companies')
+      .insert(companyRecord)
+      .select('id')
+      .single()
+    company = retry.data
+    companyError = retry.error
+  }
 
   if (companyError || !company) {
     console.error('Company create error:', companyError)
@@ -175,5 +193,20 @@ export async function POST(request: NextRequest) {
   await ensureReferralCode(company.id)
   if (body.referralCode) await attachReferral(company.id, body.referralCode)
 
-  return NextResponse.json({ success: true, businessId: company.id, plan: body.plan === 'pro' ? 'pro' : 'free' })
+  await sendMetaCompleteRegistration({
+    eventId: conversionEventId,
+    email,
+    attribution,
+    clientIp: clientIpFromHeaders(request.headers),
+    userAgent: request.headers.get('user-agent'),
+    eventSourceUrl: attribution.landing_page || request.headers.get('referer'),
+    adsOptedOut: requestAdsOptedOut(request),
+  })
+
+  return NextResponse.json({
+    success: true,
+    businessId: company.id,
+    plan: body.plan === 'pro' ? 'pro' : 'free',
+    conversionEventId,
+  })
 }

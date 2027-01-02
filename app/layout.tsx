@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Script from 'next/script'
 import './globals.css'
 import { StripeProvider } from '@/components/StripeProvider'
 
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-sans antialiased">
         <StripeProvider>{children}</StripeProvider>
+        <Script src="/tracking.js" strategy="afterInteractive" />
       </body>
     </html>
   )

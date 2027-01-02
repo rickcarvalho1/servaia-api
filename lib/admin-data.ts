@@ -15,6 +15,7 @@ import {
   type BusinessListRow,
   type OverviewMetrics,
 } from '@/lib/admin-metrics'
+import type { AttributionCompany } from '@/lib/attribution-report'
 
 type QueryResult<T> = { data: T[] | null; error: { message: string } | null }
 
@@ -79,6 +80,29 @@ export async function loadAdminMembers(): Promise<AdminTeamMember[]> {
   return fetchAllRows<AdminTeamMember>((from, to) =>
     admin.from('team_members').select('id, business_id, user_id, role, active, email, full_name, phone').range(from, to),
   )
+}
+
+const ATTRIBUTION_COMPANY_SELECT =
+  `${COMPANY_SELECT}, signup_utm_source, signup_utm_medium, signup_utm_campaign, signup_utm_content, signup_utm_term, signup_fbclid, signup_gclid, signup_referrer, signup_landing_page, signup_captured_at`
+
+export async function loadAdminAttributionCompanies(): Promise<{
+  companies: AttributionCompany[]
+  migrationApplied: boolean
+}> {
+  const admin = createAdminClient()
+  try {
+    const companies = await fetchAllRows<AttributionCompany>((from, to) =>
+      admin.from('service_companies').select(ATTRIBUTION_COMPANY_SELECT).order('created_at', { ascending: false }).range(from, to),
+    )
+    return { companies, migrationApplied: true }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String((error as { message?: string } | null)?.message || '')
+    if (/signup_utm_|schema cache|could not find|does not exist/i.test(message)) {
+      const companies = await loadAdminCompanies()
+      return { companies, migrationApplied: false }
+    }
+    throw error
+  }
 }
 
 export async function loadAdminQuoteDeposits(): Promise<AdminQuoteDeposit[]> {

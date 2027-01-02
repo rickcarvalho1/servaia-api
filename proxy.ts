@@ -6,7 +6,7 @@ export async function proxy(request: NextRequest) {
   const fakeAdminPreview =
     process.env.NODE_ENV !== 'production' &&
     process.env.ADMIN_FAKE_DATA === '1' &&
-    (previewPath === '/admin' || previewPath.startsWith('/admin/company/'))
+    (previewPath === '/admin' || previewPath.startsWith('/admin/company/') || previewPath.startsWith('/admin/attribution'))
   if (fakeAdminPreview) {
     return NextResponse.next({ request })
   }
