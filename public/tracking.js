@@ -112,6 +112,7 @@
     if (on) {
       writeCookie(OPT_OUT, '1', MAX_AGE)
       try { localStorage.setItem(OPT_OUT, '1') } catch (e) {}
+      dismissNotice()
     } else {
       writeCookie(OPT_OUT, '', 0)
       try { localStorage.removeItem(OPT_OUT) } catch (e) {}
@@ -207,7 +208,7 @@
   }
 
   function showNotice() {
-    if (!isTrackedSurface() || noticeDismissed() || document.getElementById('sv-cookie-notice')) return
+    if (!isTrackedSurface() || noticeDismissed() || optedOut() || document.getElementById('sv-cookie-notice')) return
     var bar = document.createElement('div')
     bar.id = 'sv-cookie-notice'
     bar.setAttribute('role', 'dialog')
