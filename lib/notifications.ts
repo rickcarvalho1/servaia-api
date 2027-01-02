@@ -56,14 +56,18 @@ export async function sendEmail({
   to,
   subject,
   html,
+  fromName,
+  replyTo,
 }: {
   to: string;
   subject: string;
   html: string;
+  fromName?: string | null;
+  replyTo?: string | null;
 }): Promise<{ success: boolean; error?: string }> {
   const apiKey    = process.env.RESEND_API_KEY;
-  const fromEmail = getFromEmail();
-  const replyTo   = getSupportEmail();
+  const fromEmail = fromName ? (await import('@/lib/email')).getFromHeader(fromName) : getFromEmail();
+  const replyToAddress = String(replyTo || '').trim() || getSupportEmail();
 
   if (!apiKey) {
     console.warn("Resend not configured — skipping email");
@@ -76,7 +80,7 @@ export async function sendEmail({
       Authorization:  `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ from: fromEmail, to, subject, html, reply_to: replyTo }),
+    body: JSON.stringify({ from: fromEmail, to, subject, html, reply_to: replyToAddress }),
   });
 
   if (!res.ok) {

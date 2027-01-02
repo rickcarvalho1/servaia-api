@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ownerDisputeEmail, ownerFailedEmail, receiptEmailHtml, receiptEmailSubject, receiptSms } from '../lib/receipt-copy'
+import { ownerDisputeEmail, ownerFailedEmail, receiptContactLine, receiptEmailHtml, receiptEmailSubject, receiptSms } from '../lib/receipt-copy'
+import { getFromHeader, receiptFromName } from '../lib/email'
 import { formatBusinessDate, monthKey, todayKey } from '../lib/timezone'
 import { cardChargeBlocked, remainingBalance } from '../lib/offline-payments'
 import QRCode from 'qrcode'
@@ -101,6 +102,22 @@ describe('one receipt wording stays distinct', () => {
       amount: '100.00',
       date: 'Dec 29, 2026',
     })).toBe('Your receipt from Maple Lawn')
+    expect(receiptFromName('SERVAIA LIVE TEST')).toBe('SERVAIA LIVE TEST via Servaia')
+    expect(getFromHeader(receiptFromName('SERVAIA LIVE TEST'))).toContain('SERVAIA LIVE TEST via Servaia')
+    expect(receiptContactLine({
+      businessName: 'SERVAIA LIVE TEST',
+      contactEmail: 'hello@wellservedfinancial.com',
+      contactPhone: '6033059189',
+    })).toBe('Questions? Contact SERVAIA LIVE TEST at hello@wellservedfinancial.com or 6033059189.')
+    expect(receiptEmailHtml({
+      kind: 'card',
+      customerName: 'Sam',
+      businessName: 'Maple Lawn',
+      services: 'Mow',
+      amount: '100.00',
+      date: 'Dec 29, 2026',
+      contactEmail: 'owner@maple.test',
+    })).toContain('Questions? Contact Maple Lawn at owner@maple.test.')
     expect(ownerFailedEmail('Sam', '100.00', 'card declined').subject).toBe('Payment failed: Sam, $100.00')
     expect(ownerDisputeEmail('Sam', '100.00').subject).toBe('Dispute opened: Sam, $100.00')
     expect(ownerFailedEmail('Sam', '100.00', 'card declined').html).toContain('did not go through')

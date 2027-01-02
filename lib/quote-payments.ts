@@ -741,6 +741,7 @@ export async function chargeQuoteJobBalance(params: {
         payment_status: charged.paymentIntent.status === 'processing' ? 'processing' : 'charged',
         amount: parseFloat(centsToDollars(totalCents)),
         stripe_charge_id: charged.paymentIntent.id,
+        stripe_payment_intent_id: charged.paymentIntent.id,
         payment_method_type: charged.breakdown.method,
         crew_member: params.crewMember || params.job.crew_member || null,
         completed_at: new Date().toISOString(),

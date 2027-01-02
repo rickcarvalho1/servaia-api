@@ -10,5 +10,11 @@ export function getSupportEmail(): string {
 }
 
 export function getFromHeader(displayName = 'Servaia'): string {
-  return `${displayName} <${getFromEmail()}>`
+  const safe = String(displayName || 'Servaia').replace(/["<>]/g, '').trim() || 'Servaia'
+  return `"${safe}" <${getFromEmail()}>`
+}
+
+export function receiptFromName(businessName?: string | null): string {
+  const name = String(businessName || '').trim()
+  return name ? `${name} via Servaia` : 'Servaia'
 }

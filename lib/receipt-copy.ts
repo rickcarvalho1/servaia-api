@@ -14,6 +14,17 @@ export type ReceiptInput = {
   paidHow?: string | null
   tipUrl?: string | null
   policyLine?: string | null
+  contactEmail?: string | null
+  contactPhone?: string | null
+}
+
+export function receiptContactLine(input: Pick<ReceiptInput, 'businessName' | 'contactEmail' | 'contactPhone'>): string {
+  const email = String(input.contactEmail || '').trim()
+  const phone = String(input.contactPhone || '').trim()
+  if (email && phone) return `Questions? Contact ${input.businessName} at ${email} or ${phone}.`
+  if (email) return `Questions? Contact ${input.businessName} at ${email}.`
+  if (phone) return `Questions? Contact ${input.businessName} at ${phone}.`
+  return `Questions? Contact ${input.businessName}.`
 }
 
 export function displayCardBrand(brand?: string | null): string {
@@ -56,7 +67,7 @@ export function receiptEmailHtml(input: ReceiptInput): string {
       <p style="margin:0 0 20px;">${paidLine}</p>
       ${input.tipUrl ? `<p style="margin:0 0 12px;"><a href="${input.tipUrl}">Add a tip?</a></p>` : ''}
       ${input.policyLine ? `<p style="margin:0 0 12px;color:#5c6370;">${input.policyLine}</p>` : ''}
-      <p style="margin:0;color:#5c6370;font-size:13px;">Questions? Contact ${input.businessName}.</p>
+      <p style="margin:0;color:#5c6370;font-size:13px;">${receiptContactLine(input)}</p>
       <p style="margin:24px 0 0;text-align:center;"><img src="https://servaiapay.com/logo-icon-32.png" alt="Powered by Servaia" width="16" height="16" style="vertical-align:middle;" /> <span style="color:#8a8a8a;font-size:12px;">Powered by Servaia</span></p>
     </div>
   </body></html>`
