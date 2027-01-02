@@ -77,8 +77,9 @@ export async function chargeCustomerOnFile(params: {
   if (!params.customer.stripe_customer_id || !params.customer.stripe_payment_method) {
     throw new Error('Customer has no payment method on file')
   }
-  const { payoutChargeGate, PayoutsNotReadyError } = await import('@/lib/payouts')
-  const gate = payoutChargeGate(params.company)
+  const { PayoutsNotReadyError } = await import('@/lib/payouts')
+  const { refreshPayoutGate } = await import('@/lib/payouts-server')
+  const gate = await refreshPayoutGate(params.company)
   if (!gate.ok) throw new PayoutsNotReadyError(gate)
   const stripeAccountId = params.company.stripe_account_id
   if (!stripeAccountId) throw new PayoutsNotReadyError({ ok: false, code: 'PAYOUTS_NOT_CONNECTED', message: 'Connect your bank to get paid' })

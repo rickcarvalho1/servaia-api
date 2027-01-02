@@ -10,6 +10,7 @@ import {
   type ReceiptKind,
 } from '@/lib/receipt-copy'
 import { getCompanyPlan } from '@/lib/company'
+import { receiptFromName } from '@/lib/email'
 import { smsIsEnabled } from '@/lib/visit-messages'
 
 function skipSend(): boolean {
@@ -49,6 +50,8 @@ export async function sendCustomerReceipt(params: {
     cardLast4: params.cardLast4 || customer?.card_last4,
     tipUrl: null as string | null,
     policyLine: null as string | null,
+    contactEmail: company?.owner_email || null,
+    contactPhone: company?.owner_phone || null,
   }
 
   if (params.kind === 'card' && params.services !== 'Tip') {
@@ -83,7 +86,12 @@ export async function sendCustomerReceipt(params: {
         .eq('kind', params.kind)
         .eq('channel', channel)
         .maybeSingle()
-      if (existing) continue
+      if (existing) {
+        if (channel === 'email' && existing.status === 'sent') {
+          await markReceiptEmailSent(admin, params.paymentId)
+        }
+        continue
+      }
     }
 
     let status: 'sent' | 'failed' | 'skipped' = 'skipped'
@@ -97,6 +105,8 @@ export async function sendCustomerReceipt(params: {
           to: customer.email,
           subject: receiptEmailSubject(input),
           html: receiptEmailHtml(input),
+          fromName: receiptFromName(input.businessName),
+          replyTo: input.contactEmail,
         })
         status = result.success ? 'sent' : 'failed'
         error = result.error || null
@@ -109,6 +119,8 @@ export async function sendCustomerReceipt(params: {
             to: customer.email,
             subject: receiptEmailSubject(input),
             html: receiptEmailHtml(input),
+            fromName: receiptFromName(input.businessName),
+            replyTo: input.contactEmail,
           })
           if (mail.success) {
             status = 'sent'
@@ -140,7 +152,16 @@ export async function sendCustomerReceipt(params: {
         error,
       })
     }
+
+    if (channel === 'email' && status === 'sent') {
+      await markReceiptEmailSent(admin, params.paymentId)
+    }
   }
+}
+
+async function markReceiptEmailSent(admin: ReturnType<typeof createAdminClient>, paymentId: string) {
+  await admin.from('payments').update({ email_sent: true }).eq('id', paymentId)
+  await admin.from('payments').update({ email_sent: true }).eq('quote_id', paymentId)
 }
 
 export async function recordOwnerActivity(params: {

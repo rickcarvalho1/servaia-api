@@ -31,6 +31,28 @@ export function payoutErrorBody(gate: Extract<PayoutGate, { ok: false }>) {
   return { error: gate.message, code: gate.code }
 }
 
+export function chargeCompanyFields(
+  company: (PayoutCompany & { id?: string | null; name?: string | null }) | null | undefined,
+  fallbackId: string,
+) {
+  return {
+    id: company?.id || fallbackId,
+    name: company?.name,
+    stripe_account_id: company?.stripe_account_id,
+    stripe_connect_status: company?.stripe_connect_status,
+    charges_enabled: company?.charges_enabled,
+  }
+}
+
+export function stripeRefreshErrorFields(err: unknown) {
+  const stripeErr = err as { message?: string; code?: string; type?: string } | null
+  return {
+    message: stripeErr?.message || String(err),
+    code: stripeErr?.code || null,
+    type: stripeErr?.type || null,
+  }
+}
+
 export function safeConnectReturnPath(value: unknown): string | null {
   const path = String(value || '').trim()
   if (!path.startsWith('/dashboard') && !path.startsWith('/crew')) return null

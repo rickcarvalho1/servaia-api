@@ -47,6 +47,7 @@ export async function persistPaymentRecord(params: {
     business_id: params.businessId,
     customer_id: params.customerId,
     stripe_charge_id: params.paymentIntentId,
+    stripe_payment_intent_id: params.paymentIntentId,
     amount,
     surcharge_amount: surchargeAmount,
     payment_status: params.paymentStatus || 'charged',

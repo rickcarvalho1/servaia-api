@@ -275,6 +275,25 @@ export async function runDueRetries(now = new Date()) {
   for (const retry of retries || []) {
     const company = await getCompanyPlan(retry.business_id)
     if (!company || !isProActive(company)) continue
+    const { refreshPayoutGate } = await import('@/lib/payouts-server')
+    try {
+      const retryGate = await refreshPayoutGate(company)
+      if (!retryGate.ok) {
+        failed++
+        await admin.from('payment_retries').update({
+          last_error: retryGate.message,
+          updated_at: now.toISOString(),
+        }).eq('id', retry.id)
+        continue
+      }
+    } catch (err: unknown) {
+      failed++
+      await admin.from('payment_retries').update({
+        last_error: err instanceof Error ? err.message : 'Unable to refresh Stripe charge status',
+        updated_at: now.toISOString(),
+      }).eq('id', retry.id)
+      continue
+    }
 
     const { data: customer } = await admin
       .from('customers')

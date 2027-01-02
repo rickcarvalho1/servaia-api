@@ -2,7 +2,8 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { chargeAccepted, chargeCustomerOnFile } from '@/lib/charges'
 import { centsToDollars, dollarsToCents } from '@/lib/fees'
 import { getCompanyPlan } from '@/lib/company'
-import { payoutChargeGate } from '@/lib/payouts'
+import { chargeCompanyFields } from '@/lib/payouts'
+import { refreshPayoutGate } from '@/lib/payouts-server'
 import { cancellationFeeCents, cancellationReceiptText, cancellationWindowOpen } from '@/lib/cancellation'
 import { sendEmail, sendSMS } from '@/lib/notifications'
 
@@ -34,7 +35,7 @@ export async function cancelJob(params: { jobId: string; businessId: string; act
     if (!offerFee) return { ok: false as const, status: 409, error: 'No cancellation fee is due for this visit.' }
     if (job.cancellation_fee_status === 'charged') return { ok: true as const, charged: true, feeAmount: centsToDollars(feeCents) }
     const company = await getCompanyPlan(params.businessId)
-    const gate = payoutChargeGate(company)
+    const gate = await refreshPayoutGate(company || { id: params.businessId })
     if (!gate.ok) return { ok: false as const, status: 409, error: gate.message, code: gate.code }
     const customer = Array.isArray(job.customers) ? job.customers[0] : job.customers
     const { localPreviewEnabled } = await import('@/lib/local-preview')
@@ -44,7 +45,7 @@ export async function cancelJob(params: { jobId: string; businessId: string; act
       }
       const charged = await chargeCustomerOnFile({
         customer,
-        company: company || { id: params.businessId },
+        company: chargeCompanyFields(company, params.businessId),
         jobAmountCents: feeCents,
         description: `${company?.name || 'Servaia'}: cancellation fee`,
         idempotencyKey: `servaia:cancel:${job.id}`,

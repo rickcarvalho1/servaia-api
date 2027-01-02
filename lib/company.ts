@@ -10,13 +10,14 @@ import {
 } from '@/lib/pro'
 
 export const COMPANY_PLAN_SELECT =
-  'id, name, company_name, owner_email, owner_name, plan, subscription_status, stripe_customer_id, stripe_subscription_id, pro_current_period_end, stripe_account_id, stripe_connect_status, surcharge_enabled, surcharge_percentage, google_review_url, review_requests_enabled, payment_notice, timezone'
+  'id, name, company_name, owner_email, owner_phone, owner_name, plan, subscription_status, stripe_customer_id, stripe_subscription_id, pro_current_period_end, stripe_account_id, stripe_connect_status, surcharge_enabled, surcharge_percentage, google_review_url, review_requests_enabled, payment_notice, timezone'
 
 export type CompanyPlanRow = PlanCompany & {
   id: string
   name: string | null
   company_name: string | null
   owner_email: string | null
+  owner_phone?: string | null
   owner_name: string | null
   stripe_customer_id: string | null
   stripe_account_id: string | null

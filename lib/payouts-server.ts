@@ -2,14 +2,15 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { getCompanyPlan } from '@/lib/company'
 import { sendEmail } from '@/lib/notifications'
 import { recordOwnerActivity } from '@/lib/receipts'
-import { payoutChargeGate, type PayoutCompany } from '@/lib/payouts'
+import { payoutChargeGate, stripeRefreshErrorFields, type PayoutCompany } from '@/lib/payouts'
 import { getStripe } from '@/lib/payments'
 
 function skipSend() {
   return process.env.NODE_ENV !== 'production' || process.env.SERVAIA_SKIP_SEND === '1' || process.env.LOCAL_FAKE_DATA === '1'
 }
 
-export async function refreshPayoutGate(company: PayoutCompany & { id?: string }) {
+export async function refreshPayoutGate(company: (PayoutCompany & { id?: string | null }) | null | undefined) {
+  company = company || {}
   const current = payoutChargeGate(company)
   if (current.ok || !company.stripe_account_id) return current
   const { localPreviewEnabled } = await import('@/lib/local-preview')
@@ -24,7 +25,14 @@ export async function refreshPayoutGate(company: PayoutCompany & { id?: string }
       return payoutChargeGate({ ...company, charges_enabled: true, stripe_connect_status: 'active' })
     }
   } catch (err) {
-    console.error('Unable to refresh Stripe charge status', err)
+    const stripeError = stripeRefreshErrorFields(err)
+    console.error('Unable to refresh Stripe charge status', {
+      accountId: company.stripe_account_id,
+      message: stripeError.message,
+      code: stripeError.code,
+      type: stripeError.type,
+    })
+    throw err
   }
   return current
 }
