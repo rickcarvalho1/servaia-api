@@ -13,6 +13,8 @@ import {
   useElements,
 } from "@stripe/react-stripe-js";
 import SmsOptIn from "@/components/ui/SmsOptIn";
+import CustomTipField from "@/components/ui/CustomTipField";
+import { resolveStandingCustomTip, type CustomTipMode } from "@/lib/tips";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!
@@ -41,10 +43,23 @@ function CardSetupForm({
   const [smsPhone, setSmsPhone] = useState("");
   const [standingTip, setStandingTip] = useState("none");
   const [customTip, setCustomTip] = useState("");
+  const [customMode, setCustomMode] = useState<CustomTipMode>("dollar");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!stripe || !elements) return;
+
+    let standingTipPercent = standingTip === "none" || standingTip === "custom" ? null : Number(standingTip);
+    let standingTipCents: number | null = null;
+    if (standingTip === "custom") {
+      const resolved = resolveStandingCustomTip({ mode: customMode, value: customTip });
+      if (!resolved.ok) {
+        setError(resolved.error);
+        return;
+      }
+      standingTipPercent = resolved.standingTipPercent;
+      standingTipCents = resolved.standingTipCents;
+    }
 
     setSubmitting(true);
     setError(null);
@@ -73,8 +88,8 @@ function CardSetupForm({
           setupIntentId: setupIntent.id,
           smsOptIn,
           smsPhone,
-          standingTipPercent: standingTip === "none" || standingTip === "custom" ? null : Number(standingTip),
-          standingTipCents: standingTip === "custom" ? Math.round(Number(customTip || 0) * 100) : null,
+          standingTipPercent,
+          standingTipCents,
         }),
       });
 
@@ -112,7 +127,13 @@ function CardSetupForm({
         </select>
       </label>
       {standingTip === "custom" && (
-        <input className="w-full rounded-lg border border-gray-200 px-3 py-3" placeholder="Custom tip amount" value={customTip} onChange={(e) => setCustomTip(e.target.value)} />
+        <CustomTipField
+          standing
+          mode={customMode}
+          value={customTip}
+          onMode={setCustomMode}
+          onValue={setCustomTip}
+        />
       )}
       {policyLine && <p className="text-sm text-gray-600">{policyLine}</p>}
 

@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
     apiVersion: "2026-04-22.dahlia",
   });
   try {
-    const { token, setupIntentId, smsOptIn, smsPhone, standingTipPercent, standingTipCents } = await req.json();
+    const { token, setupIntentId, smsOptIn, smsPhone, standingTipPercent, standingTipCents, tipCents } = await req.json();
 
     if (!token || !setupIntentId) {
       return NextResponse.json(
@@ -121,8 +121,14 @@ export async function POST(req: NextRequest) {
         bank_last4: isBank ? cardLast4 : null,
         bank_name: isBank ? cardBrand : null,
         payment_method_status: pendingVerification ? "pending_verification" : "active",
-        standing_tip_percent: standingTipPercent || null,
-        standing_tip_cents: standingTipCents || null,
+        standing_tip_percent: (() => {
+          const percent = Number(standingTipPercent || 0)
+          return percent > 0 && percent <= 100 ? percent : null
+        })(),
+        standing_tip_cents: (() => {
+          const cents = Math.round(Number(standingTipCents) || 0)
+          return cents > 0 && cents <= 50_000 ? cents : null
+        })(),
       })
       .eq("id", customerId);
 
@@ -149,6 +155,15 @@ export async function POST(req: NextRequest) {
 
     if (!pendingVerification) {
       if (jobPay) {
+        const pendingTip = Math.round(Number(tipCents) || 0)
+        if (pendingTip < 0 || pendingTip > 50_000) {
+          return NextResponse.json({ error: 'Enter a valid tip amount.' }, { status: 400 })
+        }
+        const { loadJobPayToken } = await import("@/lib/job-pay")
+        const loaded = await loadJobPayToken(token)
+        if (loaded.ok && pendingTip > 0) {
+          await supabase.from('payments').update({ pending_tip_cents: pendingTip }).eq('id', loaded.row.job_id)
+        }
         await supabase.from("job_pay_tokens").update({ used_at: new Date().toISOString() }).eq("token", token)
       } else {
         await supabase

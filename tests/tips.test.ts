@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { calculateApplicationFeeCents } from '../lib/fees'
-import { readTipToken, signTipToken, standingTipCents, tipAmountCents, tipChargeBreakdown } from '../lib/tips'
+import { readTipToken, resolveCustomTip, resolveStandingCustomTip, signTipToken, standingTipCents, tipAmountCents, tipChargeBreakdown } from '../lib/tips'
 import { applyRaise } from '../lib/raise-prices'
 import { buildReports } from '../lib/reports'
 import { buildQuickBooksExport } from '../lib/quickbooks'
@@ -9,9 +9,29 @@ describe('tips', () => {
   it('calculates percent and custom tips and the normal card application fee', () => {
     expect(tipAmountCents(10000, { percent: 20 })).toBe(2000)
     expect(tipAmountCents(10000, { customDollars: '7.50' })).toBe(750)
+    expect(tipAmountCents(10000, { customPercent: 18 })).toBe(1800)
     const breakdown = tipChargeBreakdown(2000)
     expect(breakdown.chargeAmountCents).toBe(2000)
     expect(breakdown.applicationFeeCents).toBe(calculateApplicationFeeCents(2000))
+  })
+
+  it('resolves custom percent and dollar tips to a final cent amount', () => {
+    expect(resolveCustomTip(5000, { mode: 'percent', value: '18' })).toMatchObject({ ok: true, cents: 900, dollars: '9.00' })
+    expect(resolveCustomTip(5000, { mode: 'dollar', value: '7.555' })).toMatchObject({ ok: true, cents: 756, dollars: '7.56' })
+    expect(resolveCustomTip(5000, { mode: 'dollar', value: '-1' })).toMatchObject({ ok: false })
+    expect(resolveCustomTip(5000, { mode: 'percent', value: '120' })).toMatchObject({ ok: false })
+    expect(resolveCustomTip(5000, { mode: 'dollar', value: '501' })).toMatchObject({ ok: false })
+    expect(resolveStandingCustomTip({ mode: 'percent', value: '12.5' })).toMatchObject({ ok: true, standingTipPercent: 12.5, standingTipCents: null })
+    expect(resolveStandingCustomTip({ mode: 'dollar', value: '6' })).toMatchObject({ ok: true, standingTipPercent: null, standingTipCents: 600 })
+  })
+
+  it('keeps the tip application fee on the final dollar amount', () => {
+    const resolved = resolveCustomTip(8000, { mode: 'percent', value: 15 })
+    expect(resolved.ok).toBe(true)
+    if (!resolved.ok) return
+    const breakdown = tipChargeBreakdown(resolved.cents)
+    expect(breakdown.chargeAmountCents).toBe(1200)
+    expect(breakdown.applicationFeeCents).toBe(calculateApplicationFeeCents(1200))
   })
 
   it('rejects an expired or tampered tip token', () => {

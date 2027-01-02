@@ -1,21 +1,81 @@
 import crypto from 'crypto'
-import { calculateCardCharge, dollarsToCents } from '@/lib/fees'
+import { calculateCardCharge, centsToDollars, dollarsToCents } from '@/lib/fees'
 
 export const TIP_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000
 export const DEFAULT_TIP_PERCENTS = [15, 20, 25]
 export const STANDING_TIP_PERCENTS = [10, 15, 20]
+export const MAX_TIP_PERCENT = 100
+export const MAX_TIP_CENTS = 50_000
+
+export type CustomTipMode = 'percent' | 'dollar'
+
+export type ResolvedCustomTip =
+  | { ok: true; cents: number; percent: number | null; dollars: string }
+  | { ok: false; error: string }
 
 export function tipSecret() {
   return process.env.TIP_TOKEN_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || 'servaia-preview-tip'
 }
 
-export function tipAmountCents(jobAmountCents: number, input: { percent?: number | null; customDollars?: number | string | null }) {
+export function parseTipNumber(value: number | string | null | undefined) {
+  if (value == null || value === '') return null
+  const amount = typeof value === 'number' ? value : Number(String(value).trim())
+  return Number.isFinite(amount) ? amount : null
+}
+
+export function resolveCustomTip(
+  jobAmountCents: number,
+  input: { mode?: CustomTipMode | string | null; value?: number | string | null },
+): ResolvedCustomTip {
+  const mode = input.mode === 'percent' ? 'percent' : 'dollar'
+  const raw = parseTipNumber(input.value)
+  if (raw == null) return { ok: false, error: 'Enter a tip amount.' }
+  if (raw < 0) return { ok: false, error: 'Tip cannot be negative.' }
+  if (raw === 0) return { ok: false, error: 'Enter a tip amount.' }
+
+  if (mode === 'percent') {
+    if (raw > MAX_TIP_PERCENT) return { ok: false, error: 'Tip percent cannot be more than 100%.' }
+    if (jobAmountCents <= 0) return { ok: false, error: 'This visit has no amount to tip from.' }
+    const cents = Math.round(jobAmountCents * (raw / 100))
+    if (cents <= 0) return { ok: false, error: 'Enter a tip amount.' }
+    if (cents > MAX_TIP_CENTS) return { ok: false, error: 'Tip cannot be more than $500.' }
+    return { ok: true, cents, percent: raw, dollars: centsToDollars(cents) }
+  }
+
+  const cents = dollarsToCents(raw)
+  if (cents <= 0) return { ok: false, error: 'Enter a tip amount.' }
+  if (cents > MAX_TIP_CENTS) return { ok: false, error: 'Tip cannot be more than $500.' }
+  return { ok: true, cents, percent: null, dollars: centsToDollars(cents) }
+}
+
+export function resolveStandingCustomTip(input: { mode?: CustomTipMode | string | null; value?: number | string | null }) {
+  const mode = input.mode === 'percent' ? 'percent' : 'dollar'
+  const raw = parseTipNumber(input.value)
+  if (raw == null) return { ok: false as const, error: 'Enter a tip amount.' }
+  if (raw < 0) return { ok: false as const, error: 'Tip cannot be negative.' }
+  if (raw === 0) return { ok: false as const, error: 'Enter a tip amount.' }
+  if (mode === 'percent') {
+    if (raw > MAX_TIP_PERCENT) return { ok: false as const, error: 'Tip percent cannot be more than 100%.' }
+    return { ok: true as const, standingTipPercent: raw, standingTipCents: null }
+  }
+  const cents = dollarsToCents(raw)
+  if (cents <= 0) return { ok: false as const, error: 'Enter a tip amount.' }
+  if (cents > MAX_TIP_CENTS) return { ok: false as const, error: 'Tip cannot be more than $500.' }
+  return { ok: true as const, standingTipPercent: null, standingTipCents: cents }
+}
+
+export function tipAmountCents(jobAmountCents: number, input: { percent?: number | null; customDollars?: number | string | null; customPercent?: number | string | null }) {
+  if (input.customPercent != null && input.customPercent !== '') {
+    const resolved = resolveCustomTip(jobAmountCents, { mode: 'percent', value: input.customPercent })
+    return resolved.ok ? resolved.cents : 0
+  }
   if (input.customDollars != null && input.customDollars !== '') {
-    return Math.max(0, dollarsToCents(input.customDollars))
+    const resolved = resolveCustomTip(jobAmountCents, { mode: 'dollar', value: input.customDollars })
+    return resolved.ok ? resolved.cents : 0
   }
   const percent = Number(input.percent || 0)
   if (!(percent > 0) || jobAmountCents <= 0) return 0
-  return Math.round(jobAmountCents * (percent / 100))
+  return Math.min(MAX_TIP_CENTS, Math.round(jobAmountCents * (percent / 100)))
 }
 
 export function tipChargeBreakdown(tipCents: number) {

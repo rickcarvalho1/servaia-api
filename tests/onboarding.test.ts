@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs'
 import { describe, expect, it } from 'vitest'
 import {
   buildOnboardingSteps,
@@ -51,6 +52,12 @@ describe('onboarding milestones', () => {
   it('tells the owner that adding a customer emails the card link', () => {
     const steps = buildOnboardingSteps({ company, serviceCount: 1, customerCount: 0, paidCount: 0 })
     expect(steps.find((step) => step.id === 'customer')?.description).toContain('emails them a link to save their card')
+  })
+
+  it('keeps a single next action on the checklist', () => {
+    const source = readFileSync('components/OnboardingChecklist.tsx', 'utf8')
+    expect(source).toContain('progress.nextStep.cta')
+    expect(source).not.toContain('sv-btn-secondary text-sm px-3 min-h-10')
   })
 })
 

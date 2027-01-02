@@ -114,11 +114,6 @@ export default function OnboardingChecklist() {
               <p className={`font-semibold ${step.done ? 'text-[var(--muted)]' : ''}`}>{step.title}</p>
               {!step.done && <p className="sv-muted text-sm mt-0.5">{step.description}</p>}
             </div>
-            {!step.done && (
-              <Link href={step.href} className="sv-btn sv-btn-secondary text-sm px-3 min-h-10">
-                {step.cta}
-              </Link>
-            )}
           </div>
         ))}
       </div>
